@@ -26,7 +26,7 @@ Retrieved: 2026-12-11
 
 ## What this means for LumenAI
 - Put every runtime value in the **Netlify UI**, never in `netlify.toml` - toml env vars would not reach the functions at all, and toml is committed.
-- **Contradiction with docs/04 (line ~101/384) and docs/06 (line ~117)**: they say to give the Anthropic key a "Functions scope". Scopes are Pro/Enterprise only; on the Free plan (D-13) the key is also visible to the build. D-13 itself already says "no env scopes", so the decisions file is correct and docs 04/06 should be read as "Pro only".
+- **Contradiction with docs/04 (line ~101/384) and docs/06 (line ~117)**: they say to give the Anthropic key a "Functions scope". Scopes are Pro/Enterprise only; on the Free plan (D-13) the key is also visible to the build. D-13 itself already says "no env scopes", so the decisions file is correct and docs 04/06 should be read as "Pro only". (Round-two brief, 2026-12-11: env-var scopes are not available on Free; D-13's table states it.)
 - **AI Gateway risk**: if `ANTHROPIC_API_KEY` is not set (or is removed) on a credit-based plan, the Anthropic SDK can pick up the Gateway variables Netlify injects, and model usage is billed at 180 credits per $1. On Free that is about $1.67 of model usage per 300 credits - enough to pause every project on the team. Always set our own key, and make the function refuse to start a run if `ANTHROPIC_BASE_URL` points anywhere other than the Anthropic API (or is set at all).
 - Changing a cap or rotating a key requires a redeploy; on Free each production deploy costs 15 credits (see `free-plan-credits.md`). A "Clear cache and deploy" is a production deploy too.
 - Mark all secrets "Contains secret values" so secret scanning can fail a build that leaks them (D-13).

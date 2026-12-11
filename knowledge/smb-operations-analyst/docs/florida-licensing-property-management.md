@@ -1,6 +1,7 @@
 # Florida Licensing Gates for Property Management Work
 Source: https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0400-0499/0475/Sections/0475.01.html ; https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0400-0499/0468/Sections/0468.431.html
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-19
 
 Both pages are labeled "The 2026 Florida Statutes." Only the definition sections were read.
 The exemptions (s. 475.011) and the licensing requirement sections were **not** fetched, so
@@ -56,8 +57,9 @@ Nothing here was checked against FREC rules or case law.
   property managers. They cannot be agent-staffed. Ad drafting can be
   "agent-drafted / human-approved" at best, and only because a licensee signs off.
 - The step-2 Org Designer should never make a "Leasing Agent (AI)" role agent-staffed.
-  The leasing agent stays human, outside the 40-SOC list (41-9022 is not on it), with
-  `socCode: null`. A hybrid "listing drafts" role can map to 43-6014.
+  The leasing agent stays human. Since D-19, 41-9022 Real Estate Sales Agents is in the list, so
+  the human leasing agent maps to 41-9022 and is costed. A hybrid "listing drafts" role can map
+  to 43-6014.
 - The hard gates in doc 01 §4 already catch most of this work. Gate 5 covers contracts,
   so lease commitments are gated. Gate 6 covers public content, so vacancy ads are gated.
   Gate 2 covers external messages, so prospect replies are gated. What the gates do not

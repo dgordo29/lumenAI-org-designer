@@ -174,14 +174,14 @@
       "areaCode": "0000000",
       "name": "National",
       "role": "national-benchmark",
-      "required": true
+      "required": false
     },
     {
       "areaType": "S",
       "areaCode": "1200000",
       "name": "Florida",
       "role": "statewide-fallback",
-      "required": false
+      "required": true
     }
   ],
   "areaFallbackOrder": [

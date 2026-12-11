@@ -3,6 +3,7 @@ Source: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides
 https://developer.mozilla.org/en-US/docs/Web/API/Cache
 https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-26
 
 ## Building blocks
 - **Fetch API**: `fetch()`, `Request`, `Response`, available in pages and SWs.
@@ -45,4 +46,4 @@ MDN's cache-first sample still falls back to the network for precached URLs, bec
 | `/api/*`, `/.netlify/functions/*` | **Network only**, never `cache.put`; offline -> synthetic `503 {"offline":true}` JSON |
 | non-GET, `/console*`, Supabase auth (`*.supabase.co`, cross-origin) | Not intercepted |
 
-The task brief describes `/api/` as "network-first, never cache user data". Network-first with no cache write is in practice network-only plus an offline JSON fallback. That is what we implement, matching the agent role ("Never cache `/api/*`").
+The task brief describes `/api/` as "network-first, never cache user data". Network-first with no cache write is in practice network-only plus an offline JSON fallback. That is what we implement, matching the agent role ("Never cache `/api/*`"). Approved by the owner as **D-26** (2026-12-11): `/api/*` is network-only, never cached, and offline returns a 503 JSON error.

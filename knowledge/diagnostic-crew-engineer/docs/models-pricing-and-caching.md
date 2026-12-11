@@ -4,6 +4,7 @@ https://platform.claude.com/docs/en/about-claude/models/choosing-a-model ,
 https://platform.claude.com/docs/en/about-claude/pricing ,
 https://platform.claude.com/docs/en/build-with-claude/prompt-caching
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-20
 
 ## Current models the crew may use (D-08, D-10)
 | | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
@@ -55,10 +56,12 @@ The docs also list Claude Fable 5.2 / Mythos models; D-10 forbids them. Never us
 - `data/pricing.json` should hold exactly these rates (incl. the Haiku >100K tier, which crew
   calls never reach) with the source URL and retrieval date; costs are labeled estimates (D-16).
 - Per-run estimate (`examples/03-cost-per-run.mjs`, assumed tokens): **$0.111–$0.283**, single-
-  attempt ceiling **$0.314** (every step hitting `max_tokens`). decisions.md says $0.10–$0.25:
-  the low end matches; the high end is about 13% low if steps 2 and 4 read 12K–16K input tokens.
-  At 30 runs/day that is up to ~$8.50 (ceiling ~$9.43), not $7.50. Use ≥ $0.32/run (plus any
-  retry) as the spend-breaker reservation, then replace with measured usage.
+  attempt ceiling **$0.314** (every step hitting `max_tokens`). Resolved by D-20: decisions.md now
+  says **$0.11–$0.28** per run (worst case ~$0.31), replacing the old $0.10–$0.25. At 30 runs/day
+  that is $3.30–$8.40 (ceiling ~$9.43) before retries. D-11 caps: `MONTHLY_RUN_CAP=600`,
+  `MONTHLY_SPEND_CAP_USD=168` (600 × $0.28), `DAILY_CAP_USD=10`. Retries (D-27) add whole extra
+  calls to spend; replace the estimate with measured usage after the effort sweep (high effort
+  uses more output tokens).
 - Caching: each crew system prompt is reused only when another run arrives within 5 minutes.
   At ≤ 30 runs/day most requests would pay the 1.25x write with no read, so caching costs more.
   Doc 04's sketch caches the system prompt; measure before keeping it.

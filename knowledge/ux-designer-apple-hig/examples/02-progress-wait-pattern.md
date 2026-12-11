@@ -75,8 +75,8 @@ While you wait: what each step does  ⌄                 ← optional, collapsed
 - netlify/diagnostic-crew engineers: expose per-step status (`waiting|working|done|failed`) and step
   start time in the run record so the client can show the 30 s "longer than usual" line.
 - frontend engineer: poll interval and live-region wiring; never advance a step on a timer.
-- Open question for the owner: is "Try Step Again" free under D-11 (charged once at start)? The copy in
-  example 01 assumes yes.
+- Resolved by D-27: a run counts once, at start; step retries inside the run are free (up to 2 per
+  step), and a run that fails because of our error doesn't count. Example 01's copy follows this.
 
 Not run: interaction spec. Its strings are included in example 01's copy blocks, which pass the
-banned-words check (`node --test 01-check-banned-words.test.mjs` → 3 passed, 2026-12-11).
+banned-words check (`node --test 01-check-banned-words.test.mjs` → 4 passed, 2026-12-11).

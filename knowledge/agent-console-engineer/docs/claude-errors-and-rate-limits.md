@@ -1,6 +1,7 @@
 # Claude API errors, retries and rate limits
 Source: https://platform.claude.com/docs/en/api/errors, https://platform.claude.com/docs/en/api/rate-limits
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-21
 
 ## HTTP errors
 | Status | `error.type` | Notes |
@@ -41,5 +42,5 @@ Error body: `{"type":"error","error":{"type":"...","message":"...","details"?:{"
 ## What this means for LumenAI
 - Map errors to generic client messages and log `request_id` server-side only (doc 05 §5.4). Never echo the upstream body.
 - Treat `enforced_spend_limit_reached` and the 400 "specified API usage limits" as **non-retryable**: show "Console temporarily unavailable" and stop. These are the Anthropic-side backstop listed under D-11; app-level quotas in Blobs remain the primary control.
-- Rate limits are far above console traffic (one admin), so the real constraints are Netlify's 60 s and the SDK's retries (see typescript-sdk note).
+- Rate limits are far above console traffic (one admin), so the real constraint is Netlify's 60 s; the SDK client runs with `maxRetries: 0` (D-21), so the SDK adds no hidden retries (see typescript-sdk note).
 - Prompt caching the agent system prompt + `propose_change` schema both lowers cost and keeps ITPM low.

@@ -8,14 +8,20 @@
 # NOT apply to Netlify Function responses, so /api/* functions must set their own headers
 # (Cache-Control: no-store, X-Content-Type-Options: nosniff, Content-Type).
 #
-# Replace YOUR-PROJECT-REF with the Supabase project ref. docs/03, 04 and 06 show
-# connect-src 'self' only; that would block browser calls to Supabase Auth (D-07).
+# D-18: connect-src allows the Supabase project origin over https: and wss:. The owner replaces
+# YOUR-PROJECT-REF with the Supabase project ref at deploy time. docs/03, 04 and 06 showed
+# connect-src 'self' only, which would block browser calls to Supabase Auth (D-07).
+# D-18 puts this policy in site/_headers (the publish dir; the build guide says public/_headers),
+# not netlify.toml. The values are identical; _headers form, one header per line under "/*":
+#   /*
+#     Content-Security-Policy: default-src 'none'; ...; connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co; ...
 #
 # Verified: node 02-verify-headers.mjs -> TOML parsed with smol-toml 1.x; headless Chromium
 #   (Playwright 1.63) served a test page with these headers from a local Node server:
 #   same-origin script ran, inline script + inline handler + cross-origin script + framing
-#   + fetch to an unlisted origin were blocked by CSP, fetch to the Supabase origin was not
-#   blocked by CSP; 9 checks passed, 2026-12-11. Not verified on a real Netlify deploy.
+#   + fetch and websocket to an unlisted origin were blocked by CSP, fetch and websocket to the
+#   Supabase origin were not blocked by CSP; 12 checks passed, 2026-12-11 (re-run for D-18's wss:
+#   origin). Not verified on a real Netlify deploy.
 
 [[headers]]
   # Applies to every static path on the site.
@@ -28,8 +34,9 @@
     #   style-src 'self'        - only our own CSS files; no inline <style> or style="".
     #   img-src 'self' data:    - own images plus data: URIs (small inline SVG icons).
     #   font-src 'self'         - self-hosted fonts only.
-    #   connect-src 'self' https://YOUR-PROJECT-REF.supabase.co
-    #                           - fetch() to our /api/* functions and to Supabase Auth.
+    #   connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co
+    #                           - fetch() to our /api/* functions and to Supabase Auth (https:),
+    #                             plus Supabase Realtime websockets the Auth client may open (wss:). D-18.
     #   manifest-src 'self'     - the web app manifest (would fall back to default-src 'none').
     #   worker-src 'self'       - the service worker /sw.js (same reason).
     #   frame-ancestors 'none'  - nobody may frame us (clickjacking); replaces X-Frame-Options.
@@ -43,7 +50,7 @@
       style-src 'self';
       img-src 'self' data:;
       font-src 'self';
-      connect-src 'self' https://YOUR-PROJECT-REF.supabase.co;
+      connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co;
       manifest-src 'self';
       worker-src 'self';
       frame-ancestors 'none';

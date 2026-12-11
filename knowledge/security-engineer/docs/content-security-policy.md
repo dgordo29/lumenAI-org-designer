@@ -1,6 +1,7 @@
 # Content Security Policy and HTTP security headers
 Source: https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html , https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-18
 
 ## CSP basics (CSP cheat sheet)
 - Deliver CSP as an HTTP response header; send it on all responses, not only the HTML page.
@@ -30,7 +31,7 @@ Retrieved: 2026-12-11
 | `Server`, `X-Powered-By` | remove or make generic | |
 
 ## What this means for LumenAI
-- **Contradiction with repo docs**: `docs/03-pwa-installability.md` (line ~340), `docs/04-architecture.md` (line ~94) and `docs/06-access-and-cost-control.md` (line ~197) propose `connect-src 'self'`. D-07 makes the browser talk to Supabase Auth directly (sign-in, token refresh), so `connect-src` must also list `https://<project-ref>.supabase.co`, or sign-in will be blocked by CSP. If any Supabase realtime/websocket feature is ever used it would also need `wss://<project-ref>.supabase.co`.
+- **Resolved by D-18**: `docs/03-pwa-installability.md` (line ~340), `docs/04-architecture.md` (line ~94) and `docs/06-access-and-cost-control.md` (line ~197) proposed `connect-src 'self'`, which would block sign-in because D-07 makes the browser talk to Supabase Auth directly. The decided policy is `connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co` (`wss:` for Realtime, which the Auth client may open). The placeholder lives in `site/_headers` (the build guide calls it `public/_headers`); the owner replaces it at deploy time. `_headers` doesn't apply to function responses, so each function sets its own headers. Example 02 tests both origins.
 - The PWA needs `manifest-src 'self'` and `worker-src 'self'` (both fall back to `default-src`, so with `default-src 'none'` they must be explicit).
 - Netlify `[[headers]]` / `_headers` rules **do not apply to function responses** (see `knowledge/netlify-engineer/docs/custom-headers.md`). `/api/*` functions must set their own `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, and `Content-Type: application/json`.
 - The service worker must never put `/api/*` responses into the Cache API (the cheat sheet's Cache API warning), because diagnostic results and console data are user-specific.

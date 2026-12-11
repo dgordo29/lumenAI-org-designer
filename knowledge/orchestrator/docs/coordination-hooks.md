@@ -42,6 +42,6 @@ Retrieved: 2026-12-11
 
 ## What this means for LumenAI
 - A `SubagentStop` hook could enforce the handoff format (reject a report missing **Done / Checks / Needs / Open questions**) and keep the expert working. It would read `last_assistant_message`; note the exception when an expert reports through `SubagentHandback`.
-- A `SubagentStart` hook could inject a fixed reminder (e.g. "D-01..D-16 are fixed; no `fable` alias") into every expert, but CLAUDE.md already reaches every non-fork subagent, so this is optional.
+- A `SubagentStart` hook could inject a fixed reminder (e.g. "D-01..D-29 are fixed; no `fable` alias") into every expert, but CLAUDE.md already reaches every non-fork subagent, so this is optional.
 - These would live in `.claude/settings.json`, which is on the Agent Console **deny-list** (D-12): only a human commit can add or change them, never the console. Adding hooks is a netlify/meta-agent task with security-engineer review, approved by the owner.
 - Team events (`TaskCompleted`, `TeammateIdle`) are irrelevant while agent teams stay off.

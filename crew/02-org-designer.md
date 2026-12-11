@@ -2,7 +2,8 @@
 name: org-designer
 step: 2
 model: claude-sonnet-5-5
-effort: medium
+effort: high
+thinking: adaptive
 max_tokens: 8000
 target_p95_seconds: 30
 hard_timeout_seconds: 45
@@ -21,7 +22,7 @@ Group the tasks from step 1 into roles and draw a synthetic org chart. Mark each
 |---|---|
 | `business`, `processes`, `assumptions` | Step 1 output |
 | `taskReadiness[]` | Computed in code after step 1: `{ taskId, composite, label }` |
-| `occupations[]` | The 40 SOC codes and titles in `data/wages-snapshot.json` |
+| `occupations[]` | The 44 SOC codes and titles in `data/wages-snapshot.json` |
 
 ## System prompt
 ```
@@ -46,7 +47,10 @@ otherwise null.
 
 Explain each verdict in one plain sentence. Never write any money amount, wage or cost.
 At most 12 roles. Return only JSON matching the schema.
+Think the problem through before you answer.
 ```
+
+**Effort and thinking (D-20):** effort `high` with adaptive thinking (`thinking: { type: "adaptive" }`). The system prompt ends with "Think the problem through before you answer." because at lower effort with structured outputs Sonnet 5.5 often answers rule-applying tasks without thinking first. The effort level is confirmed by the per-step sweep on the sample businesses before launch.
 
 ## Output JSON schema
 ```json
@@ -84,10 +88,21 @@ At most 12 roles. Return only JSON matching the schema.
 - `stop_reason` must be `end_turn`.
 - Every step-1 task ID appears in exactly one role; no unknown task IDs; ≤ 12 roles; role IDs unique.
 - `reportsTo` is `"owner"` or an existing role ID; there are no cycles. Agent and hybrid roles never have direct reports.
-- Agent and hybrid roles must have a `socCode` from the 40-occupation list; human roles must have a listed code or null.
+- Agent and hybrid roles must have a `socCode` from the 44-occupation list (D-19); human roles must have a listed code or null.
 - Staffing consistency check: an `agent` role containing a task labeled below agent-staffed, or a task with `movesMoney`, `sendsExternalMessages` or `legalOrTax`, is downgraded to `hybrid` **in code**, and a note records why.
 - **Code builds the org chart** (nodes and edges) from `ownerTitle` and `reportsTo`; the model doesn't draw it.
 - No money fields; currency-pattern check on text fields.
 
+## Bounds checked in code (zod) (D-23)
+The schema above is the wire schema sent in `output_config.format`: it has no `minimum`, `maximum`, `exclusive*`, `multipleOf`, `minLength`, `maxLength`, `maxItems` or `minItems`. These bounds are enforced by zod after parsing; a violation counts as a validation failure (see Retries).
+- `roles`: ≤ 12. `notes`: ≤ 5.
+
+## Retries (D-21, D-27)
+- The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; one attempt never runs past 45 s. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
+- Up to **2 retries** per step (3 attempts). Retry on: timeout, network error, HTTP 429, 500 or 529, `stop_reason: "max_tokens"`, and output that fails JSON parsing or the zod checks.
+- Never retry a `refusal`: the step fails with a clear, resumable error. Sonnet steps may use the server-side fallbacks beta (`fallbacks: "default"`) before the refusal reaches us.
+- Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
+
 ## Changelog
 - 2026-12-11: first version (schema v1).
+- 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27), occupation list 40 → 44 (D-19). Schema unchanged (v1).

@@ -3,6 +3,7 @@ Source: https://platform.claude.com/docs/en/build-with-claude/handling-stop-reas
 https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback ,
 https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-21, D-27
 
 ## stop_reason values (every successful response has one)
 | Value | Meaning | What to do |
@@ -60,7 +61,9 @@ HTTP 200, `stop_reason: "refusal"`, `content` may be empty, and:
 ## What this means for LumenAI
 - Every crew step checks `stop_reason === "end_turn"` before parsing (the crew specs already say
   so). `refusal`, `max_tokens` and `model_context_window_exceeded` become resumable step errors;
-  the run is charged once at `/start` (D-11), so a resume doesn't spend quota.
+  the run is charged once at `/start` (D-11), so a resume doesn't spend quota. D-21/D-27: the step
+  runner retries `max_tokens` (up to 2 retries per step) but **never retries a `refusal`**; a run
+  stopped by a refusal is not refunded.
 - D-08 says Sonnet steps "may use the server-side fallbacks beta". That's accurate, but expect
   little from it: the categories a business description is most likely to trip
   (`general_harms`) are not retried on Sonnet 5.5. A `fallback` block and a different `model`

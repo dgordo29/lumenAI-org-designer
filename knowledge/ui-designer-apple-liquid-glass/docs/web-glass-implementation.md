@@ -4,6 +4,7 @@ Source: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@med
 Source: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-contrast
 Source: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-24
 
 Apple's material guidance (see `liquid-glass-materials.md`) says *what*; these sources say *how* on the web.
 
@@ -69,4 +70,5 @@ Apple's material guidance (see `liquid-glass-materials.md`) says *what*; these s
   `Emulation.setEmulatedMedia` for `prefers-reduced-transparency`, as example 01 does.
 - Discrepancy to flag: `.claude/skills/liquid-glass-visual-design/SKILL.md` treats
   `prefers-reduced-transparency` as the fallback trigger; per MDN it does nothing on iOS Safari, our main
-  target, so it cannot be the only safeguard.
+  target, so it cannot be the only safeguard. Resolved by D-24: the default glass must pass contrast without
+  relying on `prefers-reduced-transparency`.

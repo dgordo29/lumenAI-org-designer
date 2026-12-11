@@ -42,5 +42,5 @@ Reference notes from the official Claude Code docs (code.claude.com/docs, retrie
 6. Repo baseline: `claude plugin validate .claude/agents` and `claude plugin validate .claude` (repo root) → `√ Validation passed`, exit 0.
 
 ## Notes for the owner / orchestrator
-- The official docs list `fable` as a valid `model` value and `--model` alias. D-10 forbids it; nothing in Claude Code or `plugin validate` enforces D-10, so the checklist and the script do.
+- The official docs list `fable` as a valid `model` value and `--model` alias. D-10 forbids it; nothing in Claude Code or `plugin validate` enforces D-10, so the checklist and the script do. Since D-25 the repo's version of the script (`scripts/check-agent-frontmatter.py`) runs in CI (`.github/workflows/ci.yml`) on every push and fails on `model: fable` or any other broken agent or skill frontmatter; `examples/03-check-frontmatter.py` is the reference for it.
 - `.claude/skills/agent-authoring/SKILL.md` matches the official docs on every point checked (required fields, aliases, 32-skill preload, 1,536-char cap, `disable-model-invocation` blocking preload, 500-line guidance).

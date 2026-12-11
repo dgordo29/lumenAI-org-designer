@@ -9,7 +9,7 @@ Goal: visitors who aren't signed in can open `/sample` and see a pre-run report 
 |---|---|
 | D-15 | Static JSON shipped with the site, **no API call**, banner "Sample report for a hypothetical company." Produced once offline by the real crew; costs from the real `economics.ts` and snapshot |
 | D-03, D-04 | Wages: BLS v1 median hourly; monthly = hourly × 173.33, annual = hourly × 2,080, labeled **derived** |
-| D-16 | Every agent cost labeled **Estimate** with an Assumptions list; ranges only; banned words ("save", "savings", ...) fail the build |
+| D-16 | Every agent cost labeled **Estimate** with an Assumptions list; ranges only; banned words ("save", "savings", ...) in claims and copy fail the build (control labels such as a "Save" button are exempt, D-28) |
 | D-08 | Crew models: `claude-sonnet-5-5`, Haiku for Connector Architect and Unit Economist |
 | D-01, D-02 | No new servers; the sample never touches a real business's systems |
 
@@ -74,4 +74,4 @@ Experts never brief each other; each brief restates goal, files, settled decisio
 ## 6. Status line to the owner (end of wave 1)
 Done: business description, wage rows, flow and copy spec, schema. In progress: crew run, visual spec, offline caching. Blocked: nothing. Decisions needed: none (the file-path conflict follows D-15).
 
-Verified: checked by hand against `docs/decisions.md` (D-01..D-16) and the review-pair table in `docs/expert-roster.md`; agent names checked by script against `.claude/agents/*.md` (`for a in ...; do test -f .claude/agents/$a.md; done` → all 10 owners/reviewers print `ok`), 2026-12-11. The plan itself is not executable.
+Verified: checked by hand against `docs/decisions.md` (D-01..D-16, then D-17..D-29 on 2026-12-11; only the D-16 row changed) and the review-pair table in `docs/expert-roster.md`; agent names checked by script against `.claude/agents/*.md` (`for a in ...; do test -f .claude/agents/$a.md; done` → all 10 owners/reviewers print `ok`), 2026-12-11. The plan itself is not executable.

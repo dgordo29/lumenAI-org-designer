@@ -10,7 +10,8 @@ were retrieved on 2026-12-11.
   profile, and research versus size-standard definitions. It flags that the FAQ's 7.6%
   AI-use figure is not comparable with doc 01's 17–20%.
 - `docs/bls-occupations-property-management.md`: BLS OOH duties, outlook and May 2025 national
-  median pay for the D-15 roles. Covers which of those roles are missing from the 40-SOC list.
+  median pay for the D-15 roles. Notes that 11-9141, 49-9071, 41-9022 and 41-9021 were missing
+  from the original 40-SOC list and are in the 44-occupation list since D-19.
 - `docs/small-business-ai-adoption-2026.md`: small-business AI adoption studies published in
   2026: Census BTOS, Fed SBCS, JPMC Institute, US Chamber, Goldman 10KSB, and Intuit and
   Salesforce (both vendor surveys). Gives sample sizes and methods, and lists what had no
@@ -26,7 +27,7 @@ were retrieved on 2026-12-11.
 
 - `examples/01-property-manager-task-inventory.md`: 15-task inventory for one Bayside Keys
   property manager, with frequencies, minutes, readiness scores, gate flags, composites, and
-  the SOC mapping under the SKILL.md rule (property manager = `null`).
+  the SOC mapping under the SKILL.md rule (property manager = 11-9141, listed since D-19).
 - `examples/02-step2-realism-review.md`: a plausible step-2 Org Designer JSON with planted
   errors, then a review: what is realistic, what is off, and which fixes code already catches.
 - `examples/03-volume-sanity-check.mjs`: Node 22 script, no dependencies. It checks
@@ -37,10 +38,14 @@ were retrieved on 2026-12-11.
 
 - **03** was run with `node knowledge/smb-operations-analyst/examples/03-volume-sanity-check.mjs`
   (Node v22.23.5, 2026-12-11). It exited 0 and printed "ALL CHECKS PASSED (28 checks)".
+  Re-run the same day after the D-19 SOC-mapping update to 01: same result (the SOC change
+  doesn't touch any composite or label).
   - Sourced inputs: Tampa vacancy and AHS rates.
   - Labeled assumptions: routine work-order rate, technician productive share, job hours.
 - **01** is verified by 03. Its readiness numbers are copied into the script, which
   recomputes each composite and label and asserts they match. Frequencies and minutes are
   analyst estimates, not measurements.
 - **02** was not run. It is a desk review checked by hand against crew/02-org-designer.md,
-  doc 01 §4, D-15/D-16 and the 40-SOC list. No model was called.
+  doc 01 §4, D-15/D-16 and the SOC list; updated 2026-12-11 for the 44-occupation list (D-19):
+  findings #1 and #2 (11-9141, 49-9071 "not listed") no longer apply, #3 is now a realism point,
+  not a validation error. No model was called.

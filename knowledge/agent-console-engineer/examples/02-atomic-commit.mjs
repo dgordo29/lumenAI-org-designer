@@ -10,8 +10,11 @@
 // - Default-deny: only site/, src/, docs/, .claude/agents/, .claude/skills/, crew/ are
 //   writable (decisions.md D-12), and the hard deny-list wins over the allow-list, so
 //   the console can never edit the gate itself (netlify/**, netlify.toml, scripts/**,
-//   .github/**, package.json, lockfiles, _headers, .env*, .claude/settings*, plus the
-//   extra items from docs/05-agent-console.md section 4.1).
+//   .github/**, package.json, lockfiles, .claude/settings*, plus the extra items from
+//   docs/05-agent-console.md section 4.1) and the D-22 secret-file rules (env files,
+//   key/cert files, token/credential files, netlify.toml/_headers/_redirects/.netlify/)
+//   apply anywhere. They match paths and names, never words: design-tokens and
+//   secrets-least-privilege skills stay editable.
 // - Deny checks are case-insensitive and run on the NFC-normalized path, after
 //   rejecting traversal, backslashes, absolute paths and control characters.
 // - mode is pinned to 100644 and type to "blob"; model input never chooses them.
@@ -33,9 +36,11 @@ export const ALLOW_PREFIXES = ["site/", "src/", "docs/", ".claude/agents/", ".cl
 export const ALLOWED_EXTENSIONS = [".ts", ".tsx", ".js", ".css", ".html", ".md", ".json", ".svg", ".webmanifest"];
 export const LIMITS = { maxFiles: 20, maxFileBytes: 200 * 1024, maxTotalBytes: 1024 * 1024 };
 
+const TOKEN_FILES = [".npmrc", ".netrc", ".pypirc", ".git-credentials", "credentials.json", "token.json",
+  "tokens.json", "secrets.json", "secrets.yml", "secrets.yaml", "secrets.toml", ".secrets"];
+
 // Deny rules are tested against the lower-cased path. Deny always wins.
 const DENY_RULES = [
-  { name: "netlify.toml", test: (p) => p === "netlify.toml" },
   { name: "netlify/**", test: (p) => p.startsWith("netlify/") },
   { name: "scripts/**", test: (p) => p.startsWith("scripts/") },
   { name: ".github/**", test: (p) => p.startsWith(".github/") },
@@ -43,12 +48,12 @@ const DENY_RULES = [
   { name: "lockfile", test: (p) => ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "npm-shrinkwrap.json"].includes(base(p)) },
   { name: ".claude/settings*", test: (p) => p.startsWith(".claude/settings") },
   { name: ".claude/hooks/**", test: (p) => p.startsWith(".claude/hooks/") },
-  // _headers/_redirects live in the publish dir (site/), which is allow-listed, so match the basename anywhere.
-  { name: "_headers", test: (p) => base(p) === "_headers" },
-  { name: "_redirects", test: (p) => base(p) === "_redirects" },
-  { name: ".env*", test: (p) => base(p).startsWith(".env") },
-  { name: "*.pem / *.key", test: (p) => p.endsWith(".pem") || p.endsWith(".key") },
-  { name: "/secret|credential|token/i", test: (p) => /secret|credential|token/.test(p) },
+  // D-22 secret-file rules (decisions.md D-12/D-14). They apply anywhere in the tree,
+  // including the allow-listed publish dir (site/_headers), and match names, not words.
+  { name: "env file", test: (p) => base(p) === ".env" || base(p).startsWith(".env.") },
+  { name: "key/cert file", test: (p) => [".pem", ".key", ".p12", ".pfx", ".jks", ".keystore"].some((e) => p.endsWith(e)) || /^id_(rsa|ecdsa|ed25519)/.test(base(p)) },
+  { name: "token/credential file", test: (p) => TOKEN_FILES.includes(base(p)) || p.endsWith(".token") },
+  { name: "netlify config", test: (p) => ["netlify.toml", "_headers", "_redirects"].includes(base(p)) || p.split("/").slice(0, -1).includes(".netlify") },
 ];
 const base = (p) => p.slice(p.lastIndexOf("/") + 1);
 
@@ -178,5 +183,5 @@ export async function commitAtomically({ fetchImpl = fetch, token, repo, branch 
   return commit.sha;
 }
 
-// Verified: node --test 02-atomic-commit.test.mjs -> 12 passed, 0 failed, 2026-12-11 (mocked fetch).
+// Verified: node --test 02-atomic-commit.test.mjs -> 12 passed, 0 failed, 2026-12-11 (mocked fetch), re-run after the D-22 secret-file deny rules.
 // Not run against GitHub: a real run would commit to main and needs a write token.

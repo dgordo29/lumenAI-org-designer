@@ -7,7 +7,8 @@
 // with Ajv, and the success payload is the Bayside Keys sample from 01-bayside-keys-samples.json.
 //
 // Run: DEPS_DIR=/path/to/scratch node --test knowledge/diagnostic-crew-engineer/examples/02-crew-step-runner.test.mjs
-// Verified: DEPS_DIR=<scratch>/crew node --test 02-crew-step-runner.test.mjs → 12 tests, 12 passed, 0 failed, 2026-12-11
+// Verified: DEPS_DIR=<scratch>/crew node --test 02-crew-step-runner.test.mjs → 17 tests, 17 passed, 0 failed, 2026-12-11
+//   (re-run after the D-20 effort/thinking and D-21/D-27 retry-policy changes)
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runCrewStep, CrewStepError, wrapUntrusted, findMoney } from './02-crew-step-runner.mjs';
+import { runCrewStep, CrewStepError, wrapUntrusted, findMoney, isRetryable, decideRetry, runStepWithRetries, MAX_RETRIES_PER_STEP } from './02-crew-step-runner.mjs';
 import { extractSchema } from './01-validate-crew-schemas.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -27,7 +28,7 @@ const schema = extractSchema(readFileSync(path.join(repoRoot, 'crew/05-unit-econ
 const validate = new Ajv2020({ allErrors: true }).compile(schema);
 const samples = JSON.parse(readFileSync(path.join(here, '01-bayside-keys-samples.json'), 'utf8'));
 const good = samples['05-unit-economist'];
-const step = { model: 'claude-haiku-5-5', effort: 'low', max_tokens: 4000 };
+const step = { model: 'claude-haiku-5-5', effort: 'high', max_tokens: 4000 }; // D-20: every step at high
 const base = { step, system: 'You are the Unit Economist...', userContent: '<roles>...</roles>', schema, validate };
 
 const usage = { input_tokens: 6200, output_tokens: 2100, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -45,7 +46,8 @@ test('success: sends structured-output params and returns validated output', asy
   assert.deepEqual(r.output, good);
   const { params, options } = client.calls[0];
   assert.equal(params.output_config.format.type, 'json_schema');
-  assert.equal(params.output_config.effort, 'low');
+  assert.equal(params.output_config.effort, 'high');
+  assert.equal(params.thinking, undefined); // Haiku steps: no adaptive thinking
   assert.equal(params.max_tokens, 4000);
   assert.equal(params.tool_choice, undefined); // forced tool_choice is a 400 on Sonnet 5.5
   assert.equal(options.maxRetries, 0);
@@ -108,7 +110,9 @@ test('Sonnet step with server-side fallback uses beta call and reports fallback'
     content: [{ type: 'fallback', from: { model: 'claude-sonnet-5-5' }, to: { model: 'claude-sonnet-5' }, trigger: { type: 'refusal', category: 'cyber' } },
       { type: 'text', text: JSON.stringify(good) }],
     usage: { ...usage, iterations: [{ type: 'message', model: 'claude-sonnet-5-5', input_tokens: 6200, output_tokens: 0 }, { type: 'fallback_message', model: 'claude-sonnet-5', ...usage }] } }));
-  const r = await runCrewStep({ client, ...base, step: { model: 'claude-sonnet-5-5', effort: 'medium', max_tokens: 8000, serverFallback: true } });
+  const r = await runCrewStep({ client, ...base, step: { model: 'claude-sonnet-5-5', effort: 'high', thinking: 'adaptive', max_tokens: 8000, serverFallback: true } });
+  assert.deepEqual(client.calls[0].params.thinking, { type: 'adaptive' });
+  assert.equal(client.calls[0].params.output_config.effort, 'high');
   assert.equal(client.calls[0].params.fallbacks, 'default');
   assert.deepEqual(client.calls[0].params.betas, ['server-side-fallback-2026-07-01']);
   assert.equal(r.servedByFallback, true);
@@ -120,4 +124,52 @@ test('wrapUntrusted neutralizes tag breakout; Bayside samples contain no money',
   assert.equal(w.match(/<\/business_description>/g).length, 1);
   assert.ok(w.endsWith('</business_description>'));
   for (const [k, v] of Object.entries(samples)) if (!k.startsWith('_')) assert.deepEqual(findMoney(v), [], k);
+});
+
+// ---------- retry policy (D-21, D-27) ----------
+const err = (code, details) => new CrewStepError(code, code, { details });
+
+test('retryable failures: timeout, network, 429/500/529, max_tokens, validation; never refusal or 400', () => {
+  for (const e of [err('timeout'), err('api_error', {}), err('api_error', { status: 429 }), err('api_error', { status: 500 }),
+    err('api_error', { status: 529 }), err('max_tokens'), err('invalid_json'), err('schema_violation'), err('money_in_output')]) {
+    assert.equal(isRetryable(e), true, `${e.code} ${e.details?.status}`);
+  }
+  for (const e of [err('refusal'), err('api_error', { status: 400 }), err('api_error', { status: 401 }), err('unexpected_stop'), new Error('x')]) {
+    assert.equal(isRetryable(e), false, `${e.code} ${e.details?.status}`);
+  }
+});
+
+test('decideRetry allows up to 2 retries per step (3 attempts)', () => {
+  assert.equal(MAX_RETRIES_PER_STEP, 2);
+  assert.deepEqual(decideRetry(err('timeout'), 1), { retry: true, reason: 'timeout' });
+  assert.deepEqual(decideRetry(err('timeout'), 2), { retry: true, reason: 'timeout' });
+  assert.deepEqual(decideRetry(err('timeout'), 3), { retry: false, reason: 'retries_exhausted' });
+  assert.deepEqual(decideRetry(err('refusal'), 1), { retry: false, reason: 'refusal_not_retried' });
+});
+
+test('runStepWithRetries: 529 then max_tokens then success → 3 attempts, every attempt reported for the spend ledger', async () => {
+  let n = 0;
+  const client = mockClient(() => {
+    n++;
+    if (n === 1) throw Object.assign(new Error('Overloaded'), { status: 529 });
+    if (n === 2) return msg({ stop_reason: 'max_tokens' });
+    return msg();
+  });
+  const seen = [];
+  const r = await runStepWithRetries({ client, ...base }, { onAttempt: (a) => seen.push(a) });
+  assert.equal(r.attempts, 3);
+  assert.deepEqual(seen.map((a) => [a.attempt, a.ok, a.code]), [[1, false, 'api_error'], [2, false, 'max_tokens'], [3, true, undefined]]);
+  assert.ok(client.calls.every((c) => c.options.maxRetries === 0 && c.options.timeout === 45_000));
+});
+
+test('runStepWithRetries: stops after 3 failed attempts', async () => {
+  const client = mockClient(() => msg({ content: [{ type: 'text', text: 'not json' }] }));
+  await assert.rejects(runStepWithRetries({ client, ...base }), (e) => e.code === 'invalid_json' && e.attempts === 3);
+  assert.equal(client.calls.length, 3);
+});
+
+test('runStepWithRetries: a refusal is never retried', async () => {
+  const client = mockClient(() => msg({ content: [], stop_reason: 'refusal', stop_details: { type: 'refusal', category: 'general_harms' } }));
+  await assert.rejects(runStepWithRetries({ client, ...base }), (e) => e.code === 'refusal' && e.attempts === 1);
+  assert.equal(client.calls.length, 1);
 });

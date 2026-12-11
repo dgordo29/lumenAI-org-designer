@@ -1,6 +1,7 @@
 # BLS Public Data API: limits, HTTP codes and common errors
 Source: https://www.bls.gov/developers/api_faqs.htm (last modified Aug 30, 2023)
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-19 (44 occupations)
 
 ## Limits by version (FAQ table "How is API Version 2.0 different from Version 1.0?")
 
@@ -42,17 +43,17 @@ These come back **inside** the JSON `message[]` array, usually with `status: "RE
 - TLS: BLS dropped TLS 1.0 on 2018-10-01. Use TLS 1.2 or higher (Node 22 does by default).
 
 ## The arithmetic that matters
-Queries for N series = `ceil(N / seriesPerQuery)`, **if the series are packed into one flat list**. Batching per area wastes slots: 40 SOCs per area = 25 + 15 = 2 queries per area. See `examples/03-v1-batching-plan.mjs`:
+Queries for N series = `ceil(N / seriesPerQuery)`, **if the series are packed into one flat list**. Batching per area wastes slots: 44 SOCs per area = 25 + 19 = 2 queries per area. See `examples/03-v1-batching-plan.mjs`:
 
 | Plan (v1) | Series | Queries |
 |---|---|---|
-| 08 × 40 SOC × (10 metros + national) | 440 | 18 |
-| + Florida statewide | 480 | 20 (+1 probe = **21**) |
-| same 480, batched per area | 480 | 24 |
-| 08 + 13 × 12 areas | 960 | 39 (does not fit in one day) |
+| 08 × 44 SOC × 11 areas (10 metros + Florida statewide, or + national) | 484 | 20 (+1 probe = **21**) |
+| 08 × 44 SOC × all 12 areas (D-19 plan) | 528 | 22 (+1 probe = **23**) |
+| same 528, batched per area | 528 | 24 |
+| 08 + 13 × 12 areas | 1,056 | 43 (does not fit in one day) |
 
 ## What this means for LumenAI
-- D-03 fixes v1, so the hard ceiling is **25 queries/day × 25 series**. A full refresh of 480 series takes 20 POSTs plus 1 probe = 21, leaving 4 for retries. Send requests one at a time; that stays far below 50 per 10 s.
-- The decisions doc's budget says 18 + 2 + 1 = "22 of the 25". The sum is actually **21**. Doc 02 reaches 22 only by adding one conditional `13` query. Either way it fits; the arithmetic in decisions.md should be corrected (reported to the orchestrator).
+- D-03 fixes v1, so the hard ceiling is **25 queries/day × 25 series**. A full refresh of the D-19 plan's 528 series takes 22 POSTs plus 1 probe = 23, leaving 2 for retries and conditional `13` requests (the 11 required areas alone: 484 series = 20 + 1 = 21, leaving 4). Send requests one at a time; that stays far below 50 per 10 s.
+- Resolved by D-19: the old 40-occupation budget line said 18 + 2 + 1 = "22 of the 25" (the sum was 21). decisions.md now states the 44-occupation budget: 22 + 1 = **23** for 12 areas, 20 + 1 = **21** for the 11 required areas.
 - Never retry a 429 on the same day. Write the cursor and exit 0, as doc 02 §5.3 says.
 - CI tests must never call the real API (agent file rule). Use the documented-format fixtures in `examples/01-fetch-oews-v1.test.mjs`.

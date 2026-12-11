@@ -8,7 +8,8 @@ against these sources:
 - crew/02-org-designer.md, prompt and the "Rules enforced in code"
 - docs/01-use-case-and-market.md §4, gates
 - docs/decisions.md D-15 and D-16
-- the 40 SOCs in docs/data/oews-series-plan.json
+- the SOC list in docs/data/oews-series-plan.json (44 occupations since D-19; this review was
+  first written against the 40-occupation list and updated 2026-12-11)
 - `.claude/skills/small-business-operations/SKILL.md`
 
 ## Assumed step-1 input (abridged)
@@ -92,10 +93,10 @@ compute them.
 
 | # | Problem | Caught in code? | Fix |
 |---|---|---|---|
-| 1 | R1 `socCode: "11-9141"`. Property managers are not in the 40 SOCs. | Yes: "human roles must have a listed code or null." The call fails validation, and the retry costs a second call. | Set to `null`. Add a prompt line: "Property managers, maintenance technicians and real estate agents are not in the list; use null." This is the most likely error for property management, so it is worth naming. |
-| 2 | R3 `socCode: "49-9071"`. Same problem. | Yes | `null` |
-| 3 | R4 `socCode: "41-9022"`. Real estate sales agents are not in the list, and R4 is agent-staffed, so it must have a listed code. | Yes | Re-split R4 (see #4) and map the drafting role to 43-6014 or 13-1161. |
-| 4 | R4 is agent-staffed but holds T4 (public content, external), T5 (external messages) and T6 (human-led, legal, personal data). | Partly: the downgrade to hybrid fires in code, but T6 then sits in a hybrid role even though it is human-led. | Move T6 to a human role (leasing agent, `socCode: null`). Make R4 a hybrid "Listing & Inquiry Drafts" role with T4 and T5. Screening carries fair-housing and licensing exposure; the fair-housing rules were not fetched for this pack, so treat that point as reviewer judgment. |
+| 1 | ~~R1 `socCode: "11-9141"`. Property managers are not in the 40 SOCs.~~ **No longer an error (D-19):** 11-9141 is in the 44-occupation list, so a human property manager role with 11-9141 is valid and costed. | n/a | Keep 11-9141. |
+| 2 | ~~R3 `socCode: "49-9071"`. Same problem.~~ **No longer an error (D-19):** 49-9071 is listed; a human technicians role with it is valid. | n/a | Keep 49-9071. |
+| 3 | R4 `socCode: "41-9022"`. Since D-19, 41-9022 Real Estate Sales Agents is listed, so the code passes validation. The realism problem remains: R4 is agent-staffed, and an agent role mapped to a licensed sales occupation overstates what the agent does (drafting listings and replies). D-19 adds the four codes mainly for costing the sample company's human roles. | No (the code is listed) | Re-split R4 (see #4) and map the drafting role to 43-6014 or 13-1161. Keep 41-9022 for the human leasing agent. |
+| 4 | R4 is agent-staffed but holds T4 (public content, external), T5 (external messages) and T6 (human-led, legal, personal data). | Partly: the downgrade to hybrid fires in code, but T6 then sits in a hybrid role even though it is human-led. | Move T6 to a human role (leasing agent, `socCode: "41-9022"`, listed since D-19). Make R4 a hybrid "Listing & Inquiry Drafts" role with T4 and T5. Screening carries fair-housing and licensing exposure; the fair-housing rules were not fetched for this pack, so treat that point as reviewer judgment. |
 | 5 | R4 `doneTodayBy: "Leasing coordinator"`. No such title exists in step 1 (D-15 has a leasing agent and a marketing/leasing assistant). | No | Add a code check that `doneTodayBy` matches a step-1 job title or is null. |
 | 6 | R6 Rent Collection Agent is agent-staffed with T8 (m, s) and T9 (m). | Partly: it is downgraded to hybrid. T9 is human-led and still lands in a hybrid role. | Split: hybrid "Rent Posting & Reminders" with T8 (43-3031, or 43-3011 if collections dominate), and owner disbursements stay with the human bookkeeper (43-3031, listed). |
 | 7 | R7 is named "Resident Experience Department". The prompt says "don't invent departments." | No | Retitle it "Front Desk Calls (hybrid)". Add an eval assertion that role titles don't contain "Department", "Division" or "Team". |
@@ -109,10 +110,10 @@ compute them.
 The summary below is what the output should look like after the fixes. It is not full JSON.
 
 - **Human roles:**
-  - Property Managers (null)
-  - Maintenance Coordinator (null, or 43-5032 if kept human)
-  - Maintenance Technicians (null)
-  - Leasing Agent: T6, T7 (null)
+  - Property Managers (11-9141, listed since D-19)
+  - Maintenance Coordinator (43-5032; 49-9071 only if the role is mostly hands-on repair)
+  - Maintenance Technicians (49-9071, listed since D-19)
+  - Leasing Agent: T6, T7 (41-9022, listed since D-19)
   - Bookkeeper: T9 (43-3031)
   - Office Manager: T12 (43-1011)
 - **Hybrid roles:**
@@ -127,8 +128,10 @@ The summary below is what the output should look like after the fixes. It is not
 
 ## Suggestions for the diagnostic-crew-engineer (not applied; crew/ was not edited)
 
-1. In the step-2 prompt, name the occupations that are missing from the list: 11-9141,
-   49-9071, 41-9022 and 41-9021.
+1. ~~In the step-2 prompt, name the occupations that are missing from the list: 11-9141,
+   49-9071, 41-9022 and 41-9021.~~ Resolved by D-19: all four are now in the list (44 in total),
+   and crew/02-org-designer.md reads "The 44 SOC codes". Consider an eval assertion that agent
+   roles don't map to the licensed occupations (41-9021, 41-9022, 11-9141).
 2. Add code checks for:
    - `doneTodayBy` against step-1 titles
    - banned D-16 phrases

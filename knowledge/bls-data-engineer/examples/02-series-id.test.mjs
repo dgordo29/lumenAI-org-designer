@@ -1,6 +1,6 @@
 // 02-series-id.test.mjs — node:test suite for 02-series-id.mjs.
 // Shows: the builder reproduces the IDs used in the repo, rejects malformed input, and produces
-// exactly 480 unique, valid IDs for the 40 SOCs x 12 areas in docs/data/oews-series-plan.json.
+// exactly 528 unique, valid IDs for the 44 SOCs x 12 areas (D-19) in docs/data/oews-series-plan.json.
 // Run: node --test knowledge/bls-data-engineer/examples/02-series-id.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,17 +38,21 @@ test('rejects malformed input before a query is spent', () => {
   assert.equal(isValidSeriesId('LAUCN040010000000005'), false); // another survey
 });
 
-test('the repo plan yields 480 unique valid hourly-median IDs (40 SOCs x 12 areas)', async () => {
+test('the repo plan yields 528 unique valid hourly-median IDs (44 SOCs x 12 areas, D-19)', async () => {
   const plan = JSON.parse(await readFile(planUrl, 'utf8'));
-  assert.equal(plan.occupations.length, 40);
+  assert.equal(plan.occupations.length, 44);
+  // D-19 additions for the D-15 sample company's human roles
+  for (const soc of ['11-9141', '49-9071', '41-9022', '41-9021']) {
+    assert.ok(plan.occupations.some((o) => o.soc === soc), `${soc} missing from the plan`);
+  }
   assert.equal(plan.areas.length, 12);
   const ids = plan.areas.flatMap((a) =>
     plan.occupations.map((o) => buildSeriesId({ areaType: a.areaType, areaCode: a.areaCode, soc: o.soc, datatype: '08' })),
   );
-  assert.equal(new Set(ids).size, 480);
+  assert.equal(new Set(ids).size, 528);
   assert.ok(ids.every(isValidSeriesId));
   // the plan's oewsOccCode must equal the SOC without the hyphen
   for (const o of plan.occupations) assert.equal(toOccCode(o.soc), o.oewsOccCode);
 });
 
-// Verified: node --test 02-series-id.test.mjs → 4 passed, 0 failed (Node v22.23.5), 2026-12-11
+// Verified: node --test 02-series-id.test.mjs → 4 passed, 0 failed (Node v22.23.5), 2026-12-11 (re-run for the 44-occupation plan, D-19)

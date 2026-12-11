@@ -142,3 +142,6 @@ for (const s of scenarios) {
 //   secondary 6.46; dark glass text 7.45, secondary 4.82; fallbacks opaque with backdrop-filter none;
 //   contrast-more ≥ 12.8. Negative control: setting the light glass fill alpha to 0.40 fails
 //   ("light: bar text contrast 2.963 < 4.5"), so the check bites.
+//   Re-run 2026-12-11 for D-24: 6 passed, same ratios. The "light" and "dark" scenarios use the DEFAULT
+//   styles (prefers-reduced-transparency: no-preference, as Safari always reports) and pass 4.5:1 on the
+//   worst-case backdrop on their own; the reduced-transparency rules are an extra, not what makes them pass.

@@ -8,6 +8,9 @@
  *     plus "guaranteed" (added by the ux-writing skill).
  *   - Fails on HIG Writing style rules: no "we/we're/our" (HIG: avoid "we"), no "oops"/"uh-oh",
  *     no "click" (touch devices say "tap"), no bare "Error" title (HIG Alerts).
+ *   - D-28: the D-16 ban covers claims and marketing copy, not controls. A copy line starting with
+ *     "[Button] " or "[Control] " is a control label: it skips the D-16 rules (a "Save" button is
+ *     fine) but still gets the HIG rules. Unmarked lines are treated as copy, so the default is strict.
  *   - D-16 shape rule: any copy block that shows a dollar figure must also contain "Estimate".
  *   - Self-test: the linter must catch known-bad strings, so a broken regex can't pass silently.
  *
@@ -18,15 +21,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const RULES = [
-  { id: 'D-16 save/savings', re: /\bsav(e|es|ed|ing|ings)\b/i },
-  { id: 'D-16 replace your staff', re: /\breplac\w*\s+your\s+staff\b/i },
-  { id: 'D-16 headcount reduction', re: /\bheadcount\s+reduction\b/i },
-  { id: 'ux-writing guaranteed', re: /\bguarantee(d|s)?\b/i },
+  { id: 'D-16 save/savings', re: /\bsav(e|es|ed|ing|ings)\b/i, claimsOnly: true },
+  { id: 'D-16 replace your staff', re: /\breplac\w*\s+your\s+staff\b/i, claimsOnly: true },
+  { id: 'D-16 headcount reduction', re: /\bheadcount\s+reduction\b/i, claimsOnly: true },
+  { id: 'ux-writing guaranteed', re: /\bguarantee(d|s)?\b/i, claimsOnly: true },
   { id: 'HIG avoid "we"', re: /\b(we|we're|we've|we'll|our|us)\b/i },
   { id: 'HIG no oops', re: /\b(oops|uh-oh)\b/i },
   { id: 'HIG tap not click', re: /\bclick(ed|ing)?\b/i },
   { id: 'HIG no bare "Error"', re: /^\s*error\b[.!]?\s*$/im },
 ];
+
+// D-28: control labels are marked in copy blocks with this prefix.
+const CONTROL_PREFIX = /^\s*\[(Button|Control)\]\s+/;
 
 export function extractCopyBlocks(markdown) {
   const blocks = [];
@@ -39,8 +45,14 @@ export function extractCopyBlocks(markdown) {
 export function lint(blocks) {
   const problems = [];
   blocks.forEach((block, i) => {
-    block.split('\n').filter((l) => l.trim()).forEach((line) => {
-      for (const r of RULES) if (r.re.test(line)) problems.push({ block: i + 1, rule: r.id, line });
+    block.split('\n').filter((l) => l.trim()).forEach((raw) => {
+      const m = CONTROL_PREFIX.exec(raw);
+      const isControl = Boolean(m);
+      const line = isControl ? raw.slice(m[0].length) : raw;
+      for (const r of RULES) {
+        if (r.claimsOnly && isControl) continue; // D-28: control labels are exempt from the D-16 ban
+        if (r.re.test(line)) problems.push({ block: i + 1, rule: r.id, line: raw });
+      }
     });
     if (/\$\d/.test(block) && !/\bEstimate\b/.test(block)) {
       problems.push({ block: i + 1, rule: 'D-16 dollar figure without "Estimate"', line: block.split('\n').find((l) => /\$\d/.test(l)) });
@@ -86,6 +98,20 @@ test('self-test: linter catches known-bad copy', () => {
   assert.deepEqual(lint(['Estimate\n$310–$540 a month\nUnable to load the report. Try Again.']), []);
 });
 
+test('D-28: control labels are exempt from the D-16 ban; claims and HIG rules are not', () => {
+  // a "Save" button and a "Save draft" control are fine
+  assert.deepEqual(lint(['[Button] Save\n[Control] Save Draft\n[Button] Save Report']), []);
+  // the same words as copy (claims, headings, report text) still fail
+  assert.deepEqual(lint(['Save draft']).map((p) => p.rule), ['D-16 save/savings']);
+  assert.deepEqual(lint(['Projected savings with agents']).map((p) => p.rule), ['D-16 save/savings']);
+  // a marketing claim dressed up as a button is still a HIG problem if it breaks HIG rules
+  assert.deepEqual(lint(['[Button] Click to Save']).map((p) => p.rule), ['HIG tap not click']);
+  // only the line-start marker counts: a marker in the middle of copy doesn't exempt it
+  assert.deepEqual(lint(['Big savings [Button]']).map((p) => p.rule), ['D-16 save/savings']);
+});
+
 // Verified: node --test knowledge/ux-designer-apple-hig/examples/01-check-banned-words.test.mjs
-//   → 3 passed, 0 failed, 2026-12-11. Checked 13 copy blocks / 75 lines of 01-main-flow-spec.md: 0 problems.
-//   Self-test: all 9 known-bad strings caught, "$" without "Estimate" caught, honest copy not flagged.
+//   → 4 passed, 0 failed, 2026-12-11 (re-run after adding the D-28 control-label exemption).
+//   Checked 13 copy blocks / 75 lines of 01-main-flow-spec.md: 0 problems.
+//   Self-test: all 9 known-bad strings caught, "$" without "Estimate" caught, honest copy not flagged;
+//   D-28 test: [Button]/[Control] labels with "Save" pass, the same words as copy fail, HIG rules still apply.

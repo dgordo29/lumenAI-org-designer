@@ -2,6 +2,7 @@
 Source: https://developer.apple.com/design/human-interface-guidelines/materials
 Source: https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-24
 
 HIG Materials page change log: Liquid Glass guidance added June 9, 2025, updated September 9, 2025.
 
@@ -62,7 +63,8 @@ HIG Materials page change log: Liquid Glass guidance added June 9, 2025, updated
   it floats. **Role cards, the org chart, cost tables and the report body are content**: they get opaque
   or standard-material surfaces, never Liquid Glass.
   - This contradicts `.claude/skills/liquid-glass-visual-design/SKILL.md`, which lists "cards" among glass
-    surfaces. Per Apple, cards in the report are content. Flagged to the orchestrator; this note follows HIG.
+    surfaces. Per Apple, cards in the report are content. Resolved by D-24: role cards are opaque; glass is for
+    navigation, toolbars, tab bars and sheets only.
 - Our backdrops are mostly text and an org chart, not photos, so LumenAI uses only the **regular**
   variant. No clear glass.
 - On the web we emulate "regular" with `backdrop-filter` blur plus a semi-opaque fill (see

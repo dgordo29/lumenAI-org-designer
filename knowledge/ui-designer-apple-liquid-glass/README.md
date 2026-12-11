@@ -23,9 +23,12 @@ examples for LumenAI's visual language. All pages retrieved 2026-12-11 via Firec
 - 01: `node --test knowledge/ui-designer-apple-liquid-glass/examples/01-glass-tokens.test.mjs` → **6 passed, 0 failed**
   (Playwright 1.63 Chromium, 2026-12-11). Emulation via CDP `Emulation.setEmulatedMedia` (color scheme, reduced
   transparency, contrast), confirmed in-page with `matchMedia`. Negative control: light glass alpha 0.40 → fails at 2.96:1.
+  Re-run 2026-12-11 for D-24: **6 passed**. The default `light`/`dark` scenarios (no reduced transparency, as in
+  Safari) pass on the worst-case backdrop by themselves: glass text 10.05 / 7.45, secondary 6.46 / 4.82.
 - 02 and 03: design documents, not run; their colors are the tokens checked by 01.
 
 ## Contradictions and cautions found
-- `.claude/skills/liquid-glass-visual-design/SKILL.md` lists "cards" as glass surfaces; HIG Materials says no Liquid Glass in the content layer. Role cards are content → opaque.
-- The same skill relies on `prefers-reduced-transparency`; MDN shows it is unsupported in Safari and iOS Safari, so default glass must pass contrast on its own.
+- Resolved by D-24: `.claude/skills/liquid-glass-visual-design/SKILL.md` listed "cards" as glass surfaces; HIG Materials says no Liquid Glass in the content layer. Role cards are **opaque**; glass is only for navigation, toolbars, tab bars and sheets (example 02 follows this).
+- Resolved by D-24: the same skill relied on `prefers-reduced-transparency`, which Safari and iOS Safari don't support. The default glass must pass WCAG AA contrast on the worst-case backdrop with the default styles; example 01's `light`/`dark` scenarios test exactly that.
+- Dark default glass secondary text is 4.82:1 — above 4.5 but with little margin; keep it in mind if the dark fill or secondary color changes.
 - The HIG Layout page no longer publishes iOS margin values; LumenAI's 16/20 px margins are our own choice.

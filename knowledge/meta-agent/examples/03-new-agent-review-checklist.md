@@ -5,6 +5,7 @@ What this shows: the short list meta-agent runs before committing any change und
 ## A. Run these (automated)
 - [ ] `claude plugin validate .claude` → `√ Validation passed` (catches YAML that doesn't parse; covers `agents/` and `skills/`).
 - [ ] `python3 -I knowledge/meta-agent/examples/03-check-frontmatter.py --skills-dir .claude/skills .claude/agents/*.md .claude/skills/*/SKILL.md` → `N passed, 0 failed`. It checks what validate misses (below).
+- [ ] CI is green: `.github/workflows/ci.yml` runs `python3 scripts/check-agent-frontmatter.py` on every push (D-25), so a broken frontmatter or `model: fable` fails the build even if this checklist is skipped.
 
 ## B. Agent file (`.claude/agents/<name>.md`)
 - [ ] Frontmatter starts on **line 1**; otherwise Claude Code treats the file as documentation. *(sub-agents docs)*
@@ -29,7 +30,7 @@ What this shows: the short list meta-agent runs before committing any change und
 ## D. Repo consistency
 - [ ] `docs/expert-roster.md` changed **first** (role, skills matrix, review pairs), then the files, all in one commit.
 - [ ] The agent's `knowledge/<name>/` folder exists or is requested from the orchestrator.
-- [ ] Decisions D-01..D-16 respected; anything that would change one goes to the owner as a question.
+- [ ] Decisions D-01..D-29 respected; anything that would change one goes to the owner as a question.
 - [ ] Commit message says what changed and what evidence prompted it (one change at a time).
 
 Verified: section A commands run on 2026-12-11 against the repo (`claude plugin validate .claude` → `√ Validation passed`, exit 0; the script → `48 passed, 0 failed`, exit 0) and against the examples and four deliberately broken agent files; full output in `knowledge/meta-agent/README.md`. Sections B–D are manual; each rule was checked against the official pages cited in `docs/`.

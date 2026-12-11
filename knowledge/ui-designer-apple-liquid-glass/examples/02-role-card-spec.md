@@ -5,7 +5,8 @@ frontend engineer: anatomy, measurements in CSS px, token references (from `01-g
 every state, light/dark/increased-contrast behavior and accessibility notes.
 
 Why it's good: it applies the sourced rules directly. The card is **content**, so it is an opaque
-surface, never Liquid Glass (HIG Materials). The badge pairs color with an icon and a word (HIG Color,
+surface, never Liquid Glass (HIG Materials; owner decision **D-24**: role cards are opaque, glass is
+only for navigation, toolbars, tab bars and sheets). The badge pairs color with an icon and a word (HIG Color,
 "inclusive color"). Cost is labeled **Estimate**, shown as a range, with assumptions and the wage source
 one tap away (D-16). Targets are ≥ 44 px (HIG Accessibility). Text reflows at 200% (HIG Typography).
 

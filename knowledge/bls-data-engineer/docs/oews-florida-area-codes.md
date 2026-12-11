@@ -1,6 +1,7 @@
 # OEWS area codes for Florida (metros, statewide, national)
 Source: https://download.bls.gov/pub/time.series/oe/oe.area; https://download.bls.gov/pub/time.series/oe/oe.txt; https://www.bls.gov/news.release/ocwage.tn.htm
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-19
 
 ## How area codes work
 - `oe.area` columns: `state_code`, `area_code` (7 digits), `areatype_code` (`N`/`S`/`M`), `area_name`. The file has 583 data rows.
@@ -39,5 +40,5 @@ Note: the two nonmetro areas use area type `M` with a FIPS-prefixed code, not `0
 ## What this means for LumenAI
 - The repo plan's 10 metro codes, the statewide code and the national code are all correct. **No contradiction found.**
 - The sample report's metro (D-15, Bayside Keys, Tampa `0045300`) is a valid OEWS area.
-- A user location outside the 10 metros falls back to Florida `1200000` (the app does this, not the snapshot). If more coverage is wanted later, `oe.area` already lists every other Florida MSA and both nonmetro areas. Each added area costs 40 series = 1.6 queries (see `bls-api-limits.md`).
+- A user location outside the 10 metros falls back to Florida `1200000` (the app does this, not the snapshot). If more coverage is wanted later, `oe.area` already lists every other Florida MSA and both nonmetro areas. Each added area costs 44 series = 1.76 queries (D-19; see `bls-api-limits.md`).
 - Use the `oe.area` names verbatim in the UI. Don't use names from older OEWS releases.

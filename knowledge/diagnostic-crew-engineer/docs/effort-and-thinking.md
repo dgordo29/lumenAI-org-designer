@@ -2,6 +2,7 @@
 Source: https://platform.claude.com/docs/en/build-with-claude/effort ,
 https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-20
 
 ## The parameter
 - Messages API: `output_config.effort` on the request. Omitted → the model's default.
@@ -32,7 +33,7 @@ Retrieved: 2026-12-11
 - Fixes: add "Think the problem through before you answer." to the end of the system prompt
   (with adaptive thinking); or use `xhigh`. Don't use `between_tools` for these requests.
 - At `low`/`medium` with structured outputs the model occasionally thinks until `max_tokens`;
-  treat `max_tokens` as failed and retry.
+  treat `max_tokens` as failed and retry (LumenAI: up to 2 retries per step, D-21/D-27).
 
 **Haiku 5.5**
 - Start with `medium` for most work. `low` is cheapest/fastest for chat, short tool tasks and
@@ -41,17 +42,16 @@ Retrieved: 2026-12-11
 - `thinking: {"type": "disabled"}` is allowed at `high` or below (400 at `xhigh`/`max`).
 
 ## What this means for LumenAI
-- D-08 sets steps 1/3/5 to `low` and steps 2/4 to `medium`. Those are allowed values and match the
-  docs' advice for latency-sensitive work, and they help the p95 ≤ 30 s target (D-09). They are
-  **below the documented starting points** (Sonnet 5.5 `high`, Haiku 5.5 `medium`), so the
-  diagnostic-crew-engineer must confirm quality with an effort sweep on the eval set — change one
-  variable at a time.
-- Steps 2 and 4 apply rules (staffing rules, hard-gate coverage) and return structured JSON:
-  exactly the "reasoning tasks with JSON output" case. Try appending "Think the problem through
-  before you answer." to those system prompts and measure accuracy vs latency.
-- Haiku steps 3 and 5 at `low`: the "skips a check at low" warning applies to long prompts; the
-  crew prompts are short, but the eval set should include rule-following checks (≤ 6 connectors,
-  every role covered, cheapest model) and compare `low` vs `medium`.
+- Resolved by D-20: every crew step now runs at `high`, the documented starting point for
+  Sonnet 5.5 and for strict instruction following on Haiku 5.5 (the earlier D-08 values `low`/`medium`
+  were below it). Sonnet steps 1, 2 and 4 also use adaptive thinking and end their system prompt with
+  "Think the problem through before you answer."; the crew specs carry both.
+- Before launch, run an effort sweep per step on the sample businesses (eval set), one variable at a
+  time, and record the chosen level and its p95 in decisions.md. Higher effort means more output
+  tokens, so re-measure cost as well as latency; a step that can't hold p95 ≤ 30 s moves to a
+  background function (D-09).
+- Haiku steps 3 and 5: the eval set should still include rule-following checks (≤ 6 connectors,
+  every role covered, cheapest model).
 - Keep `max_tokens` (8,000 / 4,000) as the per-attempt spend ceiling; it also caps thinking.
   `examples/03-cost-per-run.mjs` computes the resulting ceiling per run.
 - Don't send `thinking: {type: "disabled"}` to Sonnet 5.5 (400).

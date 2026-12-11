@@ -1,6 +1,7 @@
 # Claude API structured outputs as the crew contract boundary
 Source: https://platform.claude.com/docs/en/build-with-claude/structured-outputs
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-23
 
 ## What it is
 - **JSON outputs:** `output_config.format = { type: "json_schema", schema }` constrains the response
@@ -54,7 +55,8 @@ schema if the helper validates. With a raw schema you must do this yourself (Pyt
   checks, then full zod `safeParse` in code (D-08). Structured outputs guarantee shape, not business
   rules; zod enforces bounds, SOC/id patterns and cross-references the API can't express.
 - Wire schemas must avoid every unsupported keyword above. `z.toJSONSchema` emits `minLength`,
-  `maximum`, `maxItems`, `minItems > 1` – strip them (example 02) or use the SDK helper.
+  `maximum`, `maxItems`, `minItems > 1` – strip them (example 02) or use the SDK helper. Decided by
+  D-23: the wire schema has no min/max keywords; bounds are enforced with zod after parsing.
 - Make every property required (nullable where needed) to keep a stable order and stay well under
   the 24-optional / 16-union budgets; example 02 counts both in a test.
 - Normalise enum case before validating (`staffedBy: "Agent"` → `"agent"`), as example 02 does.

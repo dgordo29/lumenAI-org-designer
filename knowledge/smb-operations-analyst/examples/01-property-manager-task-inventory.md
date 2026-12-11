@@ -63,12 +63,13 @@ Scoring notes:
 
 ## SOC mapping
 
-The SKILL.md rule says agent and hybrid roles must map to one of the 40 SOCs. Human-only
-roles outside the list get `socCode: null` and are not costed.
+The SKILL.md rule says agent and hybrid roles must map to a listed SOC. Since D-19 the list has
+**44** occupations, including 11-9141, 49-9071, 41-9022 and 41-9021, so human roles that match one
+now get that code and are costed; human roles outside the list still get `socCode: null`.
 
 | Proposed role | Staffing | Tasks | socCode | Why |
 |---|---|---|---|---|
-| Property Manager | human | T2, T4, T5, T6, T8, T9, T12, T13 (also approves the hybrid roles' drafts; approving is not owning, so each task still sits in exactly one role) | `null` | **11-9141 Property, Real Estate, and Community Association Managers is not among the 40 SOCs.** Not costed. It also needs a Florida license for leasing for others. |
+| Property Manager | human | T2, T4, T5, T6, T8, T9, T12, T13 (also approves the hybrid roles' drafts; approving is not owning, so each task still sits in exactly one role) | 11-9141 Property, Real Estate, and Community Association Managers | **In the list since D-19**, so the human role's task hours are costed against the local median. It also needs a Florida license for leasing for others. |
 | Maintenance Intake Coordinator | hybrid | T1, T15 | 43-5032 Dispatchers, Except Police, Fire, and Ambulance | Intake, prioritizing and dispatching jobs to technicians and vendors is dispatcher work. Hybrid because it messages tenants and vendors. |
 | Tenant & Owner Correspondence | hybrid | T3, T7 | 43-6014 Secretaries and Administrative Assistants | Drafts routine letters and statements for a manager to approve. 43-3011 Bill and Account Collectors would overstate T3, which is a reminder, not collections. |
 | Portfolio Records & Reporting | agent | T10, T14 | 43-9061 Office Clerks, General | Internal record upkeep and a report. No gate flags. Keep read scope plus PM-system note-write scope only. |
@@ -86,6 +87,7 @@ Results:
   drafts, records and reports. The license-bound and judgment-heavy core stays human, which
   matches the BLS OOH note that automation of "posting vacancies and assigning maintenance
   requests" may slow job growth for property managers.
-- The SOC gap is visible. The role that holds the most hours has no costable code. The
-  output is correct, but the cost comparison silently leaves out the company's core
-  occupation. The UI should say so.
+- Resolved by D-19: the role that holds the most hours (property manager) used to have no
+  costable code, so the cost comparison left out the company's core occupation. 11-9141 is now
+  in the list, so its task hours are costed. Agent and hybrid roles still map to the clerical
+  codes above; the four added codes are mainly for the sample company's human roles.

@@ -7,7 +7,7 @@ Why it's good: each decision traces to an HIG rule (cited inline as [HIG page]) 
 (D-xx). All user-facing strings live in ```copy blocks so a script can check them against D-16's banned
 words and HIG style rules (`01-check-banned-words.test.mjs`).
 
-Conventions: `[Button]` = button label; *(a11y)* = accessibility note; ⟶ = transition.
+Conventions: `[Button]` = button label; *(a11y)* = accessibility note; ⟶ = transition. Inside a ```copy block, a line that starts with `[Button]` or `[Control]` is a control label: D-28 exempts it from the D-16 banned words (a "Save" button is fine), but HIG style rules still apply.
 
 ---
 
@@ -129,11 +129,13 @@ Couldn't finish choosing tools for each role.
 Your first 2 steps are kept. Trying this step again doesn't use another run.
 Try Step Again
 This step took longer than expected and stopped.
-This step couldn't finish twice in a row. Try again later from Reports; your finished steps are kept.
+This step couldn't finish after 3 tries. This run won't count toward today's 3 live runs. Your finished steps are kept in Reports.
 ```
 *(a11y)* Failure is announced once (polite); focus moves to [Try Step Again].
-- Assumption to confirm with the owner: retrying a failed step is free under D-11 ("charged once, at
-  start"). If not, change the second line.
+- Resolved by D-27: a run counts once, at start; retrying a failed step inside the run is free (the
+  step runner makes up to 2 retries per step, 3 attempts). A run that still fails because of our error
+  doesn't count toward the user's 3 a day, which the last line says. A refusal or off-topic input is
+  not refunded, so that state uses different copy.
 
 ### S-OFF — Offline
 - Nonintrusive banner, never an alert at launch [HIG Alerts]. Sample and past reports work from cache.

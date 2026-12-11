@@ -2,7 +2,7 @@
 name: unit-economist
 step: 5
 model: claude-haiku-5-5
-effort: low
+effort: high
 max_tokens: 4000
 target_p95_seconds: 15
 hard_timeout_seconds: 45
@@ -43,6 +43,8 @@ For each agent or hybrid role, estimate as low / expected / high ranges:
 
 List the assumptions behind each estimate in plain words. Return only JSON matching the schema.
 ```
+
+**Effort (D-20):** effort `high`, the starting point Claude's docs recommend for strict instruction following on Haiku 5.5. The level is confirmed by the per-step sweep on the sample businesses before launch.
 
 ## Output JSON schema
 ```json
@@ -103,5 +105,19 @@ List the assumptions behind each estimate in plain words. Return only JSON match
   - `fullTimeMonthly = medianHourly × 173.33` and `annual = medianHourly × 2,080`, both labeled **derived**
 - The UI labels every agent figure **"Estimate"**, shows the assumptions list and the wage source (series ID, May 2025, BLS), and never says "savings" (D-16).
 
+## Bounds checked in code (zod) (D-23)
+The schema above is the wire schema sent in `output_config.format`: it has no `minimum`, `maximum`, `exclusive*`, `multipleOf`, `minLength`, `maxLength`, `maxItems` or `minItems`. These bounds are enforced by zod after parsing; a violation counts as a validation failure (see Retries).
+- Every range value: ≥ 0, with `low ≤ expected ≤ high`.
+- `inputTokensPerTask`: ≤ 200,000. `outputTokensPerTask`: ≤ 32,000.
+- `humanReviewMinutesPerMonth`: ≤ 10,000. `oversightHoursPerMonth`: ≤ 160.
+- `agentTasksPerMonth.expected`: within ±50% of the role's step-1 occurrences (clamped in code, not rejected).
+
+## Retries (D-21, D-27)
+- The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; one attempt never runs past 45 s. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
+- Up to **2 retries** per step (3 attempts). Retry on: timeout, network error, HTTP 429, 500 or 529, `stop_reason: "max_tokens"`, and output that fails JSON parsing or the zod checks.
+- Never retry a `refusal`: the step fails with a clear, resumable error. Haiku 5.5 has no server-side refusal fallback.
+- Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
+
 ## Changelog
 - 2026-12-11: first version (schema v1).
+- 2026-12-11: round two: effort `high` (D-20), "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).

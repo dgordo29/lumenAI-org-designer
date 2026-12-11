@@ -2,7 +2,8 @@
 name: process-archaeologist
 step: 1
 model: claude-sonnet-5-5
-effort: low
+effort: high
+thinking: adaptive
 max_tokens: 8000
 target_p95_seconds: 30
 hard_timeout_seconds: 45
@@ -50,7 +51,10 @@ Score each task on the readiness rubric, 1 = poor fit for an AI agent, 5 = stron
 Never write any money amount, wage, price or cost. Counts and minutes only.
 Limits: at most 10 processes, 40 tasks in total, 15 assumptions, 6 gaps. Keep each text
 field under 200 characters. Return only JSON matching the schema.
+Think the problem through before you answer.
 ```
+
+**Effort and thinking (D-20):** effort `high` with adaptive thinking (`thinking: { type: "adaptive" }`). The system prompt ends with "Think the problem through before you answer." because at lower effort with structured outputs Sonnet 5.5 often answers rule-applying tasks without thinking first. The effort level is confirmed by the per-step sweep on the sample businesses before launch.
 
 ## Output JSON schema
 ```json
@@ -161,7 +165,7 @@ field under 200 characters. Return only JSON matching the schema.
 ```
 
 ## Rules enforced in code after the call (zod + checks)
-- `stop_reason` must be `end_turn`. On `refusal` or `max_tokens`, the step fails with a resumable error.
+- `stop_reason` must be `end_turn`. On `max_tokens` the step is retried (see Retries); on `refusal` it fails with a resumable error.
 - Every readiness score is an integer from 1 to 5. Occurrences are ≥ 0 and ≤ 20,000; minutes are > 0 and ≤ 480.
 - Limits: ≤ 10 processes, ≤ 40 tasks, ≤ 15 assumptions, ≤ 6 gaps. IDs are unique; every `appliesTo` ID exists.
 - `metroAreaCode`, if set, must be one of the 10 metro codes. The user's dropdown choice wins over the model's guess.
@@ -169,5 +173,18 @@ field under 200 characters. Return only JSON matching the schema.
 - No money: the schema has no currency fields, and a check rejects any text field matching a currency pattern (`$`, `USD`, "per hour" amounts).
 - If `inputFlags` contains `contains_instructions`, the UI shows a notice. If it contains `not_a_small_business` or `off_topic` and there are no processes, the run stops without charging another step.
 
+## Bounds checked in code (zod) (D-23)
+The schema above is the wire schema sent in `output_config.format`: it has no `minimum`, `maximum`, `exclusive*`, `multipleOf`, `minLength`, `maxLength`, `maxItems` or `minItems`. These bounds are enforced by zod after parsing; a violation counts as a validation failure (see Retries).
+- Each readiness score: integer, 1 to 5.
+- `occurrencesPerMonth`: ≥ 0 and ≤ 20,000. `minutesPerOccurrence`: > 0 and ≤ 480.
+- `processes`: ≤ 10. Tasks across all processes: ≤ 40. `assumptions`: ≤ 15. `gaps`: ≤ 6.
+
+## Retries (D-21, D-27)
+- The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; one attempt never runs past 45 s. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
+- Up to **2 retries** per step (3 attempts). Retry on: timeout, network error, HTTP 429, 500 or 529, `stop_reason: "max_tokens"`, and output that fails JSON parsing or the zod checks.
+- Never retry a `refusal`: the step fails with a clear, resumable error. Sonnet steps may use the server-side fallbacks beta (`fallbacks: "default"`) before the refusal reaches us.
+- Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
+
 ## Changelog
 - 2026-12-11: first version (schema v1).
+- 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).

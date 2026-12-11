@@ -16,7 +16,7 @@ Reference notes from the official Claude Code docs (code.claude.com/docs, retrie
 - `examples/02-handoff-and-routing.md`: a well-formed expert handoff (Done / Checks / Needs / Open questions) and the orchestrator's routing decision, including a request declined because it breaks D-15/D-11.
 
 ## How examples were verified
-Both examples are plans, not code, so they can't be executed. They were checked by hand against `docs/decisions.md` (D-01..D-16), the review-pair table in `docs/expert-roster.md` and the handoff format in `.claude/agents/orchestrator.md`. Every agent name used as an owner or reviewer was checked by script (`test -f .claude/agents/<name>.md` for all 10 → all `ok`, 2026-12-11). Paths under `crew/fixtures/`, `evals/` and `src/lib/schemas/`, and the timings and test counts in example 02, are illustrative.
+Both examples are plans, not code, so they can't be executed. They were checked by hand against `docs/decisions.md` (D-01..D-16; re-checked 2026-12-11 against D-17..D-29, which changed only example 01's D-16 row for the D-28 control-label exemption), the review-pair table in `docs/expert-roster.md` and the handoff format in `.claude/agents/orchestrator.md`. Every agent name used as an owner or reviewer was checked by script (`test -f .claude/agents/<name>.md` for all 10 → all `ok`, 2026-12-11). Paths under `crew/fixtures/`, `evals/` and `src/lib/schemas/`, and the timings and test counts in example 02, are illustrative.
 
 ## Findings worth knowing (from the official docs)
 - Subagents Claude spawns start **in the background** by default; the orchestrator must wait for every completion notification before routing dependent work.

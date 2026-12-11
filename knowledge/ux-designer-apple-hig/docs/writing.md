@@ -2,6 +2,7 @@
 Source: https://developer.apple.com/design/human-interface-guidelines/writing
 Source: https://developer.apple.com/design/human-interface-guidelines/alerts
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-28
 
 HIG Writing change log: new page February 27, 2023; language patterns and possessive pronouns clarified
 December 16, 2025.
@@ -50,7 +51,9 @@ December 16, 2025.
 - "Tap", never "click". No "we"; no "oops".
 - Cost language (D-16): "Estimate", ranges "$X–$Y a month", "Assumptions", "median local wage for these
   task hours (BLS, derived)". **Banned:** "save", "savings", "replace your staff", "headcount reduction"
-  (D-16), and "guaranteed" (the `ux-writing` skill adds it).
+  (D-16), and "guaranteed" (the `ux-writing` skill adds it). The ban covers claims and marketing copy;
+  control labels are exempt (D-28), so a "Save" button or "Save Draft" action is fine. Mark them
+  `[Button]`/`[Control]` in copy blocks so the checker can tell them apart.
 - Scope language (D-02): "LumenAI recommends tools. It never connects to your systems or asks for their
   passwords."
 

@@ -1,6 +1,7 @@
 # OEWS series ID format and datatype codes
 Source: https://download.bls.gov/pub/time.series/oe/oe.txt; https://download.bls.gov/pub/time.series/oe/oe.datatype; https://download.bls.gov/pub/time.series/oe/oe.area; https://www.bls.gov/developers/api_faqs.htm (links to https://www.bls.gov/help/hlpforma.htm)
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-19
 
 Note: the general BLS format page (help/hlpforma.htm) was fetched, but its OE section didn't come through in the scrape. The layout below comes from the OEWS survey's own definition file `oe.txt` (Section 4), which BLS publishes in the time-series directory.
 
@@ -48,5 +49,5 @@ Metro    : OEUM 00{cbsa} 000000 {occ6} {dt}  → OEUM004530000000043303108
 
 ## What this means for LumenAI
 - D-03: build `08` IDs only. Build `13` only for the documented annual-only case (decisions.md D-03/D-04 notes).
-- Use the builder/validator in `examples/02-series-id.mjs`. Its tests check that the repo plan produces exactly 480 unique valid IDs, and that each `oewsOccCode` equals its SOC without the hyphen.
+- Use the builder/validator in `examples/02-series-id.mjs`. Its tests check that the repo plan produces exactly 528 unique valid IDs (44 occupations × 12 areas, D-19), and that each `oewsOccCode` equals its SOC without the hyphen.
 - Always store `seriesId` in each snapshot record, so the UI can cite the exact BLS series.

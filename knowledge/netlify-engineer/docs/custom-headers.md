@@ -1,6 +1,7 @@
 # Custom headers (_headers and netlify.toml)
 Source: https://docs.netlify.com/manage/routing/headers/
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-18
 
 ## Two ways to set headers
 1. A plain-text `_headers` file in the **publish directory**:
@@ -44,4 +45,4 @@ export const json = (body, status = 200, extra = {}) =>
 - The CSP and security headers from `knowledge/security-engineer/examples/02-security-headers.toml` cover static files only. Every `/api/*` function returns through a helper like the one above so API responses get `no-store` and `nosniff`.
 - `Set-Cookie` for the console session must be set by the function (`context.cookies.set` or a header on the Response), never via `_headers`.
 - Headers are global across contexts, so to trial a stricter CSP either ship it as `Content-Security-Policy-Report-Only` first, or use the copy-`_headers`-per-context workaround (which needs a build command; LumenAI's build is minimal, so Report-Only is simpler).
-- Docs 03/04/06 show `connect-src 'self'`; add the Supabase project origin (see security-engineer `content-security-policy.md`).
+- Resolved by D-18: docs 03/04/06 showed `connect-src 'self'`, which would block Supabase Auth. The CSP is `connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co`, placed in `site/_headers` (the publish dir; the build guide's `public/_headers`). The owner replaces `YOUR-PROJECT-REF` at deploy time. `_headers` doesn't apply to function responses, so each function still sets its own headers (see security-engineer `content-security-policy.md`).

@@ -15,6 +15,9 @@
 //      - limits per request: <= 24 optional parameters, <= 16 parameters with union types
 //        (anyOf or a type array like ["string","null"])
 //   4. Validate one realistic sample output per step (01-bayside-keys-samples.json).
+//   5. Check each spec for the round-two decisions: effort `high` (D-20); Sonnet steps with
+//      adaptive thinking and the "Think the problem through before you answer." line; a
+//      "Bounds checked in code (zod)" section (D-23); retry rules with maxRetries: 0 (D-21, D-27).
 // A built-in negative test proves the linter flags a bad schema, so "0 problems" means something.
 //
 // Why it's good: the API returns a 400 for unsupported schema features, and that would break a
@@ -26,7 +29,9 @@
 //   DEPS_DIR=/path/to/scratch node knowledge/diagnostic-crew-engineer/examples/01-validate-crew-schemas.mjs [repoRoot]
 //
 // Verified: DEPS_DIR=<scratch>/crew node 01-validate-crew-schemas.mjs → 5/5 schemas compile, 0 API-subset
-//   errors, 5/5 samples valid, negative test caught 8 problems; exit 0. 2026-12-11 (Node 22.23.5, ajv 8.20.0)
+//   errors, 5/5 samples valid, 5/5 specs pass the round-two checks, negative test caught 8 problems;
+//   exit 0. Re-run 2026-12-11 after the D-20/D-21/D-23 crew updates (Node 22.23.5, ajv 8.20.0). The
+//   spec check was also run on the pre-update 02-org-designer.md and reported all 5 problems.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -105,6 +110,21 @@ export function lintStructuredOutputs(root) {
   return { errors, warnings, optionalParams, unionParams };
 }
 
+// ---------- spec checks for round-two decisions (D-20, D-21/D-27, D-23) ----------
+export function checkRoundTwoSpec(md) {
+  const problems = [];
+  const fm = md.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+  if (!/^effort: high$/m.test(fm)) problems.push('effort is not high (D-20)');
+  if (/^model: claude-sonnet/m.test(fm)) {
+    if (!/^thinking: adaptive$/m.test(fm)) problems.push('Sonnet step without adaptive thinking (D-20)');
+    const prompt = md.match(/## System prompt\s*```\s*([\s\S]*?)```/)?.[1] ?? '';
+    if (!prompt.trimEnd().endsWith('Think the problem through before you answer.')) problems.push('Sonnet prompt does not end with the think line (D-20)');
+  }
+  if (!/^## Bounds checked in code \(zod\)/m.test(md)) problems.push('no "Bounds checked in code (zod)" section (D-23)');
+  if (!/^## Retries/m.test(md) || !/maxRetries: 0/.test(md) || !/2 retries/.test(md)) problems.push('no retry rules (D-21, D-27)');
+  return problems;
+}
+
 // ---------- run ----------
 function main() {
   const crewDir = path.join(repoRoot, 'crew');
@@ -114,7 +134,10 @@ function main() {
 
   for (const file of readdirSync(crewDir).filter((f) => f.endsWith('.md')).sort()) {
     const step = file.replace(/\.md$/, '');
-    const schema = extractSchema(readFileSync(path.join(crewDir, file), 'utf8'));
+    const md = readFileSync(path.join(crewDir, file), 'utf8');
+    const schema = extractSchema(md);
+    const specProblems = checkRoundTwoSpec(md);
+    if (specProblems.length) { console.log(`FAIL ${step}: spec: ${specProblems.join('; ')}`); failures++; }
     let validate;
     try { validate = ajv.compile(schema); } catch (e) { console.log(`FAIL ${step}: Ajv compile: ${e.message}`); failures++; continue; }
     const lint = lintStructuredOutputs(schema);

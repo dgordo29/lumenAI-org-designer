@@ -1,6 +1,7 @@
 # Netlify Functions limits and defaults
 Source: https://docs.netlify.com/build/functions/configuration/ , https://docs.netlify.com/build/functions/api/
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-21
 
 ## Defaults and limits (configuration page)
 | Item | Value |
@@ -29,11 +30,11 @@ Functions consume **compute credits by GB-hours** (memory x duration). At 1024 M
 |---|---|---|
 | verify JWT (`getClaims`, cached JWKS) | < 0.3 s warm | yes |
 | quota check in Blobs (3 conditional writes) | < 1 s | yes |
-| one Claude call (claude-sonnet-5-5, bounded `max_tokens`) | 10-40 s typical (assumption) | usually; must set a client timeout ~50 s |
+| one Claude call (claude-sonnet-5-5, bounded `max_tokens`) | 10-40 s typical (assumption) | usually; SDK client `timeout: 45_000`, `maxRetries: 0` (D-21) |
 | full multi-step crew in one call | can exceed 60 s | no - split into steps (doc 04 / D-09 pattern) |
 
 ## What this means for LumenAI
-- Keep each sync function to one bounded Claude call with an explicit client timeout below 60 s, and leave headroom for Blobs writes after it.
+- Keep each sync function to one bounded Claude call with an explicit client timeout below 60 s, and leave headroom for Blobs writes after it. D-21 fixes it: `timeout: 45_000` and `maxRetries: 0`, so one attempt never runs past 45 s; the step runner retries (up to 2 per step, each a new `/api/diagnostic/step` call, D-27).
 - Request bodies should be capped by our code at a few KB (`input-validation` in security-engineer notes); the 6 MB platform limit is not a useful guard.
 - Scheduled functions get only 30 s: the monthly rollup must be pure bookkeeping (read/write a few Blobs keys), never a Claude call.
 - Background functions (15 min) are the D-09 fallback for long crews; payload is limited to 256 KB, so pass a `runId` and keep state in Blobs.

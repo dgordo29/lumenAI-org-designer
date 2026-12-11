@@ -1,6 +1,7 @@
 # @anthropic-ai/sdk (TypeScript) basics: client, streaming, timeouts, retries
 Source: https://platform.claude.com/docs/en/api/sdks/typescript (redirects to https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript), https://platform.claude.com/docs/en/api/errors
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-21
 
 ## Install and requirements
 - `npm install @anthropic-ai/sdk`. TypeScript ≥ 5.0. Runtimes: Node.js 20 LTS or later, Deno ≥ 1.28, Bun ≥ 1.0 (browsers also supported, but this app never calls Claude from the browser).
@@ -44,6 +45,6 @@ console.log(msg._request_id);
 - `client.beta.messages.toolRunner()` with `betaZodTool` (zod) or JSON Schema runs a tool loop automatically. The console should **not** use it for `propose_change`: the server must validate and store the proposal itself, never "run" it.
 
 ## What this means for LumenAI
-- D-09 says "hard SDK timeout of 45 s". With the SDK's default 2 retries, a 45 s timeout does **not** bound the call to 45 s and can blow through Netlify's 60 s limit. Set `maxRetries: 0` (or 1 with a shorter timeout) and also enforce an overall deadline with `AbortSignal.timeout(...)`. This is a detail decisions.md doesn't spell out; flag it to the diagnostic-crew and netlify engineers.
+- D-09 says "hard SDK timeout of 45 s". With the SDK's default 2 retries, a 45 s timeout does **not** bound the call to 45 s and can blow through Netlify's 60 s limit. Set `maxRetries: 0` (or 1 with a shorter timeout) and also enforce an overall deadline with `AbortSignal.timeout(...)`. Resolved by D-21 (2026-12-11): the SDK client is created with `maxRetries: 0` and `timeout: 45_000`; retries are our own code's job.
 - For console chat, use `messages.stream()` and abort at ~50 s (doc 05 §6) rather than relying on SDK timeouts.
 - `ANTHROPIC_API_KEY` is read only inside Netlify Functions; never construct the client in front-end code (D-13: env var scopes are a paid feature, so all env vars are visible to builds and functions).

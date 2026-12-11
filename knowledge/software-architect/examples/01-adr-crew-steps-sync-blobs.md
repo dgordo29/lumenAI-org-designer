@@ -46,8 +46,10 @@ Forces:
    `modified: false` means another invocation won, so the handler re-reads and returns the stored
    output. A repeated `POST step` for a finished step returns the cached output. Quota is charged
    only in `/start`.
-4. **Time budget per step:** Anthropic SDK `timeout: 45_000` ms and `maxRetries: 0` (SDK retries would
-   multiply wall time past 60 s); the client retries the whole step with backoff instead.
+4. **Time budget per step:** Anthropic SDK `timeout: 45_000` ms and `maxRetries: 0` (D-21; SDK retries would
+   multiply wall time past 60 s); the client retries the whole step with backoff instead, each attempt a
+   new `/api/diagnostic/step` call, up to 2 retries per step, never on a refusal (D-27). The attempt
+   count lives in the run's Blobs state; every attempt's usage goes to the spend ledger.
    Models and limits per D-08: Sonnet 5.5 for steps 1, 2, 4; Haiku 5.5 for steps 3 and 5.
 5. **Background fallback, per step, by measurement.** If a step's measured p95 on the eval set exceeds
    30 s (15 s for Haiku steps), or any run exceeds 45 s, that step alone switches to
@@ -89,4 +91,5 @@ Forces:
 ## Discrepancies found while writing this ADR
 
 - `docs/04-architecture.md` §3.4 and §5 use an SDK timeout of `50_000` ms and describe Opus 5.5 with
-  thinking on every call. D-09 (45 s) and D-08 (Sonnet/Haiku) override it; this ADR follows the decisions.
+  thinking on every call. D-09 (45 s), D-21 (`maxRetries: 0`, `timeout: 45_000`) and D-08 (Sonnet/Haiku,
+  effort `high` per D-20) override it; this ADR follows the decisions.

@@ -8,9 +8,13 @@
 //  - Word-boundary, case-insensitive matching: "Savings", "SAVE" fail; "safe", "saved" pass.
 //    D-16 lists "save" and "savings"; we also block "saves"/"saving". "saved" is allowed
 //    (e.g. "Report saved") - if the owner wants it banned too, add it here.
+//  - D-28: the ban covers claims and marketing copy, not controls. Text and accessible names
+//    inside a control (button, role=button, input buttons, or anything marked
+//    data-copy="control") are skipped, so a "Save" button passes; the same word in a heading,
+//    body text, cost label or report text still fails.
 // In the real repo, run the same matcher over site/**/*.html, src/**/*.ts string literals,
 // crew fixtures and site/sample/report.json in a Vitest/node:test unit test as well.
-// Verified: see ../README.md ("How examples were verified").
+// Verified: see ../README.md ("How examples were verified"); re-run 2026-12-11 with the D-28 test: 14 passed, 0 failed.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -25,6 +29,29 @@ const findBanned = (text) => BANNED.flatMap((re) => {
   const m = text.match(new RegExp(re.source, re.flags + 'g'));
   return m ? m.map((hit) => ({ rule: re.source, hit })) : [];
 });
+
+// D-28: elements whose text and accessible names are control labels, not copy.
+const CONTROL_SELECTOR = 'button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], [data-copy="control"]';
+
+/** Every copy string the user sees or hears, minus control labels (D-28). */
+async function collectCopy(page) {
+  return page.evaluate((CONTROL) => {
+    const attrs = ['aria-label', 'title', 'alt', 'placeholder'];
+    const out = [document.title];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!el || el.closest(CONTROL) || el.closest('script, style')) continue;
+      if (!el.checkVisibility()) continue; // same scope as innerText: rendered text only
+      out.push(n.textContent);
+    }
+    for (const el of document.querySelectorAll('*')) {
+      if (el.closest(CONTROL)) continue;
+      for (const a of attrs) if (el.hasAttribute(a)) out.push(el.getAttribute(a));
+    }
+    return out;
+  }, CONTROL_SELECTOR);
+}
 
 test.describe('banned cost words (D-16)', () => {
   test('matcher self-test', () => {
@@ -41,13 +68,8 @@ test.describe('banned cost words (D-16)', () => {
     await page.getByRole('button', { name: 'Run diagnostic' }).click();
     await expect(page.getByRole('table', { name: /cost comparison/i })).toBeVisible();
 
-    const strings = await page.evaluate(() => {
-      const attrs = ['aria-label', 'title', 'alt', 'placeholder'];
-      const out = [document.title, document.body.innerText];
-      for (const el of document.querySelectorAll('*'))
-        for (const a of attrs) if (el.hasAttribute(a)) out.push(el.getAttribute(a));
-      return out;
-    });
+    const strings = await collectCopy(page);
+    expect(strings.join('\n')).toContain('Estimate'); // the collector really sees the report
     expect(findBanned(strings.join('\n'))).toEqual([]);
 
     // D-16 positive rule: each agent cost cell is labelled an estimate.
@@ -66,5 +88,20 @@ test.describe('banned cost words (D-16)', () => {
     await expect(page.getByRole('list', { name: 'Org chart' })).toBeVisible();
     const hits = findBanned(await page.evaluate(() => document.body.innerText));
     expect(hits.map((h) => h.hit.toLowerCase())).toEqual(['savings']);
+  });
+
+  test('D-28: control labels are exempt, the same words in copy are not', async ({ page }) => {
+    await page.goto('/org-chart.html');
+    await page.evaluate(() => {
+      const add = (html) => document.body.insertAdjacentHTML('beforeend', html);
+      add('<button type="button">Save report</button>');
+      add('<button type="button" aria-label="Save draft">+</button>');
+      add('<div role="button" tabindex="0">Save</div>');
+      add('<a href="#" data-copy="control">Save as PDF</a>');
+      add('<h2>Save time with agents</h2>');          // a claim: must fail
+      add('<p title="Projected savings">Cost</p>');   // a copy attribute: must fail
+    });
+    const hits = findBanned((await collectCopy(page)).join('\n'));
+    expect(hits.map((h) => h.hit)).toEqual(['Save', 'savings']);
   });
 });

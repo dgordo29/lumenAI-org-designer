@@ -42,7 +42,7 @@ export const config = { path: "/api/echo", method: "POST" };
 
 ## What this means for LumenAI
 - All LumenAI functions use this shape (doc 04 agrees). Because the handler is just `Request -> Response`, it can be unit-tested in plain Node 22 by importing the default export and calling it with `new Request(...)` - see `examples/01-diagnostic-start.mjs`.
-- **Contradiction with docs/04-architecture.md**: its limits table marks memory "1024-4096 MB via memory/vcpu" as configurable and line ~103 lists `memory` and `region` in the config export. The configuration page says memory/vCPU configuration is for credit-based **Pro/Enterprise** and region selection for Pro/Enterprise. On the Free plan (D-13), assume the defaults: 1024 MB, region `cmh`.
+- **Contradiction with docs/04-architecture.md**: its limits table marks memory "1024-4096 MB via memory/vcpu" as configurable and line ~103 lists `memory` and `region` in the config export. The configuration page says memory/vCPU configuration is for credit-based **Pro/Enterprise** and region selection for Pro/Enterprise. On the Free plan (D-13), assume the defaults: 1024 MB, region `cmh`. (Round-two brief, 2026-12-11: memory and region settings are not available on Free; don't put them in function `config`.)
 - Use `path` for every HTTP function so the `/.netlify/functions/...` URL is not an extra unthrottled entry point; rate-limit rules also require `path`.
 - Use the verified Supabase `sub` (D-07) for identity, never `context.user`, `context.ip` or cookies set by others.
 - Functions must set their own security headers; static `[[headers]]` rules do not apply to them (see `custom-headers.md`).

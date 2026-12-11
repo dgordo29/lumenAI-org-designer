@@ -1,11 +1,11 @@
 // 03-cost-per-run.test.mjs — node:test checks for 03-cost-per-run.mjs against hand-computed values
 // from the official pricing page (https://platform.claude.com/docs/en/about-claude/pricing, 2026-12-11).
 // Run: node --test knowledge/diagnostic-crew-engineer/examples/03-cost-per-run.test.mjs
-// Verified: 7 passed, 0 failed, 2026-12-11 (Node 22.23.5)
+// Verified: 8 passed, 0 failed, 2026-12-11 (Node 22.23.5), re-run for the D-20 estimate and the D-11 caps
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { costFromUsage, estimateRun, cacheBreakEven } from './03-cost-per-run.mjs';
+import { costFromUsage, estimateRun, cacheBreakEven, monthlyCaps, PER_RUN_ESTIMATE_USD } from './03-cost-per-run.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -39,12 +39,15 @@ test('rejects unknown models and Fable/Mythos (D-10)', () => {
   assert.throws(() => costFromUsage('gpt-x', { input_tokens: 1 }), /No price/);
 });
 
-test('run estimate: low end matches $0.10, high end exceeds $0.25, ceiling bounded', () => {
+test('run estimate rounds to the D-20 range $0.11–$0.28, ceiling ~$0.31', () => {
   const r = estimateRun();
   assert.equal(r.rows.length, 5);
   assert.ok(r.low >= 0.10 && r.low <= 0.12, `low ${r.low}`);
   assert.ok(r.high > 0.25 && r.high < 0.30, `high ${r.high}`);
   assert.ok(r.ceiling > r.high && r.ceiling < 0.35, `ceiling ${r.ceiling}`);
+  assert.equal(r.low.toFixed(2), PER_RUN_ESTIMATE_USD.low.toFixed(2));
+  assert.equal(r.high.toFixed(2), PER_RUN_ESTIMATE_USD.high.toFixed(2));
+  assert.equal(r.ceiling.toFixed(2), '0.31');
   // Haiku steps are under 1.5% of the high estimate
   const haiku = r.rows.filter((x) => x.model === 'claude-haiku-5-5').reduce((a, x) => a + x.high, 0);
   assert.ok(haiku / r.high < 0.02);
@@ -53,4 +56,13 @@ test('run estimate: low end matches $0.10, high end exceeds $0.25, ceiling bound
 test('prompt caching only pays off with at least one read inside the cache window', () => {
   assert.equal(cacheBreakEven('claude-sonnet-5-5', 1500, 0).saves, false);
   assert.equal(cacheBreakEven('claude-sonnet-5-5', 1500, 1).saves, true);
+});
+
+test('D-11/D-20 caps: 600 runs × $0.28 = $168; daily cap $10 covers 30 × $0.28 = $8.40', () => {
+  const c = monthlyCaps();
+  assert.equal(c.runs, 600);
+  assert.equal(c.spendUsd, 168);
+  assert.equal(c.dailyUsd, 10);
+  assert.ok(30 * c.perRunHigh <= c.dailyUsd);
+  close(30 * c.perRunHigh, 8.4);
 });

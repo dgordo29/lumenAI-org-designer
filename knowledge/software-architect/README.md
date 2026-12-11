@@ -1,6 +1,6 @@
 # Knowledge: software-architect
 
-Reference notes from json-schema.org, zod.dev, typescriptlang.org, docs.netlify.com and platform.claude.com (retrieved 2026-12-11), plus checked examples, for whoever owns LumenAI's module boundaries, contracts and the diagnostic pipeline. `docs/decisions.md` (D-01 to D-16) overrides anything here.
+Reference notes from json-schema.org, zod.dev, typescriptlang.org, docs.netlify.com and platform.claude.com (retrieved 2026-12-11), plus checked examples, for whoever owns LumenAI's module boundaries, contracts and the diagnostic pipeline. `docs/decisions.md` (D-01 to D-29) overrides anything here.
 
 ## docs/
 - [docs/json-schema-core-keywords.md](docs/json-schema-core-keywords.md): `type`, `properties`, `required`, `additionalProperties`, `enum`/`const`, `pattern`, and array keywords.
@@ -22,7 +22,7 @@ Reference notes from json-schema.org, zod.dev, typescriptlang.org, docs.netlify.
 - 03: `node --test examples/03-economics.test.ts`, run in place with no deps (Node 22 strips TS types natively). Result: **7 passed, 0 failed**. Also `tsc --noEmit --strict --erasableSyntaxOnly` (TypeScript 7.0.2, in scratch): **0 errors**. The pricing in the fixture is a placeholder copied from the doc 04 draft and labeled unverified. The real numbers belong in pricing.json.
 
 ## Contradictions with repo docs (reported to the orchestrator)
-- docs/04 uses an SDK timeout of 50_000 ms and Opus with thinking. D-09 says 45 s and D-08 says Sonnet/Haiku.
-- The docs/04 zod schemas carry min/max/length bounds. The raw structured-outputs API rejects those keywords, so strip them from the wire schema (as example 02 does) or use the SDK helper, and enforce them with zod after parsing.
-- docs/07 uses the `zod-to-json-schema` package. zod 4 has native `z.toJSONSchema`.
-- docs/07 §2.1 uses annual/12 and "Savings %", which contradicts D-04 and D-16.
+- Resolved by D-21: docs/04 used an SDK timeout of 50_000 ms and Opus with thinking. The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; our step runner retries (up to 2 per step, D-27). D-08 (Sonnet/Haiku) still wins over Opus.
+- Resolved by D-23: the docs/04 zod schemas carry min/max/length bounds. Schemas sent to the API carry no min/max keywords; the bounds are enforced with zod after parsing (example 02 strips them from the wire schema).
+- Resolved by D-23: docs/07 uses the `zod-to-json-schema` package. Use zod 4's native `z.toJSONSchema` and strip bounds.
+- docs/07 §2.1 uses annual/12 and "Savings %", which contradicts D-04 and D-16. Decisions win: monthly = hourly × 173.33, and no "Savings %" anywhere (example 03 follows this).

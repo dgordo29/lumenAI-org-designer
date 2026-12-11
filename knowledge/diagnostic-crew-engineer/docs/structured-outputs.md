@@ -1,6 +1,7 @@
 # Structured outputs (JSON outputs with output_config.format)
 Source: https://platform.claude.com/docs/en/build-with-claude/structured-outputs
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-23
 
 ## What it is
 - Constrained decoding: the response text is JSON that matches a JSON Schema you send. No parse
@@ -84,11 +85,13 @@ Tips: make fields required, flatten nesting, split requests.
   union-type params are 4, 2, 1, 1, 0 (limit 16), step 5's `$ref`/`$defs` is internal and
   non-recursive, no unsupported keywords. **None would be rejected by the API.**
 - Because bounds (readiness 1–5, minutes ≤ 480, ≤ 40 tasks, low ≤ expected ≤ high) can't be
-  expressed in the API subset, the crew specs correctly enforce them in code after the call.
-  If zod schemas carry those bounds, send them through the SDK helper (which moves them into
-  descriptions) or send the plain JSON Schema from crew/*.md and run zod afterwards.
-- Never use forced `tool_choice` to get JSON (400 on Sonnet 5.5, see D-08); structured outputs
-  is the supported path.
+  expressed in the API subset, the crew specs enforce them in code after the call. Resolved by
+  D-23: the schema sent to the API carries no `minimum`/`maximum`/`exclusive*`/`multipleOf`/
+  `minLength`/`maxLength`/`maxItems` or `minItems` above 1; each crew spec has a "Bounds checked in
+  code (zod)" list. If the wire schema is generated from zod, use zod 4's native `z.toJSONSchema`
+  and strip the bounds; zod checks them after parsing.
+- Never use forced `tool_choice` to get JSON (400 on Opus 5.5 and Sonnet 5.5, not on Haiku 5.5;
+  see D-08); structured outputs is the supported path.
 - Enum values in the crew schemas are single lowercase tokens (`agent`, `read_write`,
   `money_movement`), so the casing caveat is low risk; still lower-case before comparing in zod.
 - Keep `verdictReason`, `assumptions`, `mitigation` as short explanations. Don't add fields named

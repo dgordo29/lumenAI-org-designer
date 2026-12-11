@@ -2,7 +2,8 @@
 name: approval-officer
 step: 4
 model: claude-sonnet-5-5
-effort: medium
+effort: high
+thinking: adaptive
 max_tokens: 8000
 target_p95_seconds: 30
 hard_timeout_seconds: 45
@@ -43,7 +44,10 @@ low-risk drafts and per-item review for anything irreversible.
 Then list each agent or hybrid role's main risks with a practical mitigation, and one safe first
 pilot step (for example "drafts only for two weeks, nothing sent"). Never write money amounts.
 At most 20 gates, 3 risks per role. Return only JSON matching the schema.
+Think the problem through before you answer.
 ```
+
+**Effort and thinking (D-20):** effort `high` with adaptive thinking (`thinking: { type: "adaptive" }`). The system prompt ends with "Think the problem through before you answer." because at lower effort with structured outputs Sonnet 5.5 often answers rule-applying tasks without thinking first. The effort level is confirmed by the per-step sweep on the sample businesses before launch.
 
 ## Output JSON schema
 ```json
@@ -112,5 +116,17 @@ At most 20 gates, 3 risks per role. Return only JSON matching the schema.
 - Review minutes are > 0 and ≤ 120. ≤ 20 gates, ≤ 3 risks per role.
 - Review minutes × gate occurrences feed the human-review cost in `economics.ts`. The model never prices them.
 
+## Bounds checked in code (zod) (D-23)
+The schema above is the wire schema sent in `output_config.format`: it has no `minimum`, `maximum`, `exclusive*`, `multipleOf`, `minLength`, `maxLength`, `maxItems` or `minItems`. These bounds are enforced by zod after parsing; a violation counts as a validation failure (see Retries).
+- `gates`: ≤ 20. `roleRisks`: ≤ 3 per role.
+- `reviewMinutesPerOccurrence`: > 0 and ≤ 120.
+
+## Retries (D-21, D-27)
+- The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; one attempt never runs past 45 s. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
+- Up to **2 retries** per step (3 attempts). Retry on: timeout, network error, HTTP 429, 500 or 529, `stop_reason: "max_tokens"`, and output that fails JSON parsing or the zod checks.
+- Never retry a `refusal`: the step fails with a clear, resumable error. Sonnet steps may use the server-side fallbacks beta (`fallbacks: "default"`) before the refusal reaches us.
+- Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
+
 ## Changelog
 - 2026-12-11: first version (schema v1).
+- 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).

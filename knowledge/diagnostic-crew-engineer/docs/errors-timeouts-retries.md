@@ -2,6 +2,7 @@
 Source: https://platform.claude.com/docs/en/api/errors ,
 https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-21, D-27
 
 ## HTTP errors (error.type)
 | Status | type | Notes |
@@ -39,13 +40,17 @@ Retrieved: 2026-12-11
 - The SDK sets TCP keep-alive.
 
 ## What this means for LumenAI
-- D-09's 45 s hard timeout is only "hard" with **`maxRetries: 0`**: with the default two retries a
-  45 s timeout can run ~135 s, far past Netlify's 60 s sync limit. Doc 04's client sketch already
-  uses `maxRetries: 0` (with `timeout: 50_000`; D-09's 45 s overrides that). The step runner in
-  `examples/02-crew-step-runner.mjs` passes `{ timeout: 45_000, maxRetries: 0, signal }` and adds a
-  `Promise.race` deadline.
-- Retry at the step level instead (the client re-calls an idempotent step; quota was charged once
-  at `/start`, D-11). Retry 429/529/5xx with backoff only if time remains in the function budget.
+- Resolved by D-21: the SDK client is created with **`maxRetries: 0`** and **`timeout: 45_000`**,
+  so one attempt can never run past 45 s (with the default two retries a 45 s timeout could run
+  ~135 s, far past Netlify's 60 s sync limit). Doc 04's `timeout: 50_000` is superseded. The step
+  runner in `examples/02-crew-step-runner.mjs` passes `{ timeout: 45_000, maxRetries: 0, signal }`
+  and adds a `Promise.race` deadline.
+- Our step runner retries instead (D-21, D-27): each attempt is its own `/api/diagnostic/step`
+  call, the attempt count lives in the run's Blobs state, and a step gets **up to 2 retries**
+  (3 attempts) on timeout, network error, HTTP 429/500/529, `stop_reason: "max_tokens"` and output
+  that fails validation. Never on a `refusal`. Retries are free for the user (the run counted
+  once at `/start`), but every attempt's usage counts toward the daily and monthly spend caps.
+  A run that still fails because of our error is refunded to the user; global run counters never are.
 - A 400 because the Anthropic Console spend limit was hit is the D-11 backstop working: show a
   friendly "live diagnostics are paused" message, not a generic error.
 - The API key lives only in Netlify Function env vars; a CORS 401 means someone called the API

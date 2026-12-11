@@ -14,37 +14,53 @@
 //      no '.git' segment, length <= 200.
 //   3. Comparison is case-insensitive (macOS/Windows checkouts and GitHub UI users
 //      can collide 'Netlify.toml' with 'netlify.toml').
-//   4. Deny-list ALWAYS wins over the allow-list. Basename denies apply anywhere
-//      (site/_headers sits inside allowed site/** but must still be denied).
+//   4. Deny-list ALWAYS wins over the allow-list. Basename and secret-file denies
+//      apply anywhere (site/_headers sits inside allowed site/** but must still be denied).
 //   5. Only regular files: git mode must be '100644' (no 120000 symlink, no
 //      160000 submodule, no 100755 executable).
 //   6. Extension allow-list and change-set caps (<= 20 files, <= 200 KB each,
 //      <= 1 MB total) from docs/05.
 //
-// Known false positive: the /secret|credential|token/ name rule from docs/05 also
-// blocks .claude/skills/design-tokens/** (a real skill in this repo). Deny wins, so
-// that skill must be edited outside the console, or the rule narrowed on purpose.
+// Secret-file deny rules (D-22, decisions.md D-12/D-14): they match secret file
+// PATHS and NAMES anywhere in the tree, never words inside a name. The old word rule
+// (/secret|credential|token/) is gone: it also blocked .claude/skills/design-tokens/
+// and .claude/skills/secrets-least-privilege/, which must stay editable (tests below).
 //
 // Run: node --test 01-path-guard.test.mjs   (Node 22 built-ins only)
-// Verified: node --test 01-path-guard.test.mjs -> 48 passed, 0 failed (Node v22.23.5), 2026-12-11
+// Verified: node --test 01-path-guard.test.mjs -> 69 passed, 0 failed (Node v22.23.5), 2026-12-11 (re-run after the D-22 deny rules)
 
 export const ALLOW_PREFIXES = ["site/", "src/", "docs/", ".claude/agents/", ".claude/skills/", "crew/"];
 
 // Deny by prefix (directory trees and specific top-level files).
 export const DENY_PREFIXES = ["netlify/", "scripts/", ".github/", ".claude/hooks/", ".claude/settings"];
 
-// Deny by basename, anywhere in the tree.
+// Deny by basename, anywhere in the tree (repo-integrity files; not secrets).
 export const DENY_BASENAMES = new Set([
-  "netlify.toml", "_headers", "_redirects", "package.json",
+  "package.json",
   "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb", "bun.lock",
-  ".gitmodules", ".gitattributes", ".gitignore", ".npmrc", ".nvmrc",
+  ".gitmodules", ".gitattributes", ".gitignore", ".nvmrc",
 ]);
 
-export const DENY_PATTERNS = [
-  /(^|\/)\.env/,            // .env, .env.local, site/.envrc ...
-  /\.(pem|key|p12|pfx)$/,   // key material
-  /secret|credential|token/, // names that suggest secrets
+// D-22 secret-file rules. Each takes the lower-cased basename and segments.
+export const KEY_EXTENSIONS = [".pem", ".key", ".p12", ".pfx", ".jks", ".keystore"];
+export const TOKEN_FILE_NAMES = new Set([
+  ".npmrc", ".netrc", ".pypirc", ".git-credentials", "credentials.json", "token.json", "tokens.json",
+  "secrets.json", "secrets.yml", "secrets.yaml", "secrets.toml", ".secrets",
+]);
+export const NETLIFY_FILE_NAMES = new Set(["netlify.toml", "_headers", "_redirects"]);
+export const SECRET_FILE_RULES = [
+  { rule: "env_file", test: (b) => b === ".env" || b.startsWith(".env.") },
+  { rule: "key_file", test: (b) => KEY_EXTENSIONS.some((e) => b.endsWith(e)) || /^id_(rsa|ecdsa|ed25519)/.test(b) },
+  { rule: "token_file", test: (b) => TOKEN_FILE_NAMES.has(b) || b.endsWith(".token") },
+  { rule: "netlify_config", test: (b, segs) => NETLIFY_FILE_NAMES.has(b) || segs.slice(0, -1).includes(".netlify") },
 ];
+
+/** Returns the D-22 rule name that denies this path, or null. */
+export function secretFileRule(path) {
+  const segs = String(path).toLowerCase().split("/");
+  const b = segs[segs.length - 1];
+  return SECRET_FILE_RULES.find((r) => r.test(b, segs))?.rule ?? null;
+}
 
 export const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".css", ".html", ".md", ".json", ".svg", ".webmanifest"]);
 
@@ -73,8 +89,9 @@ export function checkPath(rawPath, mode = "100644") {
 
   // Deny-list first: deny always wins.
   if (DENY_PREFIXES.some((d) => p.startsWith(d))) return deny("denied_prefix");
+  const secretRule = secretFileRule(p);
+  if (secretRule) return { ok: false, reason: "denied_secret_file", rule: secretRule };
   if (DENY_BASENAMES.has(base)) return deny("denied_basename");
-  if (DENY_PATTERNS.some((re) => re.test(p))) return deny("denied_pattern");
 
   if (!ALLOW_PREFIXES.some((a) => p.startsWith(a))) return deny("not_in_allow_list");
   const dot = base.lastIndexOf(".");

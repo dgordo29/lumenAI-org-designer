@@ -67,14 +67,17 @@ test("allow-list accepts the six allowed roots", () => {
 
 test("hard deny-list wins over the allow-list, case-insensitively", () => {
   const denied = {
-    "netlify.toml": "netlify.toml", "netlify/functions/console-approve.mts": "netlify/**",
+    "netlify.toml": "netlify config", "netlify/functions/console-approve.mts": "netlify/**",
     "scripts/build-agents-manifest.mjs": "scripts/**", ".github/workflows/refresh-wages.yml": ".github/**",
     "package.json": "package.json", "site/package.json": "package.json", "pnpm-lock.yaml": "lockfile",
     ".claude/settings.json": ".claude/settings*", ".claude/settings.local.json": ".claude/settings*",
-    ".claude/hooks/pre.sh": ".claude/hooks/**", "site/_headers": "_headers", "site/_HEADERS": "_headers",
-    "site/_redirects": "_redirects", ".env": ".env*", "site/.ENV.production": ".env*",
-    "site/cert.pem": "*.pem / *.key", "docs/api-token.md": "/secret|credential|token/i",
-    "Netlify.TOML": "netlify.toml",
+    ".claude/hooks/pre.sh": ".claude/hooks/**", "site/_headers": "netlify config", "site/_HEADERS": "netlify config",
+    "site/_redirects": "netlify config", ".netlify/state.json": "netlify config",
+    ".env": "env file", "site/.env.local": "env file", "site/.ENV.production": "env file",
+    "site/cert.pem": "key/cert file", "src/certs/server.pem": "key/cert file", "src/keys/id_ed25519": "key/cert file",
+    "site/.npmrc": "token/credential file", "crew/token.json": "token/credential file",
+    "docs/secrets.yaml": "token/credential file", "site/deploy.token": "token/credential file",
+    "Netlify.TOML": "netlify config",
   };
   for (const [p, rule] of Object.entries(denied)) {
     const r = checkPath(p);
@@ -95,11 +98,12 @@ test("path tricks are rejected before any policy match", () => {
   assert.equal(checkPath("site/café.md").path, "site/café.md");
 });
 
-test("doc 05's /secret|credential|token/i rule also blocks two existing skill files (open question)", () => {
-  // These real repo paths are in the allow-listed .claude/skills/** but match the regex,
-  // so the console can never edit them. Flagged for the owner/security-engineer.
-  assert.match(checkPath(".claude/skills/design-tokens/SKILL.md").reason, /secret\|credential\|token/);
-  assert.match(checkPath(".claude/skills/secrets-least-privilege/SKILL.md").reason, /secret\|credential\|token/);
+test("D-22: names containing token/secret/credential as words stay editable", () => {
+  // The old doc 05 word rule /secret|credential|token/i blocked these real skill files.
+  // D-22 replaced it with secret-file path/name rules, so both must be allowed.
+  assert.deepEqual(checkPath(".claude/skills/design-tokens/SKILL.md"), { ok: true, path: ".claude/skills/design-tokens/SKILL.md" });
+  assert.deepEqual(checkPath(".claude/skills/secrets-least-privilege/SKILL.md"), { ok: true, path: ".claude/skills/secrets-least-privilege/SKILL.md" });
+  assert.equal(checkPath("docs/api-token.md").ok, true);
 });
 
 test("count, size, duplicate, NUL and import rules", () => {

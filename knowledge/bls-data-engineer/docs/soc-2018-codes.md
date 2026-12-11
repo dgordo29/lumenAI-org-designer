@@ -1,6 +1,7 @@
-# 2018 SOC code structure and the 40 LumenAI occupations
+# 2018 SOC code structure and the 44 LumenAI occupations
 Source: https://www.bls.gov/soc/2018/soc_2018_user_guide.pdf; https://www.bls.gov/soc/2018/major_groups.htm; https://download.bls.gov/pub/time.series/oe/oe.occupation; https://www.bls.gov/news.release/ocwage.tn.htm
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-19 (four occupations added)
 
 ## Structure (SOC User Guide, "SOC coding structure")
 - Four levels: **23 major groups → 98 minor groups → 459 broad occupations → 867 detailed occupations**. Each worker is classified into exactly one detailed occupation, **based on duties, not job title**.
@@ -13,9 +14,9 @@ Retrieved: 2026-12-11
 OEWS (technical note): the May 2025 estimates cover about **830** occupational categories based on the 2018 SOC, in 22 of the 23 major groups (55-0000 Military is excluded). OEWS publishes some aggregates of detailed SOC codes, so always check codes against `oe.occupation`, not only the SOC list.
 
 ## Major groups used by the plan (major_groups.htm)
-11-0000 Management · 13-0000 Business and Financial Operations · 15-0000 Computer and Mathematical · 23-0000 Legal · 27-0000 Arts, Design, Entertainment, Sports, and Media · 41-0000 Sales and Related · 43-0000 Office and Administrative Support Occupations.
+11-0000 Management · 13-0000 Business and Financial Operations · 15-0000 Computer and Mathematical · 23-0000 Legal · 27-0000 Arts, Design, Entertainment, Sports, and Media · 41-0000 Sales and Related · 43-0000 Office and Administrative Support Occupations · 49-0000 Installation, Maintenance, and Repair (added with D-19).
 
-## Check of the 40 SOC codes in docs/data/oews-series-plan.json
+## Check of the SOC codes in docs/data/oews-series-plan.json (40 original + 4 added by D-19)
 A script matched each plan entry against **both** the official 2018 SOC list (major_groups.htm, `code [Title]` entries) and the OEWS occupation file (`oe.occupation`, by `oewsOccCode`). **40/40 exist in both, and every title matches the official title exactly** (2026-12-11). All 40 end in a non-zero digit, so all are detailed occupations.
 
 | SOC | Official 2018 SOC title | SOC | Official 2018 SOC title |
@@ -41,9 +42,20 @@ A script matched each plan entry against **both** the official 2018 SOC list (ma
 | 27-3031 | Public Relations Specialists | 43-9041 | Insurance Claims and Policy Processing Clerks |
 | 27-3043 | Writers and Authors | 43-9061 | Office Clerks, General |
 
+**Added by D-19 (2026-12-11), 44 in total:**
+
+| SOC | Title (as recorded in decisions.md D-19 and the plan) |
+|---|---|
+| 11-9141 | Property, Real Estate, and Community Association Managers |
+| 41-9021 | Real Estate Brokers |
+| 41-9022 | Real Estate Sales Agents |
+| 49-9071 | Maintenance and Repair Workers, General |
+
+These four end in a non-zero digit (detailed occupations) and pass the builder in `examples/02-series-id.mjs`. They were **not** re-matched against `oe.occupation` in this round (bls.gov isn't reachable from this session); run the same script check before the first refresh.
+
 Doc 02 §4.2 shortens two titles ("Sales Reps of Services…", "Sales Reps, Wholesale…"). The JSON plan uses the full official titles, which is correct. Show the full titles in the UI.
 
 ## What this means for LumenAI
-- The crew's Org Designer emits SOC codes. Validate them against this list (or the full `oe.occupation`) in code, and reject broad codes ending in 0 and unknown codes, because the wage lookup only has these 40 × 12 cells.
+- The crew's Org Designer emits SOC codes. Validate them against this list (or the full `oe.occupation`) in code, and reject broad codes ending in 0 and unknown codes, because the wage lookup only has these 44 × 12 cells (D-19).
 - "Social media manager" has no SOC code of its own. Doc 02 maps it to 27-3031 or 13-1161 in app code. That's an app mapping, not an official SOC equivalence, so label it as such.
-- No contradiction with the repo: all 40 codes and titles are correct.
+- No contradiction with the repo: the original 40 codes and titles are correct; the four D-19 additions still need the `oe.occupation` match.

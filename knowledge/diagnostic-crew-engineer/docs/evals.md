@@ -2,6 +2,7 @@
 Source: https://platform.claude.com/docs/en/test-and-evaluate/develop-tests ,
 https://platform.claude.com/docs/en/about-claude/models/choosing-a-model
 Retrieved: 2026-12-11
+Updated: 2026-12-11 for D-20
 
 ## Success criteria should be
 - **Specific** ("accurate sentiment classification", not "good performance").
@@ -55,3 +56,7 @@ Retrieved: 2026-12-11
   latency, tokens and estimated cost vs the baseline — the agent's own rule matches the doc.
 - Record/replay fixtures (`tests/fixtures/claude/`) let CI run the code-graded checks with no API
   calls; live eval runs are budgeted (D-11 monthly cap).
+- D-20 effort sweep (before launch): every step starts at `high`; sweep each step's effort on the
+  sample businesses, one step and one level at a time, and record the chosen level, its p95 and
+  its cost in decisions.md. Count retries separately (attempts per step, D-21/D-27), since a level
+  that saves latency but triggers `max_tokens` or validation retries costs more overall.
