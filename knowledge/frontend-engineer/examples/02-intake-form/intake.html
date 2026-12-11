@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Example 2 page: accessible intake form wired to intake.mjs (labels, hint, live counter,
+     WAI-style error summary + inline error, focus management, cancel button). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Describe your business · LumenAI</title>
+  <style>
+    :root { color-scheme: light dark; --space-2: .5rem; --space-4: 1rem; --error: #b3261e; }
+    @media (prefers-color-scheme: dark) { :root { --error: #ffb4ab; } }
+    body { font: 1rem/1.5 system-ui, sans-serif; margin: var(--space-4); max-width: 40rem; }
+    textarea { width: 100%; min-height: 10rem; font: inherit; box-sizing: border-box; }
+    textarea[aria-invalid="true"] { outline: 2px solid var(--error); }
+    .error { color: var(--error); font-weight: 600; }
+    button { min-height: 44px; padding: 0 var(--space-4); font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Describe your business</h1>
+    <div id="summary" role="alert" tabindex="-1" hidden>
+      <h2>There is a problem</h2>
+      <ul><li><a href="#desc" id="summary-link"></a></li></ul>
+    </div>
+    <form id="intake" novalidate>
+      <label for="desc">What does your business do?</label>
+      <p id="desc-hint">Who you serve, how many people work there, and which tasks take the most time. Don't include passwords or customer details.</p>
+      <textarea id="desc" name="description" required minlength="80" maxlength="2000"
+                aria-describedby="desc-hint desc-count desc-error"></textarea>
+      <p id="desc-count" aria-live="polite">0 of 2,000 characters</p>
+      <p id="desc-error" class="error" hidden></p>
+      <button type="submit">Run diagnostic</button>
+      <button type="button" id="cancel" hidden>Cancel</button>
+    </form>
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module">
+    import { counterText, validateDescription, submitDescription } from './intake.mjs';
+    const form = document.getElementById('intake');
+    const desc = document.getElementById('desc');
+    const count = document.getElementById('desc-count');
+    const error = document.getElementById('desc-error');
+    const summary = document.getElementById('summary');
+    const cancelBtn = document.getElementById('cancel');
+    const status = document.getElementById('status');
+    let controller = null;
+
+    const showError = (msg) => {
+      error.textContent = msg; error.hidden = false; desc.setAttribute('aria-invalid', 'true');
+      document.getElementById('summary-link').textContent = msg; summary.hidden = false;
+      desc.focus();
+    };
+    const clearError = () => { error.hidden = true; summary.hidden = true; desc.removeAttribute('aria-invalid'); };
+
+    desc.addEventListener('input', () => { count.textContent = counterText(desc.value); if (!error.hidden && validateDescription(desc.value).ok) clearError(); });
+    cancelBtn.addEventListener('click', () => controller?.abort());
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = validateDescription(desc.value);
+      if (!v.ok) return showError(v.message);
+      clearError();
+      controller = new AbortController();
+      cancelBtn.hidden = false; status.textContent = 'Starting your diagnostic…';
+      const r = await submitDescription({ text: desc.value, token: window.__demoToken ?? '', signal: controller.signal, timeoutMs: 15000 });
+      cancelBtn.hidden = true;
+      status.textContent = r.kind === 'ok' ? 'Diagnostic started.' : r.message; // textContent only
+    });
+  </script>
+</body>
+</html>

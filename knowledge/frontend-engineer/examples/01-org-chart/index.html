@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Example 1 page: renders a hypothetical sample org chart (D-15 style) from JSON-like data. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample org chart · LumenAI</title>
+  <link rel="stylesheet" href="org-chart.css">
+</head>
+<body>
+  <main>
+    <h1>Sample report for a hypothetical company</h1>
+    <section aria-labelledby="chart-title">
+      <h2 id="chart-title">Recommended org chart</h2>
+      <p>Costs are estimates. Open a role's details to see its tasks.</p>
+      <div id="chart"></div>
+    </section>
+  </main>
+  <dialog id="role-dialog" aria-labelledby="role-dialog-title">
+    <h2 id="role-dialog-title" data-slot="title"></h2>
+    <h3>Tasks</h3>
+    <ul data-slot="tasks"></ul>
+    <form method="dialog"><button value="close" autofocus>Close</button></form>
+  </dialog>
+  <script type="module">
+    import { renderOrgChart } from './org-chart.mjs';
+    const roles = [
+      { id: 'owner', title: 'Owner / Broker', reportsTo: null, verdict: 'human', tasks: ['Approve leases', 'Owner relations'] },
+      { id: 'pm', title: 'Property Manager', reportsTo: 'owner', verdict: 'hybrid', agentCostMonthly: { low: 40, high: 95 }, tasks: ['Renewal notices', 'Inspection scheduling'] },
+      { id: 'leasing', title: 'Leasing Agent', reportsTo: 'pm', verdict: 'hybrid', agentCostMonthly: { low: 25, high: 70 }, tasks: ['Answer listing inquiries', 'Book showings'] },
+      { id: 'books', title: 'Bookkeeper', reportsTo: 'owner', verdict: 'hybrid', agentCostMonthly: { low: 30, high: 80 }, tasks: ['Categorize transactions', 'Owner statements'] },
+      { id: 'reception', title: 'Receptionist', reportsTo: 'owner', verdict: 'agent', agentCostMonthly: { low: 20, high: 60 }, tasks: ['Route calls', 'Take messages'] },
+      { id: 'maint', title: 'Maintenance Coordinator', reportsTo: 'pm', verdict: 'hybrid', agentCostMonthly: { low: 30, high: 75 }, tasks: ['Triage work orders', 'Dispatch vendors'] },
+      { id: 'tech', title: 'Maintenance Technician', reportsTo: 'maint', verdict: 'human', tasks: ['On-site repairs'] },
+    ];
+    renderOrgChart(document.getElementById('chart'), roles, { dialog: document.getElementById('role-dialog') });
+  </script>
+</body>
+</html>

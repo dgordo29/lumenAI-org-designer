@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Example 2 shell page: registers the SW and shows a Reload prompt on update. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LumenAI Org Designer</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B1F3A">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+  <main>
+    <h1 id="title">LumenAI Org Designer</h1>
+    <p>Sample report for a hypothetical company.</p>
+    <div id="update" role="status" hidden>
+      A new version is available. <button type="button" id="reload">Reload</button>
+    </div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

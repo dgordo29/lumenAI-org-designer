@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Example 2 offline fallback: self-contained (inline CSS/JS), reloads when back online. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>You're offline · LumenAI</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+    button { font: inherit; min-height: 44px; padding: 0 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You're offline</h1>
+    <p>Live diagnostics need a connection. The sample report still works offline.</p>
+    <p><a href="/">Open the sample report</a></p>
+    <button type="button" id="retry">Try again</button>
+  </main>
+  <script>
+    document.getElementById('retry').addEventListener('click', () => location.reload());
+    window.addEventListener('online', () => location.reload());
+  </script>
+</body>
+</html>

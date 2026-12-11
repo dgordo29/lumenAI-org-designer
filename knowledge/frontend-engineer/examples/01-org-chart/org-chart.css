@@ -1,0 +1,32 @@
+/* Example 1 styles: tokens as custom properties, container queries, reduced motion, dark mode. */
+:root {
+  color-scheme: light dark;
+  --surface: #ffffff; --surface-card: #f4f6fa; --text: #14181f; --text-muted: #3d4654;
+  --line: #8a94a6; --focus: #0b57d0; --badge-bg: #14181f; --badge-text: #ffffff;
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem;
+  --radius-card: .75rem; --indent: 1.25rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --surface: #0d1117; --surface-card: #1a2130; --text: #f1f4f9; --text-muted: #c3cad6;
+          --line: #6b7587; --focus: #8ab4f8; --badge-bg: #f1f4f9; --badge-text: #0d1117; }
+}
+body { margin: 0; padding: var(--space-4); font: 1rem/1.5 system-ui, sans-serif; background: var(--surface); color: var(--text); }
+.org-level { list-style: none; margin: 0; padding: 0; }
+.org-level .org-level { margin-inline-start: var(--indent); padding-inline-start: var(--space-3); border-inline-start: 2px solid var(--line); }
+.org-node { margin-block: var(--space-2); container: node / inline-size; }
+.role-card { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-card); background: var(--surface-card); }
+.role-card h3 { margin: 0; font-size: 1.05rem; }
+.role-card p { margin: 0; color: var(--text-muted); }
+.verdict { font-weight: 600; }
+.badge { display: inline-block; padding: 0 var(--space-2); border-radius: 999px; background: var(--badge-bg); color: var(--badge-text); font-size: .8rem; font-weight: 600; }
+.details { justify-self: start; min-height: 44px; min-width: 44px; padding: 0 var(--space-4); font: inherit; border-radius: var(--space-2); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@container node (width > 30rem) {
+  .role-card { grid-template-columns: 1fr auto; align-items: center; }
+  .details { grid-column: 2; grid-row: 1 / span 3; }
+}
+dialog { max-width: min(36rem, 92vw); border-radius: var(--radius-card); }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: fade-in 150ms ease-out; }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
+}
