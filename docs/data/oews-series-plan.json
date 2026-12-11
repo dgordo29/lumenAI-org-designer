@@ -1,0 +1,487 @@
+{
+  "$schemaVersion": 1,
+  "description": "Starter config for scripts/fetch-oews.mjs (LumenAI Org Designer). Series IDs are built as 'OE' + 'U' + areaType + areaCode(7) + industry(6) + occupation(6) + datatype(2). See docs/02-bls-oews-data-plan.md.",
+  "generatedOn": "2026-12-11",
+  "release": {
+    "label": "May 2025",
+    "apiYear": "2025",
+    "apiPeriod": "A01",
+    "releasedOn": "2026-05-15",
+    "nextRelease": {
+      "label": "May 2026",
+      "scheduledOn": "2027-04-08"
+    }
+  },
+  "api": {
+    "version": "v1",
+    "endpoint": "https://api.bls.gov/publicAPI/v1/timeseries/data/",
+    "maxSeriesPerQuery": 25,
+    "maxQueriesPerDay": 25,
+    "maxYearsPerQuery": 10,
+    "reserveQueriesForRetries": 4,
+    "minDelayMsBetweenRequests": 1500,
+    "v2Upgrade": {
+      "endpoint": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "maxSeriesPerQuery": 50,
+      "maxQueriesPerDay": 500,
+      "keyEnvVar": "BLS_API_KEY"
+    }
+  },
+  "seriesIdFormat": {
+    "prefix": "OE",
+    "seasonal": "U",
+    "areaTypes": {
+      "N": "National",
+      "S": "State",
+      "M": "Metropolitan or nonmetropolitan area"
+    },
+    "industry": "000000",
+    "industryNote": "000000 = cross-industry (all industries), the only industry code published for state and metro areas",
+    "example": {
+      "seriesId": "OEUM003310000000043303108",
+      "meaning": "Hourly median wage, Bookkeeping, Accounting, and Auditing Clerks (43-3031), Miami-Fort Lauderdale-West Palm Beach MSA, all industries",
+      "verifiedValue": "24.18",
+      "verifiedYear": "2025",
+      "verifiedPeriod": "A01"
+    }
+  },
+  "datatypes": {
+    "all": {
+      "01": "Employment",
+      "02": "Employment percent relative standard error",
+      "03": "Hourly mean wage",
+      "04": "Annual mean wage",
+      "05": "Wage percent relative standard error",
+      "06": "Hourly 10th percentile wage",
+      "07": "Hourly 25th percentile wage",
+      "08": "Hourly median wage",
+      "09": "Hourly 75th percentile wage",
+      "10": "Hourly 90th percentile wage",
+      "11": "Annual 10th percentile wage",
+      "12": "Annual 25th percentile wage",
+      "13": "Annual median wage",
+      "14": "Annual 75th percentile wage",
+      "15": "Annual 90th percentile wage",
+      "16": "Employment per 1,000 jobs",
+      "17": "Location Quotient"
+    },
+    "primary": "08",
+    "conditional": [
+      "13"
+    ],
+    "conditionalRule": "Request 13 (annual median) only for occupation/area pairs where 08 returned no value (annual-only occupations) or for the validation sample.",
+    "optional": [
+      "01"
+    ],
+    "derivation": {
+      "annualFromHourly": "medianAnnual = round(medianHourly * 2080); flag derived=true",
+      "hoursPerYear": 2080
+    }
+  },
+  "areas": [
+    {
+      "rank": 1,
+      "areaType": "M",
+      "cbsa": "33100",
+      "areaCode": "0033100",
+      "name": "Miami-Fort Lauderdale-West Palm Beach, FL",
+      "population2024": 6302634,
+      "role": "metro"
+    },
+    {
+      "rank": 2,
+      "areaType": "M",
+      "cbsa": "45300",
+      "areaCode": "0045300",
+      "name": "Tampa-St. Petersburg-Clearwater, FL",
+      "population2024": 3375273,
+      "role": "metro"
+    },
+    {
+      "rank": 3,
+      "areaType": "M",
+      "cbsa": "36740",
+      "areaCode": "0036740",
+      "name": "Orlando-Kissimmee-Sanford, FL",
+      "population2024": 2889412,
+      "role": "metro"
+    },
+    {
+      "rank": 4,
+      "areaType": "M",
+      "cbsa": "27260",
+      "areaCode": "0027260",
+      "name": "Jacksonville, FL",
+      "population2024": 1763326,
+      "role": "metro"
+    },
+    {
+      "rank": 5,
+      "areaType": "M",
+      "cbsa": "35840",
+      "areaCode": "0035840",
+      "name": "North Port-Bradenton-Sarasota, FL",
+      "population2024": 934383,
+      "role": "metro"
+    },
+    {
+      "rank": 6,
+      "areaType": "M",
+      "cbsa": "15980",
+      "areaCode": "0015980",
+      "name": "Cape Coral-Fort Myers, FL",
+      "population2024": 827016,
+      "role": "metro"
+    },
+    {
+      "rank": 7,
+      "areaType": "M",
+      "cbsa": "29460",
+      "areaCode": "0029460",
+      "name": "Lakeland-Winter Haven, FL",
+      "population2024": 826090,
+      "role": "metro"
+    },
+    {
+      "rank": 8,
+      "areaType": "M",
+      "cbsa": "19660",
+      "areaCode": "0019660",
+      "name": "Deltona-Daytona Beach-Ormond Beach, FL",
+      "population2024": 730953,
+      "role": "metro"
+    },
+    {
+      "rank": 9,
+      "areaType": "M",
+      "cbsa": "37340",
+      "areaCode": "0037340",
+      "name": "Palm Bay-Melbourne-Titusville, FL",
+      "population2024": 653703,
+      "role": "metro"
+    },
+    {
+      "rank": 10,
+      "areaType": "M",
+      "cbsa": "38940",
+      "areaCode": "0038940",
+      "name": "Port St. Lucie, FL",
+      "population2024": 550599,
+      "role": "metro"
+    },
+    {
+      "areaType": "N",
+      "areaCode": "0000000",
+      "name": "National",
+      "role": "national-benchmark",
+      "required": true
+    },
+    {
+      "areaType": "S",
+      "areaCode": "1200000",
+      "name": "Florida",
+      "role": "statewide-fallback",
+      "required": false
+    }
+  ],
+  "areaFallbackOrder": [
+    "metro",
+    "statewide-fallback",
+    "national-benchmark"
+  ],
+  "occupations": [
+    {
+      "soc": "11-1021",
+      "oewsOccCode": "111021",
+      "title": "General and Operations Managers",
+      "group": "management",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "11-2021",
+      "oewsOccCode": "112021",
+      "title": "Marketing Managers",
+      "group": "management",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "11-2022",
+      "oewsOccCode": "112022",
+      "title": "Sales Managers",
+      "group": "management",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "11-3012",
+      "oewsOccCode": "113012",
+      "title": "Administrative Services Managers",
+      "group": "management",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "11-3031",
+      "oewsOccCode": "113031",
+      "title": "Financial Managers",
+      "group": "management",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "13-1071",
+      "oewsOccCode": "131071",
+      "title": "Human Resources Specialists",
+      "group": "business-financial",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "13-1082",
+      "oewsOccCode": "131082",
+      "title": "Project Management Specialists",
+      "group": "business-financial",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "13-1111",
+      "oewsOccCode": "131111",
+      "title": "Management Analysts",
+      "group": "business-financial",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "13-1151",
+      "oewsOccCode": "131151",
+      "title": "Training and Development Specialists",
+      "group": "business-financial",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "13-1161",
+      "oewsOccCode": "131161",
+      "title": "Market Research Analysts and Marketing Specialists",
+      "group": "business-financial",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "13-2011",
+      "oewsOccCode": "132011",
+      "title": "Accountants and Auditors",
+      "group": "business-financial",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "13-2082",
+      "oewsOccCode": "132082",
+      "title": "Tax Preparers",
+      "group": "business-financial",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "15-1232",
+      "oewsOccCode": "151232",
+      "title": "Computer User Support Specialists",
+      "group": "computer-web",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "15-1244",
+      "oewsOccCode": "151244",
+      "title": "Network and Computer Systems Administrators",
+      "group": "computer-web",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "15-1254",
+      "oewsOccCode": "151254",
+      "title": "Web Developers",
+      "group": "computer-web",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "15-1255",
+      "oewsOccCode": "151255",
+      "title": "Web and Digital Interface Designers",
+      "group": "computer-web",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "23-2011",
+      "oewsOccCode": "232011",
+      "title": "Paralegals and Legal Assistants",
+      "group": "legal",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "27-1024",
+      "oewsOccCode": "271024",
+      "title": "Graphic Designers",
+      "group": "arts-media-communications",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "27-3031",
+      "oewsOccCode": "273031",
+      "title": "Public Relations Specialists",
+      "group": "arts-media-communications",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "27-3043",
+      "oewsOccCode": "273043",
+      "title": "Writers and Authors",
+      "group": "arts-media-communications",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "41-2031",
+      "oewsOccCode": "412031",
+      "title": "Retail Salespersons",
+      "group": "sales",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "41-3091",
+      "oewsOccCode": "413091",
+      "title": "Sales Representatives of Services, Except Advertising, Insurance, Financial Services, and Travel",
+      "group": "sales",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "41-4012",
+      "oewsOccCode": "414012",
+      "title": "Sales Representatives, Wholesale and Manufacturing, Except Technical and Scientific Products",
+      "group": "sales",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "41-9041",
+      "oewsOccCode": "419041",
+      "title": "Telemarketers",
+      "group": "sales",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-1011",
+      "oewsOccCode": "431011",
+      "title": "First-Line Supervisors of Office and Administrative Support Workers",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-3011",
+      "oewsOccCode": "433011",
+      "title": "Bill and Account Collectors",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-3021",
+      "oewsOccCode": "433021",
+      "title": "Billing and Posting Clerks",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-3031",
+      "oewsOccCode": "433031",
+      "title": "Bookkeeping, Accounting, and Auditing Clerks",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "43-3051",
+      "oewsOccCode": "433051",
+      "title": "Payroll and Timekeeping Clerks",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "43-4051",
+      "oewsOccCode": "434051",
+      "title": "Customer Service Representatives",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "43-4161",
+      "oewsOccCode": "434161",
+      "title": "Human Resources Assistants, Except Payroll and Timekeeping",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-4171",
+      "oewsOccCode": "434171",
+      "title": "Receptionists and Information Clerks",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-5032",
+      "oewsOccCode": "435032",
+      "title": "Dispatchers, Except Police, Fire, and Ambulance",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "43-5071",
+      "oewsOccCode": "435071",
+      "title": "Shipping, Receiving, and Inventory Clerks",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": true
+    },
+    {
+      "soc": "43-6011",
+      "oewsOccCode": "436011",
+      "title": "Executive Secretaries and Executive Administrative Assistants",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-6013",
+      "oewsOccCode": "436013",
+      "title": "Medical Secretaries and Administrative Assistants",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-6014",
+      "oewsOccCode": "436014",
+      "title": "Secretaries and Administrative Assistants, Except Legal, Medical, and Executive",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-9021",
+      "oewsOccCode": "439021",
+      "title": "Data Entry Keyers",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-9061",
+      "oewsOccCode": "439061",
+      "title": "Office Clerks, General",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": false
+    },
+    {
+      "soc": "43-9041",
+      "oewsOccCode": "439041",
+      "title": "Insurance Claims and Policy Processing Clerks",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": true
+    }
+  ],
+  "budget": {
+    "occupations": 40,
+    "areasRequired": 11,
+    "areasOptional": 1,
+    "plan": "08 for 40 occ x 11 areas = 440 series = 18 queries; +40 statewide = 480 series = 20 queries; + up to 1 probe; leaves >=4 queries/day for retries and conditional 13 requests. Resume cursor carries anything left to the next UTC day."
+  },
+  "sources": {
+    "seriesFormat": "https://download.bls.gov/pub/time.series/oe/oe.txt",
+    "datatypes": "https://download.bls.gov/pub/time.series/oe/oe.datatype",
+    "areas": "https://download.bls.gov/pub/time.series/oe/oe.area",
+    "occupations": "https://download.bls.gov/pub/time.series/oe/oe.occupation",
+    "population": "https://edr.state.fl.us/Content/population-demographics/data/MSA-2024-2023Delineation.pdf"
+  }
+}
