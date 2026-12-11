@@ -22,6 +22,7 @@ Research date: 2026-12-11. Every doc cites its sources with URLs. Re-check price
 | 5 | [Agent Console](05-agent-console.md) | A password-gated page that lists `.claude/agents`, lets the user chat with each agent, and commits agent-proposed changes to GitHub only after the user clicks Approve. Covers the security model, path allow-list, fine-grained token, long jobs and a threat model. |
 | 6 | [Access and cost control](06-access-and-cost-control.md) | The public sample report (no API call). Sign-in. A server-side daily quota and spend caps. Cost per run and per month. Privacy and data retention. |
 | 7 | [Testing and accessibility](07-testing-and-accessibility.md) | Test pyramid, LLM fixtures and evals, prompt-injection cases, Playwright mobile and offline tests, a WCAG 2.2 AA checklist, CI pipeline and definition of done. |
+| — | [Expert roster](expert-roster.md) | The build team (14 Claude Code subagents) and the five-agent diagnostic crew, kept separate. Gives each role a one-line job and a skill matrix showing which agents share each skill. |
 
 ## Decisions and facts every builder should know
 
