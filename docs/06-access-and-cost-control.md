@@ -83,13 +83,14 @@ So a compare-and-swap (CAS) counter **is** possible: read with strong consistenc
 
 ### 3.2 Per-user daily quota (charged once, at `/start`)
 
-Key: `quota/{userId}/{YYYY-MM-DD}` (UTC), value `{ count, runIds[] }`.
+Key: `quota/{userId}/{YYYY-MM-DD}`, where the date is the calendar day in **America/New_York** (the app's users are in Florida, so the quota resets at local midnight; say so in the UI). Value `{ count, runIds[] }`. Doc 07 tests the rollover and DST days.
 
 ```ts
 // src/lib/store.ts
 const quota = getStore({ name: "quota", consistency: "strong" });
 export async function chargeDailyRun(userId: string, runId: string, limit = 3) {
-  const key = `${userId}/${new Date().toISOString().slice(0, 10)}`;
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); // YYYY-MM-DD
+  const key = `${userId}/${day}`;
   for (let attempt = 0; attempt < 5; attempt++) {
     const cur = await quota.getWithMetadata(key, { type: "json", consistency: "strong" });
     if (!cur) {
