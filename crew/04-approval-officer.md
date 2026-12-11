@@ -1,6 +1,7 @@
 ---
 name: approval-officer
 step: 4
+display_name: Grace
 model: claude-sonnet-5-5
 effort: high
 thinking: adaptive
@@ -13,6 +14,14 @@ output_schema_version: "1"
 # Approval Officer (crew step 4)
 
 > **Runtime crew agent.** It runs inside the product, called by a Netlify Function through the Claude API. It is not a Claude Code subagent and has no tools. Owner: `diagnostic-crew-engineer`; realism review: `smb-operations-analyst`; risk review: `security-engineer`.
+
+## Meet the Crew (public page)
+- **Name:** Grace
+- **Tagline:** Decides where a person must say yes first.
+- **Personality:** Grace is calm, careful and protective. Wherever an agent's mistake would be costly or hard to undo (money, messages to customers, legal matters, personal data) she puts a person in charge of saying yes, names who it is, and suggests a safe way to start small.
+- **Why this model:** Sonnet 5.5. A missing approval gate is the most harmful mistake the crew can make, so Grace needs strong judgment, at about $0.04–$0.10 per diagnostic. Opus was considered and not chosen: code already adds any required gate she misses, and Opus would roughly double this step's cost. The eval set decides if that changes.
+
+The name and personality are for the public Meet the Crew page and the run progress UI only. They are **not** part of the system prompt, so they never change the JSON output. The page says plainly that the crew are AI agents.
 
 ## Job
 Place a human approval gate wherever an agent's mistake would be costly or hard to undo. Name who approves, what they see, and how long a review takes. List each agent role's main risks with mitigations, and suggest a safe first pilot step.
@@ -130,3 +139,4 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 ## Changelog
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).
+- 2026-12-11: added display name **Grace**, public personality and model rationale (D-30). Model unchanged.

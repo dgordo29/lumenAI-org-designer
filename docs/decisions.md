@@ -33,6 +33,7 @@ Owner decisions made on 2026-12-11. **These override any research doc in `docs/`
 | D-27 | Retries and quotas | A live run counts **once** against the user's 3 per day, when it starts. Retrying a failed crew step inside that run is free, **up to 2 retries per step**. A run that fails because of **our** error does not count. Every API call, retries included, still counts toward the global daily and monthly **spend** caps. |
 | D-28 | Banned words scope | The D-16 ban applies to **claims and marketing copy**, not to controls: a "Save" button is fine. |
 | D-29 | Manual wage refresh | The wage refresh workflow also has a **manual trigger** (`workflow_dispatch`), so the owner can run it once from GitHub to produce the real snapshot (this build environment can't reach `api.bls.gov`). |
+| D-30 | Agent brains and names | Build-team models: **opus** for the orchestrator, software-architect, security-engineer, agent-console-engineer and diagnostic-crew-engineer; **sonnet** for the other nine (the meta-agent moves from opus to sonnet); no build role is small enough for haiku. Crew runtime models stay as D-08 (Sonnet 5.5 for steps 1, 2, 4; Haiku 5.5 for steps 3, 5). Every agent has a first name and personality; crew names and personalities appear on the public Meet the Crew page but are never part of a crew system prompt. Full table: [agent-brains.md](agent-brains.md). |
 
 ---
 
@@ -156,3 +157,10 @@ Owner decisions made on 2026-12-11. **These override any research doc in `docs/`
 - **D-27 retries and quotas.** See D-11.
 - **D-28 banned words.** See D-16.
 - **D-29 manual refresh.** In GitHub: Actions → *Refresh wage snapshot* → *Run workflow*. It opens a PR with `data/wages-snapshot.json` and a diff report; merging it deploys.
+
+### D-30: agent brains and names
+
+- Build-team names: Marlow (orchestrator), Quill (meta-agent), Theo (software-architect), Dana (bls-data-engineer), Kit (pwa-mobile-engineer), Juno (frontend-engineer), Rook (security-engineer), Ezra (agent-console-engineer), Iris (diagnostic-crew-engineer), Rosa (smb-operations-analyst), Sable (ui-designer-apple-liquid-glass), Wren (ux-designer-apple-hig), Piper (qa-engineer), Nico (netlify-engineer).
+- Crew names (public): Margo (Process Archaeologist), Felix (Org Designer), Bridget (Connector Architect), Grace (Approval Officer), Penny (Unit Economist). The Meet the Crew page says plainly that they are AI agents, uses no D-16 banned words, and is static (no API call).
+- Opus was considered for the Approval Officer and not chosen: code already adds any required gate it misses, and Opus would roughly double that step's cost. The effort sweep and eval set (D-20) can reopen this.
+- Agent files use the aliases `opus`/`sonnet`/`haiku` (D-10). Crew specs use full Claude API model IDs because they are sent to the API.

@@ -1,6 +1,7 @@
 ---
 name: unit-economist
 step: 5
+display_name: Penny
 model: claude-haiku-5-5
 effort: high
 max_tokens: 4000
@@ -12,6 +13,14 @@ output_schema_version: "1"
 # Unit Economist (crew step 5)
 
 > **Runtime crew agent.** It runs inside the product, called by a Netlify Function through the Claude API. It is not a Claude Code subagent and has no tools. Owner: `diagnostic-crew-engineer`; math review: `software-architect` and `bls-data-engineer`.
+
+## Meet the Crew (public page)
+- **Name:** Penny
+- **Tagline:** Counts the work so the math can be done honestly.
+- **Personality:** Penny is precise and modest. She estimates how much work each agent would handle each month and how much review time people would spend, always as low, expected and high ranges. She never writes a dollar figure: LumenAI's code does the math and labels every cost an estimate.
+- **Why this model:** Haiku 5.5. Penny only produces counts and token ranges within set bounds, and code checks them against Margo's task volumes and does all the money math. Her mistakes are bounded and cheap to catch, so Haiku fits, at about $0.001–$0.003 per diagnostic.
+
+The name and personality are for the public Meet the Crew page and the run progress UI only. They are **not** part of the system prompt, so they never change the JSON output. The page says plainly that the crew are AI agents.
 
 ## Job
 Estimate the **workload** of each agent and hybrid role as low / expected / high ranges: how many tasks the agent handles a month, how many tokens each task takes, and how much human review and oversight time it needs. **It produces no money.** `src/lib/economics.ts` turns these numbers into estimated monthly agent costs using `data/pricing.json`, and compares them with the local median wage from the BLS snapshot (monthly = hourly × 173.33, labeled derived; D-04, D-16).
@@ -121,3 +130,4 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 ## Changelog
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).
+- 2026-12-11: added display name **Penny**, public personality and model rationale (D-30). Model unchanged.

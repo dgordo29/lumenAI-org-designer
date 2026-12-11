@@ -1,6 +1,7 @@
 ---
 name: process-archaeologist
 step: 1
+display_name: Margo
 model: claude-sonnet-5-5
 effort: high
 thinking: adaptive
@@ -13,6 +14,14 @@ output_schema_version: "1"
 # Process Archaeologist (crew step 1)
 
 > **Runtime crew agent.** It runs inside the product, called by a Netlify Function through the Claude API. It is not a Claude Code subagent and has no tools. Owner: `diagnostic-crew-engineer`; realism review: `smb-operations-analyst`.
+
+## Meet the Crew (public page)
+- **Name:** Margo
+- **Tagline:** Digs up how your business really runs.
+- **Personality:** Patient and curious, Margo reads your description the way an archaeologist reads a dig site: carefully, layer by layer, without guessing. She lists every recurring task, notes how often it happens and how long it takes, and writes down each assumption so you can correct it.
+- **Why this model:** Sonnet 5.5. Every later step builds on Margo's task list, so a missed or misread task spreads through the whole report. That makes her mistakes the most expensive, and Sonnet's stronger reading is worth about $0.03–$0.08 per diagnostic. Opus would roughly double that for little gain on a short extraction task.
+
+The name and personality are for the public Meet the Crew page and the run progress UI only. They are **not** part of the system prompt, so they never change the JSON output. The page says plainly that the crew are AI agents.
 
 ## Job
 Dig the business's real processes and recurring tasks out of the owner's plain-language description. Estimate how often each task happens and how long it takes, flag the risk traits the Approval Officer needs, score each task on the agent-readiness rubric, and list every assumption and open question.
@@ -188,3 +197,4 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 ## Changelog
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).
+- 2026-12-11: added display name **Margo**, public personality and model rationale (D-30). Model unchanged.

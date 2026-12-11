@@ -29,13 +29,13 @@ Never put a crew agent in `.claude/agents/`, and never give a build agent a runt
 ### Build team (`.claude/agents/`)
 orchestrator · meta-agent · software-architect · bls-data-engineer · pwa-mobile-engineer · frontend-engineer · security-engineer · agent-console-engineer · ui-designer-apple-liquid-glass (Sable) · ux-designer-apple-hig (Wren) · qa-engineer · netlify-engineer · diagnostic-crew-engineer · smb-operations-analyst
 
-Each agent loads its skills through the `skills:` frontmatter field. No agent uses the `fable` alias (D-10).
+Each agent loads its skills through the `skills:` frontmatter field. No agent uses the `fable` alias (D-10). Models: opus for the orchestrator (Marlow), software-architect (Theo), security-engineer (Rook), agent-console-engineer (Ezra) and diagnostic-crew-engineer (Iris); sonnet for the rest. Names, personalities and model rationale: [`docs/agent-brains.md`](docs/agent-brains.md) (D-30).
 
 ### Knowledge folders (`knowledge/<agent-name>/`)
 Every build agent has its own knowledge folder: `docs/` holds reference notes from the official documentation, each with its source link and retrieval date; `examples/` holds two or three small worked examples, each with a `Verified:` line saying how it was run. Each agent's "Before you answer" section tells it to read its whole folder first and to prefer it over memory. `docs/decisions.md` still wins over any note. Examples are reference material, not app code: they don't ship and have no package.json.
 
 ### Diagnostic crew (`crew/`)
-The steps run in order. Each is one Claude call that returns JSON validated against its schema; code does all the math.
+The crew are Margo, Felix, Bridget, Grace and Penny on the public Meet the Crew page; their names and personalities are never part of a system prompt. The steps run in order. Each is one Claude call that returns JSON validated against its schema; code does all the math.
 
 1. `01-process-archaeologist.md` (Sonnet 5.5): processes, tasks, frequencies, risk flags, readiness scores
 2. `02-org-designer.md` (Sonnet 5.5): roles, agent/hybrid/human verdicts, SOC codes, reporting lines

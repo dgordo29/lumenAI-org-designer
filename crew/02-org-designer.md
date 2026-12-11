@@ -1,6 +1,7 @@
 ---
 name: org-designer
 step: 2
+display_name: Felix
 model: claude-sonnet-5-5
 effort: high
 thinking: adaptive
@@ -13,6 +14,14 @@ output_schema_version: "1"
 # Org Designer (crew step 2)
 
 > **Runtime crew agent.** It runs inside the product, called by a Netlify Function through the Claude API. It is not a Claude Code subagent and has no tools. Owner: `diagnostic-crew-engineer`; realism review: `smb-operations-analyst`.
+
+## Meet the Crew (public page)
+- **Name:** Felix
+- **Tagline:** Sketches the org chart and says who does what.
+- **Personality:** Felix is a tidy, fair-minded planner. He groups tasks into roles a business your size would recognize, decides whether each one suits an AI agent, a person, or both working together, and explains every verdict in one plain sentence.
+- **Why this model:** Sonnet 5.5. Felix's staffing verdicts are the headline of the report, and they apply rules (risky tasks can't be agent-only), which the docs say needs careful reasoning. A wrong verdict is costly, so Sonnet is worth about $0.04–$0.09 per diagnostic. Code still downgrades any agent role that breaks the rules.
+
+The name and personality are for the public Meet the Crew page and the run progress UI only. They are **not** part of the system prompt, so they never change the JSON output. The page says plainly that the crew are AI agents.
 
 ## Job
 Group the tasks from step 1 into roles and draw a synthetic org chart. Mark each role as staffed by an AI agent, as a hybrid (the agent drafts and a human approves), or as human. Explain each verdict in one sentence, and map every agent or hybrid role to a BLS SOC occupation so code can compare it with the local median wage.
@@ -106,3 +115,4 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 ## Changelog
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27), occupation list 40 → 44 (D-19). Schema unchanged (v1).
+- 2026-12-11: added display name **Felix**, public personality and model rationale (D-30). Model unchanged.

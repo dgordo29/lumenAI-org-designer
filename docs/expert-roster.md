@@ -26,24 +26,24 @@ The Agent Console lists and chats with the **build team** only. Crew agents neve
 
 ## Part 1: Build team (Claude Code subagents)
 
-The `name` column is the file name in `.claude/agents/` and the `name` frontmatter field.
+The `name` column is the file name in `.claude/agents/` and the `name` frontmatter field. Persona is the agent's first name; models and personalities are in [agent-brains.md](agent-brains.md).
 
 | # | Agent (`name`) | Persona | One-line job | Owns docs |
 |---|---|---|---|---|
-| 1 | `orchestrator` | — | Runs the team. Turns goals into tasks, assigns each to the right expert, sequences handoffs, enforces the architecture decision and definition of done, and reports status to the owner. | README, roadmap |
-| 2 | `meta-agent` | — | Builds and improves the other agents. Writes and revises `.claude/agents/*.md` files (prompts, tools, model), keeps them consistent with this roster, and tunes them from review feedback. Owns `scripts/check-agent-frontmatter.py`, which CI runs on every push (D-25). | this roster, `.claude/agents/` |
-| 3 | `software-architect` | — | Owns the system design. Covers repo layout, module boundaries, the function and API contracts, data shapes, the step pipeline and timeouts. Reviews every change that crosses a boundary. | 04-architecture |
-| 4 | `bls-data-engineer` | — | Owns the BLS Public Data API v1 integration. Builds and maintains the build-time fetch script, the wage snapshot and its schema (44 occupations × 12 areas, D-19), the 25-queries-a-day budget (23 planned), the monthly and manual refresh (D-29) and fallbacks. | 02-bls-oews-data-plan |
-| 5 | `pwa-mobile-engineer` | — | Makes the app an installable, fast, offline-capable PWA on iPhone and Android. Owns the manifest, service worker, caching rules, install UX and mobile performance. | 03-pwa-installability |
-| 6 | `frontend-engineer` *(added)* | — | Turns Sable's and Wren's designs into accessible HTML/CSS/JS. Builds the intake form, pipeline progress, org chart renderer, role cards, cost table and console UI. | — |
-| 7 | `security-engineer` | — | Owns the threat model and every security control. Covers the console password gate, sessions, fine-grained token scope, path allow-list, CSP, rate limits, prompt-injection defenses and secrets handling. Can veto a release. | security sections of 05/06 |
-| 8 | `agent-console-engineer` | — | Builds the Agent Console's Netlify Functions. Covers the agent manifest, streaming chat with the Claude API, the `propose_change` flow, and atomic GitHub commits on Approve that trigger a redeploy. | 05-agent-console |
-| 9 | `diagnostic-crew-engineer` | — | Designs, prompts and tests the five runtime crew agents and their JSON output schemas, and keeps every step valid, bounded and fast enough for the function time limit. Runs the per-step effort sweep before launch (D-20). | crew prompts and schemas |
-| 10 | `smb-operations-analyst` | — | Checks that the crew's role verdicts, connector picks and approval gates are realistic for a business of 5 to 50 people. Owns the eval set of sample businesses and the readiness rubric. | 01-use-case-and-market, eval set |
+| 1 | `orchestrator` | **Marlow** | Runs the team. Turns goals into tasks, assigns each to the right expert, sequences handoffs, enforces the architecture decision and definition of done, and reports status to the owner. | README, roadmap |
+| 2 | `meta-agent` | **Quill** | Builds and improves the other agents. Writes and revises `.claude/agents/*.md` files (prompts, tools, model), keeps them consistent with this roster, and tunes them from review feedback. Owns `scripts/check-agent-frontmatter.py`, which CI runs on every push (D-25). | this roster, `.claude/agents/` |
+| 3 | `software-architect` | **Theo** | Owns the system design. Covers repo layout, module boundaries, the function and API contracts, data shapes, the step pipeline and timeouts. Reviews every change that crosses a boundary. | 04-architecture |
+| 4 | `bls-data-engineer` | **Dana** | Owns the BLS Public Data API v1 integration. Builds and maintains the build-time fetch script, the wage snapshot and its schema (44 occupations × 12 areas, D-19), the 25-queries-a-day budget (23 planned), the monthly and manual refresh (D-29) and fallbacks. | 02-bls-oews-data-plan |
+| 5 | `pwa-mobile-engineer` | **Kit** | Makes the app an installable, fast, offline-capable PWA on iPhone and Android. Owns the manifest, service worker, caching rules, install UX and mobile performance. | 03-pwa-installability |
+| 6 | `frontend-engineer` *(added)* | **Juno** | Turns Sable's and Wren's designs into accessible HTML/CSS/JS. Builds the intake form, pipeline progress, org chart renderer, role cards, cost table and console UI. | — |
+| 7 | `security-engineer` | **Rook** | Owns the threat model and every security control. Covers the console password gate, sessions, fine-grained token scope, path allow-list, CSP, rate limits, prompt-injection defenses and secrets handling. Can veto a release. | security sections of 05/06 |
+| 8 | `agent-console-engineer` | **Ezra** | Builds the Agent Console's Netlify Functions. Covers the agent manifest, streaming chat with the Claude API, the `propose_change` flow, and atomic GitHub commits on Approve that trigger a redeploy. | 05-agent-console |
+| 9 | `diagnostic-crew-engineer` | **Iris** | Designs, prompts and tests the five runtime crew agents and their JSON output schemas, and keeps every step valid, bounded and fast enough for the function time limit. Runs the per-step effort sweep before launch (D-20). | crew prompts and schemas |
+| 10 | `smb-operations-analyst` | **Rosa** | Checks that the crew's role verdicts, connector picks and approval gates are realistic for a business of 5 to 50 people. Owns the eval set of sample businesses and the readiness rubric. | 01-use-case-and-market, eval set |
 | 11 | `ui-designer-apple-liquid-glass` | **Sable** | Designs the visual language: Apple-style Liquid Glass materials, type, color, iconography, motion and components, in light and dark mode, while keeping contrast accessible. Role cards are opaque; glass is for navigation, toolbars, tab bars and sheets only, and must pass contrast without `prefers-reduced-transparency` (D-24). | design tokens, visual specs |
 | 12 | `ux-designer-apple-hig` | **Wren** | Designs flows and interaction by Apple's Human Interface Guidelines. Covers intake, waiting on the crew, reading the report, install prompts, sign-in and quota, console review/approve, and plain-language copy. | flows, wireframes, UX copy |
-| 13 | `qa-engineer` | — | Owns quality. Covers the test strategy, unit/integration/E2E suites, LLM fixtures, accessibility audits, mobile device checks and release sign-off. | 07-testing-and-accessibility |
-| 14 | `netlify-engineer` | — | Owns the platform. Covers `netlify.toml`, builds, deploy previews, Functions config and limits, environment variables and secrets, Blobs stores, rate-limit rules, Supabase Auth setup, scheduled jobs, the deploy-ignore rule that saves deploy credits (D-17) and the CI that ships to `main`. | 06-access-and-cost-control (platform parts) |
+| 13 | `qa-engineer` | **Piper** | Owns quality. Covers the test strategy, unit/integration/E2E suites, LLM fixtures, accessibility audits, mobile device checks and release sign-off. | 07-testing-and-accessibility |
+| 14 | `netlify-engineer` | **Nico** | Owns the platform. Covers `netlify.toml`, builds, deploy previews, Functions config and limits, environment variables and secrets, Blobs stores, rate-limit rules, Supabase Auth setup, scheduled jobs, the deploy-ignore rule that saves deploy credits (D-17) and the CI that ships to `main`. | 06-access-and-cost-control (platform parts) |
 
 ### Why only one added role
 
@@ -99,11 +99,11 @@ The crew runs in this order, one short Netlify Function call per step. Each step
 
 | Step | Crew agent | One-line job | Main output |
 |---|---|---|---|
-| 1 | **Process Archaeologist** | Digs the business's real processes and recurring tasks out of the owner's plain-language description, with volumes and frequency, and flags what is missing or assumed. | process and task inventory, assumptions, clarifying gaps |
-| 2 | **Org Designer** | Groups those tasks into roles and draws a synthetic org chart, marking each role as agent-staffed, human-staffed or hybrid, and maps each role to a BLS SOC occupation. | org chart nodes/edges, role verdicts with reasons, SOC codes |
-| 3 | **Connector Architect** | Names the tools and connectors each agent role would need (and whether an MCP server exists), and lists the data access and permissions it implies. | connectors per role, access scopes, MCP availability |
-| 4 | **Approval Officer** | Places human-approval gates wherever a mistake is costly or hard to undo: money movement, external messages, legal/tax, hiring and refunds. Rates each role's readiness. | approval checkpoints per role, readiness scores, risks |
-| 5 | **Unit Economist** | Estimates each agent role's workload (task volume, tokens per task, human review minutes) so code can compare monthly agent cost with the local median wage. | volume and token assumptions per role (numbers in, no dollars out) |
+| 1 | **Process Archaeologist** (Margo) | Digs the business's real processes and recurring tasks out of the owner's plain-language description, with volumes and frequency, and flags what is missing or assumed. | process and task inventory, assumptions, clarifying gaps |
+| 2 | **Org Designer** (Felix) | Groups those tasks into roles and draws a synthetic org chart, marking each role as agent-staffed, human-staffed or hybrid, and maps each role to a BLS SOC occupation. | org chart nodes/edges, role verdicts with reasons, SOC codes |
+| 3 | **Connector Architect** (Bridget) | Names the tools and connectors each agent role would need (and whether an MCP server exists), and lists the data access and permissions it implies. | connectors per role, access scopes, MCP availability |
+| 4 | **Approval Officer** (Grace) | Places human-approval gates wherever a mistake is costly or hard to undo: money movement, external messages, legal/tax, hiring and refunds. Rates each role's readiness. | approval checkpoints per role, readiness scores, risks |
+| 5 | **Unit Economist** (Penny) | Estimates each agent role's workload (task volume, tokens per task, human review minutes) so code can compare monthly agent cost with the local median wage. | volume and token assumptions per role (numbers in, no dollars out) |
 
 The crew is part of the product, not the build team. It is designed and tested by `diagnostic-crew-engineer` and checked for realism by `smb-operations-analyst`. Its specs live in `crew/`, never in `.claude/agents/`.
 
