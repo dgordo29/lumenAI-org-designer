@@ -1,0 +1,13 @@
+{
+  "_comment": "Recorded-shape fixture for the mocked /api/diagnose response. Hypothetical company (D-15 style), invented numbers. Agent costs are estimate ranges; wage is derived = hourly x 173.33 (D-04).",
+  "roles": [
+    { "id": "owner", "title": "Owner / Broker", "staffedBy": "Human", "reportsTo": null },
+    { "id": "pm-lead", "title": "Property Manager", "staffedBy": "Human", "reportsTo": "owner" },
+    { "id": "leasing-agent", "title": "Leasing inquiry agent", "staffedBy": "Agent", "reportsTo": "pm-lead" },
+    { "id": "bookkeeping", "title": "Bookkeeping assistant", "staffedBy": "Hybrid", "reportsTo": "owner" }
+  ],
+  "costs": [
+    { "roleId": "leasing-agent", "title": "Leasing inquiry agent", "agentMonthly": { "low": 81.4, "high": 229.6, "label": "estimate" }, "humanMonthly": { "value": 4064.59, "label": "derived" } },
+    { "roleId": "bookkeeping", "title": "Bookkeeping assistant", "agentMonthly": { "low": 56.4, "high": 129.6, "label": "estimate" }, "humanMonthly": { "value": 4333.25, "label": "derived" } }
+  ]
+}
