@@ -1,0 +1,164 @@
+/*
+ * 01-glass-tokens.css — LumenAI glass material tokens (example)
+ *
+ * What it shows:
+ *   Design tokens as CSS custom properties for ONE material ("regular" glass, the only Liquid Glass
+ *   variant LumenAI uses) plus the solid content surface, in light and dark, with fallbacks for
+ *   - browsers without backdrop-filter          (@supports not)
+ *   - prefers-reduced-transparency: reduce      (Chromium only per MDN; NOT iOS Safari)
+ *   - prefers-contrast: more                    (Baseline; works on iOS Safari 14.5+)
+ *
+ * Why it's good:
+ *   - Glass is used only for the functional layer (.glass = tab bar, top bar, sheets). Content
+ *     (.surface = role cards, tables) is always opaque — HIG Materials: "Don't use Liquid Glass in the
+ *     content layer."
+ *   - The default glass fill is opaque enough (alpha 0.78) that primary AND secondary text pass WCAG
+ *     4.5:1 over a pure-black or pure-white backdrop, so iPhone users with Reduce Transparency on (which
+ *     Safari doesn't expose to CSS) still get legible text.
+ *   - Every color has light, dark and increased-contrast values (HIG Color / Adopting Liquid Glass).
+ *   - Values are LumenAI's own, not Apple's system color values copied verbatim.
+ *
+ * Verified: node --test 01-glass-tokens.test.mjs → 6 passed (Playwright 1.63 Chromium), 2026-12-11; see the
+ * Verified line at the end of 01-glass-tokens.test.mjs.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Type (rem so browser text size scales it; maps to iOS text styles at the Large size) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --text-large-title: 2.125rem;   /* 34px / 41 */
+  --text-title-2: 1.375rem;       /* 22px / 28 */
+  --text-headline: 1.0625rem;     /* 17px semibold / 22 */
+  --text-body: 1.0625rem;         /* 17px / 22 */
+  --text-subhead: 0.9375rem;      /* 15px / 20 */
+  --text-footnote: 0.8125rem;     /* 13px / 18 */
+  --text-caption: 0.75rem;        /* 12px / 16 */
+
+  /* Space and shape (concentric: inner radius = outer radius - padding) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --radius-card: 20px;            /* card padding 12 -> chip radius 8 */
+  --radius-chip: 8px;
+  --radius-sheet: 28px;
+  --radius-capsule: 999px;
+  --target-min: 44px;             /* HIG default control size on iOS */
+
+  /* Motion (LumenAI values) */
+  --motion-fast: 150ms;
+  --motion-base: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Color — light */
+  --color-bg: #f2f2f7;
+  --color-surface: #ffffff;               /* content layer: opaque */
+  --color-surface-elevated: #ffffff;
+  --color-text: #1c1c1e;
+  --color-text-secondary: #3c3c43;
+  --color-border: rgba(60, 60, 67, 0.18);
+  --color-border-strong: #1c1c1e;
+  --color-accent: #0a5fd6;                /* 5.8:1 on white */
+
+  /* Glass — light ("regular" variant emulation) */
+  --glass-fill: rgba(255, 255, 255, 0.78);
+  --glass-blur: 20px;
+  --glass-saturate: 160%;
+  --glass-edge: rgba(255, 255, 255, 0.6); /* inner specular hairline */
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --glass-text: var(--color-text);
+  --glass-text-secondary: var(--color-text-secondary);
+  --glass-border: 0px solid transparent;
+
+  /* Role badges (always paired with an icon and a label in markup) */
+  --badge-agent-bg: #e8e6fd;  --badge-agent-fg: #3b2fc9;
+  --badge-hybrid-bg: #fdf0d5; --badge-hybrid-fg: #7a4200;
+  --badge-human-bg: #dcf3f1;  --badge-human-fg: #00665c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #000000;
+    --color-surface: #1c1c1e;
+    --color-surface-elevated: #2c2c2e;    /* sheets read as "elevated" (HIG Dark Mode) */
+    --color-text: #f5f5f7;
+    --color-text-secondary: #c7c7cc;
+    --color-border: rgba(235, 235, 245, 0.18);
+    --color-border-strong: #f5f5f7;
+    --color-accent: #66b8ff;
+
+    --glass-fill: rgba(30, 30, 32, 0.78);
+    --glass-edge: rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+    --badge-agent-bg: #2b2650;  --badge-agent-fg: #c9c4ff;
+    --badge-hybrid-bg: #3d2e12; --badge-hybrid-fg: #ffd08a;
+    --badge-human-bg: #0f3532;  --badge-human-fg: #8fe3d8;
+  }
+}
+
+/* Fallback 1: no backdrop-filter support -> solid elevated surface */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-fill: var(--color-surface-elevated); }
+}
+
+/* Fallback 2: Reduce Transparency (Chromium; not exposed by iOS Safari per MDN) */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-fill: var(--color-surface-elevated);
+    --glass-blur: 0px;
+    --glass-saturate: 100%;
+  }
+}
+
+/* Fallback 3: Increase Contrast -> opaque, visible border, stronger secondary text, contrast accents */
+@media (prefers-contrast: more) {
+  :root {
+    --glass-fill: var(--color-surface-elevated);
+    --glass-blur: 0px;
+    --glass-saturate: 100%;
+    --glass-border: 1px solid var(--color-border-strong);
+    --color-text-secondary: #1c1c1e;
+    --color-accent: #0047b3;
+    --badge-hybrid-fg: #5c3200;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --color-text-secondary: #f5f5f7;
+    --color-accent: #9fd2ff;
+    --badge-hybrid-fg: #ffe2b3;
+  }
+}
+
+/* Components that consume the tokens */
+body { margin: 0; font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.294;
+       background: var(--color-bg); color: var(--color-text); }
+
+/* Functional layer only: tab bar, top bar, sheets */
+.glass {
+  background-color: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 0.5px 0 var(--glass-edge), var(--glass-shadow);
+  border: var(--glass-border);
+  color: var(--glass-text);
+}
+.glass .secondary { color: var(--glass-text-secondary); }
+
+/* Content layer: never glass */
+.surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  color: var(--color-text);
+}
+.surface .secondary { color: var(--color-text-secondary); }
+
+@media (prefers-contrast: more) {
+  .surface { border-color: var(--color-border-strong); }
+}
+
+/* In both fallbacks the bar is a plain opaque surface: no blur, no glass shadow */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+}
