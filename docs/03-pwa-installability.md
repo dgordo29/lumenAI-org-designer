@@ -138,8 +138,8 @@ The meta names are from [Apple's Safari Web Content Guide][apple-wcg]. If you us
 | Navigations to app shell pages (`/`, `/sample-report/`, `/diagnose/`) | **Network-first with a 3 s timeout, then precache, then `/offline.html`** | Fresh HTML when online, and it still works offline |
 | Precached at install: shell HTML, core JS/CSS, icons, `/data/sample-report.json`, `/data/wage-snapshot.json`, `/offline.html` | **Cache-first from the versioned precache** | Sample report must work fully offline |
 | Other same-origin static assets (`/assets/*`, fonts, images) | **Stale-while-revalidate** in `static-vN` | Fast, and updates on the next load ([MDN caching strategies][mdn-caching]) |
-| `/.netlify/functions/*`, `/api/*` | **Network-only.** Never `cache.put`. When offline, return a JSON `503 {"offline":true}`. | Live diagnostics need the network, and responses may be user-specific |
-| Any non-`GET` (POST diagnostics, login) | **Bypass**: `return;` without calling `respondWith` | The Cache API cannot store POST, and it must not ([MDN Service Worker API][mdn-sw]) |
+| `/.netlify/functions/*`, `/api/*` (any method) | **Network-only (D-26).** Never `cache.put`. When offline, return a JSON `503 {"offline":true}`. | Live diagnostics need the network, and responses may be user-specific |
+| Any other non-`GET` | **Bypass**: `return;` without calling `respondWith` | The Cache API cannot store POST, and it must not ([MDN Service Worker API][mdn-sw]) |
 | `/agent-console*` (password-gated) | **Network-only, never cached, not precached.** Server sends `Cache-Control: no-store`. | Authenticated content must not persist on the device |
 | Responses with `Authorization` request header, `Set-Cookie`, or `Cache-Control: no-store/private` | **Never cache** | Defense in depth |
 | Cross-origin (analytics, CDNs) | Not handled (browser default) | Avoid opaque-response cache bloat |
@@ -181,14 +181,14 @@ const cacheable = (res) => res.ok && res.type === 'basic' &&
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET') return;                       // POST etc: browser default
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  if (isApi(url)) {
+  if (isApi(url)) {                                       // D-26: any method, network-only
     e.respondWith(fetch(req).catch(() => new Response(JSON.stringify({ offline: true }),
       { status: 503, headers: { 'Content-Type': 'application/json' } })));
     return;
   }
+  if (req.method !== 'GET') return;                       // other POSTs: browser default
   if (isPrivate(url) || req.headers.has('Authorization')) return; // network only, never cached
   if (req.mode === 'navigate') { e.respondWith(networkFirst(e)); return; }
   e.respondWith(precacheOrSWR(e));
@@ -309,7 +309,7 @@ This matches the flow in [Apple support][apple-webapp]. Include a small illustra
 
 ## 5. Netlify specifics
 
-### 5.1 `_headers` (in the publish directory)
+### 5.1 `site/_headers` (in the publish directory)
 
 ```
 /sw.js
@@ -337,13 +337,13 @@ This matches the flow in [Apple support][apple-webapp]. Include a small illustra
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
 ```
 
 Notes:
 - The `_headers` file must be in the **publish directory** and is global across deploy contexts ([Netlify custom headers][nf-headers]). Check that the build copies it into the publish directory, since a missing file is a common failure ([Netlify forum][nf-forum]).
 - Netlify's default for static assets is already `Cache-Control: public, max-age=0, must-revalidate` with ETag revalidation ([Netlify caching overview][nf-cache]). Setting `no-cache` on `sw.js` explicitly protects against later blanket rules, and browsers also bypass HTTP cache for SW update checks after 24 h ([web.dev SW lifecycle][wd-lifecycle]). Only use `immutable` on content-hashed filenames.
-- **CSP:** the Claude API is called only from Netlify Functions (same origin), so `connect-src 'self'` is enough, and the API key never reaches the browser. Add any analytics host explicitly. Remove `'unsafe-inline'` from `style-src` if no inline styles are used. Keep `worker-src 'self'` and `manifest-src 'self'`. Netlify deploys have HTTPS by default.
+- **CSP (D-18):** the Claude API is called only from Netlify Functions (same origin), so the API key never reaches the browser. The browser does talk to Supabase Auth directly, so `connect-src` allows the Supabase project origin over `https:` and `wss:` (Realtime, which the Auth client may open). `YOUR-PROJECT-REF` is a placeholder the owner replaces at deploy time. `_headers` doesn't apply to function responses, so each function sets its own headers. (The build guide calls the file `public/_headers`; the publish directory here is `site/`.) Add any analytics host explicitly. Remove `'unsafe-inline'` from `style-src` if no inline styles are used. Keep `worker-src 'self'` and `manifest-src 'self'`. Netlify deploys have HTTPS by default.
 - **SW scope:** serve `sw.js` from `/`, not `/js/sw.js`. `Service-Worker-Allowed` is only needed if the script ever moves to a subdirectory.
 - Netlify Functions responses should set `Cache-Control: no-store` themselves, as belt and braces alongside the SW network-only rule.
 

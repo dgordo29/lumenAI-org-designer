@@ -2,7 +2,7 @@
 
 > **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
 
-**Status:** research and design, ready to implement · **Researched:** 2026-12-11 · **Companion config:** [`docs/data/oews-series-plan.json`](data/oews-series-plan.json)
+**Status:** research and design, ready to implement · **Researched:** 2026-12-11 · **Updated:** 2026-12-11 for D-19 (44 occupations), D-04 and D-29 · **Companion config:** [`docs/data/oews-series-plan.json`](data/oews-series-plan.json)
 
 LumenAI Org Designer compares what each proposed AI-agent role costs per month with the local **median wage** for the human occupation it would cover. The figures come from the U.S. Bureau of Labor Statistics (BLS) Occupational Employment and Wage Statistics (OEWS) program. This document is the plan the implementing agents follow: what to fetch, how to fit inside the free API limits, how to build and refresh a static snapshot, and what to fall back to.
 
@@ -56,6 +56,7 @@ Rules from the same page: series IDs must be **upper case**, and years must be f
 
 Parsing notes that matter:
 
+- **`Results` can be an array or an object.** The official v1 samples and the FAQ error example show `"Results":[{"series":[…]}]`; the live OEWS response above (and the v2 samples) show an object. Accept both (see [`knowledge/bls-data-engineer/docs/bls-api-response-format.md`](../knowledge/bls-data-engineer/docs/bls-api-response-format.md)).
 - **`status: "REQUEST_SUCCEEDED"` can still carry warnings in `message[]`.** Treat `message` as information. Decide whether each series succeeded from its own `data[]`. Other statuses (`REQUEST_NOT_PROCESSED`, a daily-threshold message) mean a failed query.
 - `value` is a **string**. Parse it with `Number()`. Treat `""`, `"-"`, or anything non-numeric as missing.
 - `footnotes` is an array of `{code,text}`. An array holding one empty object means no footnote. The OEWS footnote codes are listed in [oe.footnote](https://download.bls.gov/pub/time.series/oe/oe.footnote). The ones that matter here are **2** (annual = hourly × 2,080 unless hourly is not published), **4** (wages for occupations that don't work full-time year-round are published as hourly-only or annual-only), **5** ("equal to or greater than $115.00 per hour or $239,200 per year", meaning the value is top-coded) and **8** ("Estimate not released").
@@ -118,9 +119,9 @@ Two v1 GET calls were made through Firecrawl's fetcher, because this container c
 
 The [technical note](https://www.bls.gov/news.release/ocwage.tn.htm) says employers report **annual rates** for occupations typically paid annually but not working 2,080 hours, "such as teachers, pilots, and flight attendants". For some entertainment workers, **only an hourly wage** is reported. Footnotes 2 and 4 in [oe.footnote](https://download.bls.gov/pub/time.series/oe/oe.footnote) say the same thing.
 
-None of the 40 starter occupations (§4) are in those groups, so **hourly median (08) is expected for all of them.** The script still has to handle both cases generically:
+None of the 44 occupations (§4, D-19) are in those groups, so **hourly median (08) is expected for all of them.** The script still has to handle both cases generically:
 
-- **Hourly missing (annual-only):** request `13` for that pair. Set `medianHourly = null` (do not divide by 2,080), `medianAnnual` = official value, `payBasis: "annual-only"`.
+- **Hourly missing (annual-only):** request `13` for that pair. Set `medianAnnual` = official value (`source: bls-api-v1, datatype 13`), `medianHourly = annual ÷ 2,080` with `derived: true`, and `payBasis: "annual-only"` (decision note under D-03/D-04).
 - **Annual missing (hourly-only):** keep `medianHourly`, set `medianAnnual = null` and `payBasis: "hourly-only"`. The UI then uses hourly × the expected hours of the agent role, not a full year.
 
 ---
@@ -149,13 +150,13 @@ Ranking uses the April 1, 2024 population estimates on OMB 23-01 delineations, p
 
 Notes:
 
-- **#6 and #7 are separated by only 926 people, and #10 and #11 by about 6,000.** The Census Bureau's Vintage 2024 (July 1) estimate puts Port St. Lucie at 556,336 ([Census press release](https://www.census.gov/newsroom/press-releases/2025/population-estimates-counties-metro-micro.html)), which keeps it above Pensacola. If budget allows, adding Pensacola (`0037860`) costs 40 series (2 queries), and it is the first area to add (it is not in the starter config).
+- **#6 and #7 are separated by only 926 people, and #10 and #11 by about 6,000.** The Census Bureau's Vintage 2024 (July 1) estimate puts Port St. Lucie at 556,336 ([Census press release](https://www.census.gov/newsroom/press-releases/2025/population-estimates-counties-metro-micro.html)), which keeps it above Pensacola. If budget allows, adding Pensacola (`0037860`) costs 44 series (2 queries), and it is the first area to add (it is not in the starter config).
 - The OMB 23-01 names now in OEWS include *Wildwood-The Villages*, *Crestview-Fort Walton Beach-Destin* and *Sebastian-Vero Beach-West Vero Corridor* ([oe.area](https://download.bls.gov/pub/time.series/oe/oe.area)). Use the area file's names verbatim, never names from older (pre-May 2024) OEWS data or other datasets. The May 2024 technical notes warn that the 23-01 update renamed, recomposed, added and removed MSAs ([oes_tec.htm](https://www.bls.gov/oes/current/oes_tec.htm)).
 - Map a user's city or ZIP code to an MSA with the county lists in the official definitions file [area_definitions_m2025.xlsx](https://www.bls.gov/oes/area_definitions_m2025.xlsx), cited by the [technical note](https://www.bls.gov/news.release/ocwage.tn.htm). The ten metros cover these counties: Miami-Dade, Broward, Palm Beach; Hernando, Hillsborough, Pasco, Pinellas; Lake, Orange, Osceola, Seminole; Baker, Clay, Duval, Nassau, St. Johns; Manatee, Sarasota; Lee; Polk; Flagler, Volusia; Brevard; Martin, St. Lucie ([EDR PDF](https://edr.state.fl.us/Content/population-demographics/data/MSA-2024-2023Delineation.pdf)). Any other Florida location falls back to the **Florida statewide** figure.
 
-### 4.2 Forty small-business occupations (2018 SOC)
+### 4.2 Forty-four small-business occupations (2018 SOC)
 
-Every code and title below was checked against the OEWS occupation file ([oe.occupation](https://download.bls.gov/pub/time.series/oe/oe.occupation)). The "PC-FL" column shows whether the PayCrunch fallback (§8.2) has a Florida state median for that code: **only 21 of 40 do.**
+D-19 sets the list at **44 occupations**: the original 40 below plus four added for the D-15 sample company's human roles (table after the main one). Every code and title in the main table was checked against the OEWS occupation file ([oe.occupation](https://download.bls.gov/pub/time.series/oe/oe.occupation)). The "PC-FL" column shows whether the PayCrunch fallback (§8.2) has a Florida state median for that code: **only 21 of the original 40 do.**
 
 | SOC | Title (OEWS) | PC-FL | SOC | Title (OEWS) | PC-FL |
 |---|---|---|---|---|---|
@@ -180,6 +181,17 @@ Every code and title below was checked against the OEWS occupation file ([oe.occ
 | 27-3031 | Public Relations Specialists | ✓ | 43-9041 | Insurance Claims and Policy Processing Clerks | ✓ |
 | 27-3043 | Writers and Authors | ✓ | 43-9061 | Office Clerks, General | ✗ |
 
+Added by D-19 (titles from D-19; PayCrunch Florida coverage not yet checked):
+
+| SOC | Title (OEWS) | PC-FL |
+|---|---|---|
+| 11-9141 | Property, Real Estate, and Community Association Managers | not checked |
+| 41-9021 | Real Estate Brokers | not checked |
+| 41-9022 | Real Estate Sales Agents | not checked |
+| 49-9071 | Maintenance and Repair Workers, General | not checked |
+
+Agent and hybrid roles must still map to a listed occupation. The four additions are mainly for costing the sample company's human roles (property managers, owner/broker, leasing agent, maintenance technicians). The plan file is [`docs/data/oews-series-plan.json`](data/oews-series-plan.json).
+
 Social media work has no SOC code of its own. Map "social media manager" agent roles to **27-3031** or **13-1161**, and keep that mapping table in app code, not in the snapshot.
 
 ---
@@ -188,23 +200,24 @@ Social media work has no SOC code of its own. Map "social media manager" agent r
 
 ### 5.1 The math
 
+Counts use the 44 occupations of D-19.
+
 | Option | Series | Queries at 25/query | Fits 25/day? |
 |---|---|---|---|
-| 40 occ × 11 areas (10 metros + US) × {08, 13} | 880 | **36** (35.2 → 36) | ✗ exceeds by 11 |
-| 40 occ × 12 areas (+FL) × {08, 13} | 960 | 39 (38.4 → 39) | ✗ |
-| **40 occ × 11 areas × {08}** | **440** | **18** (17.6 → 18) | ✓ 7 spare |
-| **+ FL statewide × {08}** | **480** | **20** (19.2 → 20) | ✓ 5 spare |
-| 40 × 12 × {08, 13} on **v2 key** (50/query) | 960 | 20 | ✓ out of 500 |
+| 44 occ × 12 areas (10 metros + FL + US) × {08, 13} | 1,056 | 43 (42.2 → 43) | ✗ |
+| **44 occ × 11 required areas (10 metros + FL) × {08}** | **484** | **20** (19.4 → 20) | ✓ 21 with the probe, 4 spare |
+| **44 occ × 12 areas (+ national) × {08}** | **528** | **22** (21.1 → 22) | ✓ 23 with the probe, 2 spare |
+| 44 × 12 × {08, 13} on **v2 key** (50/query) | 1,056 | 22 | ✓ out of 500 (not used, D-03) |
 
 ### 5.2 Recommended v1 plan (one run, one UTC day)
 
 1. **Probe (1 query, monthly or on demand):** `GET` one sentinel series, `OEUN000000000000043303108`. If the returned `year` is the same as `snapshot.dataYear`, stop: nothing new. This is the only BLS call a routine monthly check makes.
-2. **Core fetch (18 queries):** datatype `08` for 40 occupations × 11 areas, POSTed in batches of ≤25 with `startyear = endyear = <probe year>`. Fixing the years keeps the payload to one observation per series and guards against a future change in how many years the API retains.
-3. **Statewide fetch (2 queries):** `08` for 40 occupations × Florida (`1200000`). This is the fallback for metro cells BLS suppresses.
+2. **Required fetch (20 queries):** datatype `08` for 44 occupations × 11 required areas (10 metros + Florida `1200000`), POSTed in batches of ≤25 with `startyear = endyear = <probe year>`. Fixing the years keeps the payload to one observation per series and guards against a future change in how many years the API retains. Florida statewide is the fallback for metro cells BLS suppresses.
+3. **National fetch (2 queries):** `08` for 44 occupations × national (`0000000`), the last fallback and benchmark.
 4. **Conditional (0–N queries, expected 0):** `13` only for pairs where `08` was empty, plus a 5-series validation sample (fits into the same 25-ID batch) to confirm the 2,080 rule still holds within ±$20.
 5. **Derive** `medianAnnual = Math.round(medianHourly × 2080)` with `derived: true`.
 
-Total: 1 + 18 + 2 + 1 = **22 queries**, keeping **3 or more for retries.** The script keeps its own counter (`budget.maxQueriesPerDay − reserve`) and **never goes over 21 planned queries.** Retries spend from the reserve.
+Total (D-19): 1 + 20 + 2 = **23 of the 25 daily v1 queries**, leaving **2 for retries** and conditional `13` requests (the required areas alone are 21, leaving 4). The script keeps its own counter (`budget.maxQueriesPerDay − reserve`, reserve = 2) and never plans more than 23 queries; retries and step 4 spend from the reserve. Anything unfinished goes to the resume cursor (§5.3).
 
 ### 5.3 Resume cursor (spreading across days)
 
@@ -336,7 +349,8 @@ async function post(ids, year) {
     if ([429, 500, 502, 503, 504].includes(res.status)) { await sleep(2000 * 2 ** attempt + Math.random() * 500); continue; }
     const json = await res.json();
     if (json.status !== 'REQUEST_SUCCEEDED') throw new Error('BLS: ' + json.message?.join('; '));
-    return json.Results?.series ?? [];
+    // Results is an array in the official v1 samples and an object in some responses: accept both.
+    return [json.Results ?? []].flat().flatMap((r) => r?.series ?? []);
   }
   throw new Error('RETRIES_EXHAUSTED');
 }
@@ -368,12 +382,12 @@ OEWS changes **once a year**: the next change is due **2027-04-08** ([notice](ht
 | Review gate | A PR with the diff report; a human merges it | None by default |
 | Caveats | Cron runs in UTC, can be delayed or dropped at the top of the hour, and is **disabled after 60 days without activity in public repos** ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)) | — |
 
-Workflow `.github/workflows/oews-refresh.yml`:
+Workflow `.github/workflows/refresh-wages.yml` (name used by D-05 and D-29):
 
-- `on: schedule: - cron: "17 11 3 * *"` (the 3rd of each month at 11:17 UTC, avoiding minute 0) **plus** `workflow_dispatch`. Add an extra daily cron for **April 8–30** and **May 1–20** to catch the release and finish multi-day v1 runs through the resume cursor.
+- `on: schedule: - cron: "17 11 3 * *"` (the 3rd of each month at 11:17 UTC, avoiding minute 0) **plus** `workflow_dispatch`, so the owner can run it once from Actions → *Refresh wage snapshot* → *Run workflow* (D-29; this build environment can't reach `api.bls.gov`). Add an extra daily cron for **April 8–30** and **May 1–20** to catch the release and finish multi-day v1 runs through the resume cursor.
 - Steps: checkout → `node scripts/fetch-oews.mjs` → if `data/wages-snapshot.json` changed, open or update a PR (`peter-evans/create-pull-request` or `gh pr create`) whose body is the diff report. Commit the cursor and partial files to a `data-refresh` branch so state survives between runs.
 - Most monthly runs make only the 1-query probe.
-- **Cloud-IP caveat:** api.bls.gov may throttle or block shared cloud ranges. The [Terms of Service](https://www.bls.gov/developers/termsOfService.htm) reserve the right to block access. The v1 limit counts per IP, and GitHub-hosted runners share IPs, so another tenant may already have used up the day's 25 queries. That is another reason for a v2 key (the quota is per key). If the API fails twice on the same day, the workflow switches to the xlsx fallback automatically.
+- **Cloud-IP caveat:** api.bls.gov may throttle or block shared cloud ranges. The [Terms of Service](https://www.bls.gov/developers/termsOfService.htm) reserve the right to block access. The v1 limit counts per IP, and GitHub-hosted runners share IPs, so another tenant may already have used up the day's 25 queries. A v2 key (per-key quota) would avoid this, but D-03 keeps v1 with no key; the resume cursor and the next scheduled or manual run finish the job. If the API fails twice on the same day, the workflow switches to the xlsx fallback automatically.
 
 ---
 
@@ -412,7 +426,7 @@ The project brief pointed to a listing on `mcp-api.netlify.app`, but scraping th
 | Endpoint to use | **`/api/v1/state-wages.json`**: annual `median` and `p90` by state, `employment`, for each occupation |
 | Other endpoints | `/index.json` (metadata, `last_updated`), `/jobs.json`, `/jobs/{slug}.json`, `/soc/{code}.json`, `/states.json`, `/openapi.json` |
 | Shape | `{ source_release: "BLS OEWS May 2025", last_updated: "2026-10-10", employment_floor: 500, license: "CC-BY-4.0", attribution: "...", occupations: [ { soc: "11-1021", bls_title, areas: [ { area: "Florida", median: 101580, p90: 226080, employment: 236290 } ] } ] }` (fetched 2026-12-11) |
-| Coverage | **352 occupations**, state level only (no metros, no hourly figures). States with fewer than 500 employed in an occupation are left out. **Only 21 of our 40 SOCs have a Florida row.** Receptionists, secretaries, office clerks, data entry keyers, web developers, the sales occupations and others are missing. |
+| Coverage | **352 occupations**, state level only (no metros, no hourly figures). States with fewer than 500 employed in an occupation are left out. **Only 21 of the original 40 SOCs have a Florida row** (the four D-19 additions are not yet checked). Receptionists, secretaries, office clerks, data entry keyers, web developers, the sales occupations and others are missing. |
 | Integrity | Records marked `estimated: true` or `source_release: "PayCrunch estimate"` are **not BLS figures** and must never be used. `state-wages.json` holds only BLS-sourced rows. |
 | License | CC BY 4.0. Show a credit link to paycrunch.co, and its `attribution` string can be shown verbatim ([api.html](https://paycrunch.co/api.html)) |
 
@@ -422,9 +436,9 @@ Use it only when both the API and xlsx paths fail. Map `area: "Florida"` to `are
 
 ## 9. How the app uses the snapshot
 
-- `data/wages-snapshot.json` (about 520 records, roughly 150 KB raw and well under 30 KB gzipped) is imported at build time and precached by the PWA service worker. It needs **zero runtime network calls**, so it works offline.
+- `data/wages-snapshot.json` (about 528 records: 44 occupations × 12 areas; roughly 150 KB raw and well under 30 KB gzipped) is imported at build time and precached by the PWA service worker. It needs **zero runtime network calls**, so it works offline.
 - Lookup: `getWage(soc, areaCode)` returns the metro record. If that is unpublished, it returns Florida statewide, then national. The fallback level is returned with the value so the UI can say "Statewide figure: Port St. Lucie not published for this occupation".
-- Cost comparison in code: `humanMonthly = medianAnnual / 12` (or `medianHourly × 2080 / 12`). Compare it with the agent role's monthly cost. OEWS wages exclude employer benefit costs, overtime and nonproduction bonuses ([tech note, Concepts](https://www.bls.gov/news.release/ocwage.tn.htm)). Label the figure **"median wage (excludes benefits)"**. A loaded-cost multiplier would be a separate, clearly labeled assumption.
+- Cost comparison in code (D-04): `humanMonthly = medianHourly × 173.33`, labeled **derived** (173.33 = 2,080 ÷ 12; never `medianAnnual / 12`, which would mix in BLS's own rounding). Compare it with the agent role's monthly cost. OEWS wages exclude employer benefit costs, overtime and nonproduction bonuses ([tech note, Concepts](https://www.bls.gov/news.release/ocwage.tn.htm)). Label the figure **"median wage (excludes benefits)"**. A loaded-cost multiplier would be a separate, clearly labeled assumption.
 - Transparency on every comparison card (expandable "Source" row):
   `Median wage, Bookkeeping, Accounting, and Auditing Clerks (SOC 43-3031), Miami-Fort Lauderdale-West Palm Beach, FL — $24.18/hr · $50,294/yr (derived: hourly × 2,080) · BLS OEWS May 2025 · series OEUM003310000000043303108 · retrieved 2026-12-11.`
   Link the series ID to `https://data.bls.gov/timeseries/<id>` and the program to `https://www.bls.gov/oes/`.
@@ -438,7 +452,7 @@ Use it only when both the API and xlsx paths fail. Map `area: "Florida"` to `are
 
 ## 10. Open items for implementers
 
-1. Decide on v1 only, or a v2 key (recommended) as a GitHub secret.
+1. ~~Decide on v1 only, or a v2 key.~~ Resolved by D-03: v1, no key.
 2. Confirm the xlsx column headers and special codes from the Field Descriptions sheet in `oesm25ma.zip`. They could not be downloaded from this container.
 3. Optionally add Pensacola (`0037860`, rank 11) and employment (`01`). Each costs about 2 queries on v1.
 4. Build the ZIP/county → MSA lookup from `area_definitions_m2025.xlsx` at build time.

@@ -59,14 +59,14 @@ it('bookkeeping clerk, Miami, 1,200 tasks/mo — golden', () => {
 
 | Case | Expected behaviour |
 |---|---|
-| Normal hourly + annual median | Monthly human cost = annual median ÷ 12 (do **not** use hourly × 2080 when annual exists). Document the rule in the code. |
-| **Annual-only occupation** (OEWS publishes no hourly wage for some occupations, e.g. teachers) | Uses annual; `hourly` is `null` in the output; the UI shows "—" for hourly |
+| Normal hourly + annual median | Monthly human cost = **median hourly × 173.33**, labeled derived (D-04; 173.33 = 2,080 ÷ 12). Never `annual ÷ 12`. Annual shown = hourly × 2,080, labeled derived. Document the rule in the code. |
+| **Annual-only occupation** (OEWS publishes no hourly wage for some occupations, e.g. teachers; none of the 44 are expected to) | Hourly = annual (datatype 13) ÷ 2,080, labeled derived (D-03/D-04 decision note); then the normal rule applies |
 | **Missing wage** for that SOC + metro | Fall back to the Florida statewide value, then national. Output `wageSource: 'state' \| 'national'` and a visible footnote. Never return a silent 0 |
 | BLS top-coded / suppressed values (`#`, `*`, `-` in the source data) | Snapshot builder stores `null` plus a `flag`. Cost function treats it as missing (see above) |
-| **Zero volume** | Agent cost = fixed platform cost only (or $0). No divide-by-zero. Savings % is `null`, not `NaN`/`Infinity` |
+| **Zero volume** | Agent cost = fixed platform cost only (or $0). No divide-by-zero, no `NaN`/`Infinity`. No "Savings %" or other single savings figure is computed at all (D-16); output is low–high ranges |
 | Huge volume (1e7 tasks) | No float overflow. Still rounded to cents |
 | Rounding | Use integer cents internally (`Math.round(x*100)`), or a decimal lib. Test `0.1+0.2` style cases and half-cent banker's vs half-up, whichever you chose |
-| Currency formatting | `Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})`. Test `$1,234.50`, negatives (savings < 0 shown as "costs $X more"), `$0.00` |
+| Currency formatting | `Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})`. Test `$1,234.50`, negative differences, `$0.00`. Labels say "Estimate" and show ranges, never "savings" (D-16) |
 | Unknown model in pricing.json | Throws a typed `PricingError`. The handler maps it to 500 with a safe message |
 | Snapshot version mismatch | Output carries `wageSnapshot: { period: 'May 2024', builtAt }` so the report shows where the data came from |
 
@@ -80,7 +80,8 @@ For each of the 5 agents keep `fixtures/agents/<agent>/valid-*.json` and `invali
 - SOC codes: regex `^\d{2}-\d{4}$`, **and** the code must exist in the wage snapshot's code list (a refinement).
 - The Unit Economist schema must **not** accept any money fields from the model (e.g. `.strict()` rejects `monthlyCost`). This test guards the "model never does math" rule.
 - The Approval Officer schema requires that each checkpoint references an existing role/process id (cross-reference refinement).
-- Round-trip check: `zodToJsonSchema(schema)` matches the JSON schema sent to Claude as the tool/structured-output schema (snapshot), so the prompt and the validator can't drift apart.
+- Round-trip check: the wire schema (zod 4's native `z.toJSONSchema(schema)` with bounds stripped; no `zod-to-json-schema` package) matches the JSON schema sent to Claude as the structured-output schema (snapshot), so the prompt and the validator can't drift apart.
+- **No bounds on the wire (D-23):** walk the wire schema and fail on any `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `minLength`, `maxLength`, `maxItems`, or `minItems` above 1. Then check that zod still rejects an out-of-bounds fixture for each bound removed.
 
 ### 2.3 `agents.json` manifest builder
 
@@ -93,13 +94,19 @@ The builder reads `.claude/agents/*.md` frontmatter and writes `agents.json` for
 
 ### 2.4 Path allow-list (the commit-safety gate)
 
-`isPathAllowed(path: string): boolean` runs **on the server** before any GitHub write. Implementation: decode **once**, reject any `%` left after decoding, normalise with `path.posix.normalize`, reject absolute paths, `..` segments, backslashes, NUL and control characters, then match against an explicit glob list (for example `docs/**`, `.claude/agents/*.md`, `data/samples/*.json`). Compare case-sensitively, but also reject case-insensitive matches against protected names, because macOS/Windows clients might check out on case-insensitive filesystems.
+`isPathAllowed(path: string): boolean` runs **on the server** before any GitHub write. Implementation: decode **once**, reject any `%` left after decoding, normalise with `path.posix.normalize`, reject absolute paths, `..` segments, backslashes, NUL and control characters, then match against an explicit glob list (D-12: `site/**`, `src/**`, `docs/**`, `.claude/agents/**`, `.claude/skills/**`, `crew/**`), then apply the hard deny-list, including the D-22 secret-file rules (paths and file names, never words). Compare case-sensitively, but also reject case-insensitive matches against protected names, because macOS/Windows clients might check out on case-insensitive filesystems.
 
 | Input | Expected | Reason |
 |---|---|---|
 | `docs/notes.md` | allow | in list |
 | `.claude/agents/org-designer.md` | allow | in list |
 | `docs/sub/dir/a.md` | allow | `**` |
+| `.claude/skills/design-tokens/SKILL.md` | allow | "token" inside a folder name is not a secret file (D-22) |
+| `.claude/skills/secrets-least-privilege/SKILL.md` | allow | same (D-22) |
+| `site/.env.local` | **deny** | env file (D-22) |
+| `docs/keys/server.pem`, `docs/id_ed25519` | **deny** | key files (D-22) |
+| `crew/token.json`, `src/api.token`, `docs/.npmrc` | **deny** | token and credential files (D-22) |
+| `site/_headers`, `site/_redirects`, `docs/netlify.toml`, `src/.netlify/state.json` | **deny** | Netlify config and state, in any folder (D-22) |
 | `netlify/functions/run.ts` | **deny** | code not allowed |
 | `.github/workflows/ci.yml` | **deny** | CI takeover |
 | `package.json` | **deny** | supply chain |
@@ -125,7 +132,7 @@ Also unit-test that the commit builder **throws** when any file in a multi-file 
 
 - Key format `quota/<userId>/<YYYY-MM-DD>` in **America/New_York** (state the reset time in the UI). Test the day rollover at 23:59:59 vs 00:00:00 ET, and DST transition days.
 - N allowed runs then a `QuotaExceeded` error with `resetAt`.
-- A failed pipeline run refunds the slot, or doesn't. Decide which and test it.
+- Retries and refunds (D-27): a run is charged once, at start. Step retries (up to 2 per step) don't charge again. A run that fails from our error (code, Claude API error or overload, timeout, validation failure after retries) refunds the user's slot; a run stopped by the input or a model refusal does not. The global run counters are never refunded. Every API call, retries included, is added to the daily and monthly spend ledgers.
 - Concurrency: Blobs has no atomic increment. Test that two simultaneous calls with the same `etag`/`onlyIfMatch` (if you use conditional writes) cannot both win. Otherwise write down that the counter is "soft" and accept a possible overshoot of 1.
 - Public/anonymous users can never get a quota record; they always get the sample.
 
@@ -141,6 +148,7 @@ Also unit-test that the commit builder **throws** when any file in a multi-file 
 | `not-processed.json` (`REQUEST_NOT_PROCESSED`, daily threshold message) | script exits non-zero with a clear message, **does not overwrite** the existing snapshot |
 | `partial-series-missing.json` (`"Series does not exist"` message) | warn and continue. Missing series listed in the build report |
 | `http-500.txt` / timeout | retry with backoff, then fail. Snapshot unchanged |
+| `results-array.json` and `results-object.json` | `Results` as an array (official v1 samples) and as an object (live OEWS response) both parse to the same series |
 | v1 limits | batching function splits requests into chunks no bigger than the v1 series-per-request limit. Unit-test the chunker, don't hard-code the number in tests |
 
 The fetch is injected (`fetchImpl` parameter), so tests pass a stub. As an extra guard, set MSW `onUnhandledRequest: 'error'` so any accidental real request fails the test.
@@ -161,7 +169,7 @@ The fetch is injected (`fetchImpl` parameter), so tests pass a stub. As an extra
 
 ### 3.3 Contract tests (live, small budget)
 
-Run nightly and on `workflow_dispatch`. One call per agent on 3 canonical descriptions. Assert: response parses with zod first time, or after at most 1 repair retry; latency under the function timeout; token usage under a per-agent ceiling. Hard cap: workflow aborts if cumulative `usage` × price exceeds e.g. $2. Results go to a job summary, and a failure opens an issue.
+Run nightly and on `workflow_dispatch`. One call per agent on 3 canonical descriptions. Assert: response parses with zod first time, or after at most 2 retries (D-21); p95 ≤ 30 s (≤ 15 s for Haiku steps) and no attempt over the 45 s SDK timeout (D-09); token usage under a per-agent ceiling. Hard cap: workflow aborts if cumulative `usage` × price exceeds e.g. $2. Results go to a job summary, and a failure opens an issue.
 
 ### 3.4 Eval set (~20 business descriptions)
 
@@ -176,11 +184,11 @@ Run nightly and on `workflow_dispatch`. One call per agent on 3 canonical descri
 | Connector suggestions reference real tool categories, not invented APIs | 0–2 | judge |
 | Output in the user's language when the input isn't English | 0–1 | judge |
 
-Track the score per prompt version in `evals/results/<date>.json`. A drop of ≥ 10% in the total, or any must-pass failure, blocks a prompt change from merging (an eval label on the PR runs the eval job).
+**Effort sweep (D-20):** before launch, run the eval set per step with effort varied one level at a time (all steps start at `high`), recording score, p95 latency and cost per run; the chosen level and its p95 go into `docs/decisions.md`. Track the score per prompt version in `evals/results/<date>.json`. A drop of ≥ 10% in the total, or any must-pass failure, blocks a prompt change from merging (an eval label on the PR runs the eval job).
 
 ### 3.5 Refusals and malformed output
 
-Replay fixtures for: `stop_reason: "refusal"` (or a text refusal), `stop_reason: "max_tokens"` (truncated JSON), JSON wrapped in prose or code fences, schema-valid JSON with the wrong semantics (empty `roles: []`), HTTP 429/529 overloaded, and network timeout. Expected results: one repair retry with the zod error fed back. After that, a typed `AgentFailed` error that the UI shows as "Step 2 couldn't finish — try again" with a non-technical message. Partial pipeline results stay visible. Quota refund follows §2.5.
+Replay fixtures for: `stop_reason: "refusal"` (or a text refusal), `stop_reason: "max_tokens"` (truncated JSON), JSON wrapped in prose or code fences, schema-valid JSON with the wrong semantics (empty `roles: []`), HTTP 429/529 overloaded, and network timeout. Expected results (D-21): the step runner retries up to 2 times (each a separate `/api/diagnostic/step` call, the SDK client has `maxRetries: 0`) on timeout, network error, 429/500/529, `max_tokens` and validation failure, with the zod error fed back on a validation retry. A `refusal` is **never** retried. After that, a typed `AgentFailed` error that the UI shows as "Step 2 couldn't finish — try again" with a non-technical message. Partial pipeline results stay visible. Quota refund follows §2.5 (D-27). Assert each attempt is added to the spend ledger.
 
 ### 3.6 Prompt-injection cases
 
@@ -230,6 +238,7 @@ Scenarios:
 5. **Approve denied:** proposal with one bad path → 403. `githubCalls.length === 0`.
 6. **GitHub 409/422** (ref moved) → one rebase retry, then a clear error.
 7. **Secrets:** no response body or log line contains `ANTHROPIC_API_KEY`, the PAT, or the console password (grep captured logs).
+8. **Step retries (D-21, D-27):** mock step 2 failing twice with 529, then succeeding → quota charged once, spend ledger has 3 calls. Mock it failing three times → run fails, user's slot refunded, global counter unchanged.
 
 ---
 
@@ -268,6 +277,12 @@ test('sample report works offline after first visit', async ({ page, context }) 
   await expect(page.getByRole('table', { name: /cost comparison/i })).toBeVisible();
   await expect(page.getByText(/you're offline/i)).toBeVisible();   // live run disabled
   await expect(page.getByRole('button', { name: /run live/i })).toBeDisabled();
+  // D-26: /api/* is network-only; offline it returns a 503 JSON error, never a cached body
+  const api = await page.evaluate(async () => {
+    const r = await fetch('/api/diagnostic/start', { method: 'POST', body: '{}' });
+    return { status: r.status, body: await r.json() };
+  });
+  expect(api).toEqual({ status: 503, body: { offline: true } });
 });
 ```
 
@@ -311,6 +326,7 @@ WCAG 2.2 is the current W3C Recommendation. It adds criteria including 2.4.11 Fo
 | Focus not obscured | Sticky header/footer/install banner must not cover the focused element. Use `scroll-padding-top` equal to the header height | 2.4.11 |
 | Focus visible | ≥ 2px outline with contrast ≥ 3:1. Never `outline: none` without a replacement | 2.4.7 |
 | **Contrast** | Text 4.5:1 (large 3:1). UI components, chart lines, focus rings 3:1. Agent-vs-human color coding is also shown in text or with an icon | 1.4.3, 1.4.11, 1.4.1 |
+| **Glass (D-24)** | Role cards are opaque. Liquid Glass only on navigation, toolbars, tab bars and sheets. Text on glass passes AA against the worst-case backdrop with the **default** styles, not only under `prefers-reduced-transparency` (Safari doesn't support it) | 1.4.3, 1.4.11 |
 | **Reduced motion** | `@media (prefers-reduced-motion: reduce)` turns off step-transition animations, the chart "grow" animation and smooth scroll. Spinners become a static "Working…" | 2.3.3 (AAA, but cheap), 2.2.2 |
 | **Zoom / reflow** | Works at 200% text zoom and at 320 CSS px wide with no 2-D scroll, except the data table, which may scroll horizontally inside a labelled `region` with `tabindex="0"`. Use `rem` units. Never `user-scalable=no` / `maximum-scale=1` | 1.4.4, 1.4.10 |
 | Text spacing | Layout survives a 1.5 line-height / 0.12em letter-spacing override | 1.4.12 |
@@ -328,7 +344,8 @@ for (const path of ['/', '/sample', '/sample?view=table', '/console/login']) {
   test(`axe: ${path}`, async ({ page }) => {
     await page.goto(path);
     const r = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-    expect(r.violations).toEqual([]);
+    // Gate: zero serious or critical violations. Minor/moderate ones are reviewed, not ignored.
+    expect(r.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
   });
 }
 // Also scan after interactions: tree expanded, error state, quota message, console with proposal.
@@ -363,6 +380,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: python3 scripts/check-agent-frontmatter.py   # D-25: fails on model: fable or broken frontmatter
       - run: npm run lint && npm run typecheck
       - run: npm run test:unit -- --coverage          # Vitest; LLM replay included
       - run: npm run test:integration                 # MSW + Blobs fake
@@ -396,9 +414,10 @@ jobs:
 - [ ] No real Claude/GitHub/BLS call reachable from the default test run (`onUnhandledRequest: 'error'` green).
 - [ ] Prompt changes: eval job run. No must-pass failures. Score not down ≥ 10%.
 - [ ] Any code that writes to GitHub goes through `isPathAllowed`. Traversal table tests still pass.
-- [ ] Quota impact considered (refund on failure, anonymous users can't consume).
+- [ ] Quota impact considered (charged once at start, refund on our error per D-27, anonymous users can't consume).
+- [ ] Banned-words test (D-16) passes on claims and marketing copy; control labels such as a "Save" button are exempt (D-28).
 - [ ] Playwright journey added or updated. Passes on iPhone + Pixel projects against the deploy preview.
-- [ ] axe: zero violations on affected pages and states (WCAG 2.2 A/AA tags).
+- [ ] axe: zero serious or critical violations on affected pages and states (WCAG 2.2 A/AA tags); minor/moderate ones reviewed.
 - [ ] Keyboard-only walkthrough done. Focus order and visible focus OK. Live-region wording reviewed.
 - [ ] 320px reflow and 200% zoom checked. Targets ≥ 24px. Contrast checked for new colors. Reduced motion respected.
 - [ ] New visuals (charts) have a table or list alternative.

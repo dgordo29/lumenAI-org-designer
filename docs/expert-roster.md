@@ -31,19 +31,19 @@ The `name` column is the file name in `.claude/agents/` and the `name` frontmatt
 | # | Agent (`name`) | Persona | One-line job | Owns docs |
 |---|---|---|---|---|
 | 1 | `orchestrator` | — | Runs the team. Turns goals into tasks, assigns each to the right expert, sequences handoffs, enforces the architecture decision and definition of done, and reports status to the owner. | README, roadmap |
-| 2 | `meta-agent` | — | Builds and improves the other agents. Writes and revises `.claude/agents/*.md` files (prompts, tools, model), keeps them consistent with this roster, and tunes them from review feedback. | this roster, `.claude/agents/` |
+| 2 | `meta-agent` | — | Builds and improves the other agents. Writes and revises `.claude/agents/*.md` files (prompts, tools, model), keeps them consistent with this roster, and tunes them from review feedback. Owns `scripts/check-agent-frontmatter.py`, which CI runs on every push (D-25). | this roster, `.claude/agents/` |
 | 3 | `software-architect` | — | Owns the system design. Covers repo layout, module boundaries, the function and API contracts, data shapes, the step pipeline and timeouts. Reviews every change that crosses a boundary. | 04-architecture |
-| 4 | `bls-data-engineer` | — | Owns the BLS Public Data API v1 integration. Builds and maintains the build-time fetch script, the wage snapshot and its schema, the 25-queries-a-day budget, refresh and fallbacks. | 02-bls-oews-data-plan |
+| 4 | `bls-data-engineer` | — | Owns the BLS Public Data API v1 integration. Builds and maintains the build-time fetch script, the wage snapshot and its schema (44 occupations × 12 areas, D-19), the 25-queries-a-day budget (23 planned), the monthly and manual refresh (D-29) and fallbacks. | 02-bls-oews-data-plan |
 | 5 | `pwa-mobile-engineer` | — | Makes the app an installable, fast, offline-capable PWA on iPhone and Android. Owns the manifest, service worker, caching rules, install UX and mobile performance. | 03-pwa-installability |
 | 6 | `frontend-engineer` *(added)* | — | Turns Sable's and Wren's designs into accessible HTML/CSS/JS. Builds the intake form, pipeline progress, org chart renderer, role cards, cost table and console UI. | — |
 | 7 | `security-engineer` | — | Owns the threat model and every security control. Covers the console password gate, sessions, fine-grained token scope, path allow-list, CSP, rate limits, prompt-injection defenses and secrets handling. Can veto a release. | security sections of 05/06 |
 | 8 | `agent-console-engineer` | — | Builds the Agent Console's Netlify Functions. Covers the agent manifest, streaming chat with the Claude API, the `propose_change` flow, and atomic GitHub commits on Approve that trigger a redeploy. | 05-agent-console |
-| 9 | `diagnostic-crew-engineer` | — | Designs, prompts and tests the five runtime crew agents and their JSON output schemas, and keeps every step valid, bounded and fast enough for the function time limit. | crew prompts and schemas |
+| 9 | `diagnostic-crew-engineer` | — | Designs, prompts and tests the five runtime crew agents and their JSON output schemas, and keeps every step valid, bounded and fast enough for the function time limit. Runs the per-step effort sweep before launch (D-20). | crew prompts and schemas |
 | 10 | `smb-operations-analyst` | — | Checks that the crew's role verdicts, connector picks and approval gates are realistic for a business of 5 to 50 people. Owns the eval set of sample businesses and the readiness rubric. | 01-use-case-and-market, eval set |
-| 11 | `ui-designer-apple-liquid-glass` | **Sable** | Designs the visual language: Apple-style Liquid Glass materials, type, color, iconography, motion and components, in light and dark mode, while keeping contrast accessible. | design tokens, visual specs |
+| 11 | `ui-designer-apple-liquid-glass` | **Sable** | Designs the visual language: Apple-style Liquid Glass materials, type, color, iconography, motion and components, in light and dark mode, while keeping contrast accessible. Role cards are opaque; glass is for navigation, toolbars, tab bars and sheets only, and must pass contrast without `prefers-reduced-transparency` (D-24). | design tokens, visual specs |
 | 12 | `ux-designer-apple-hig` | **Wren** | Designs flows and interaction by Apple's Human Interface Guidelines. Covers intake, waiting on the crew, reading the report, install prompts, sign-in and quota, console review/approve, and plain-language copy. | flows, wireframes, UX copy |
 | 13 | `qa-engineer` | — | Owns quality. Covers the test strategy, unit/integration/E2E suites, LLM fixtures, accessibility audits, mobile device checks and release sign-off. | 07-testing-and-accessibility |
-| 14 | `netlify-engineer` | — | Owns the platform. Covers `netlify.toml`, builds, deploy previews, Functions config and limits, environment variables and secrets, Blobs stores, rate-limit rules, Supabase Auth setup, scheduled jobs and the CI that ships to `main`. | 06-access-and-cost-control (platform parts) |
+| 14 | `netlify-engineer` | — | Owns the platform. Covers `netlify.toml`, builds, deploy previews, Functions config and limits, environment variables and secrets, Blobs stores, rate-limit rules, Supabase Auth setup, scheduled jobs, the deploy-ignore rule that saves deploy credits (D-17) and the CI that ships to `main`. | 06-access-and-cost-control (platform parts) |
 
 ### Why only one added role
 
@@ -121,35 +121,35 @@ Skills are listed once. "Primary" means the agent owns the skill and is the revi
 | **Agent authoring** | Claude Code subagent format, prompt design, tool and model choice, agent evals | meta-agent | diagnostic-crew-engineer, orchestrator |
 | **System architecture** | Module boundaries, contracts, data flow, trade-off records | software-architect | netlify-engineer, agent-console-engineer, diagnostic-crew-engineer |
 | **TypeScript / Node** | Typed, tested code for functions, scripts and shared libraries | software-architect | bls-data-engineer, agent-console-engineer, diagnostic-crew-engineer, frontend-engineer, netlify-engineer, qa-engineer |
-| **Schema design and validation (zod / JSON Schema)** | Strict input/output contracts, versioning, validation at every boundary | software-architect | diagnostic-crew-engineer, agent-console-engineer, bls-data-engineer, qa-engineer |
+| **Schema design and validation (zod / JSON Schema)** | Strict input/output contracts, versioning, validation at every boundary. Schemas sent to Claude carry no min/max keywords; zod enforces bounds after parsing (D-23) | software-architect | diagnostic-crew-engineer, agent-console-engineer, bls-data-engineer, qa-engineer |
 | **Netlify Functions** | v2 API, the 60 s sync / 15 min background / 30 s scheduled limits, streaming, config | netlify-engineer | agent-console-engineer, diagnostic-crew-engineer, software-architect, security-engineer |
 | **Netlify Blobs** | Stores, strong consistency, `onlyIfMatch`/`onlyIfNew` conditional writes, retention | netlify-engineer | agent-console-engineer, diagnostic-crew-engineer, software-architect |
 | **Netlify platform ops** | `netlify.toml`, builds, deploy previews, env vars and secrets, Supabase Auth, rate-limit rules | netlify-engineer | security-engineer, pwa-mobile-engineer |
-| **CI/CD (GitHub Actions)** | Lint/test/build pipelines, scheduled jobs, PR checks | netlify-engineer | qa-engineer, bls-data-engineer |
-| **Claude API** | Messages API, structured outputs, `strict` tools, streaming, effort, refusals, fallbacks, caching, token cost | agent-console-engineer, diagnostic-crew-engineer | meta-agent, software-architect, security-engineer |
+| **CI/CD (GitHub Actions)** | Lint/test/build pipelines, scheduled jobs, PR checks, the frontmatter check (D-25), the wage refresh with a manual trigger (D-29) | netlify-engineer | qa-engineer, bls-data-engineer |
+| **Claude API** | Messages API, structured outputs, `strict` tools, streaming, effort (`high` for every crew step, D-20), refusals, fallbacks, caching, token cost, `maxRetries: 0` with our own step retries (D-21) | agent-console-engineer, diagnostic-crew-engineer | meta-agent, software-architect, security-engineer |
 | **Prompt engineering** | System prompts, few-shot examples, keeping outputs bounded and consistent | diagnostic-crew-engineer | meta-agent, agent-console-engineer |
 | **LLM evaluation** | Eval sets, rubrics, record/replay fixtures, regression runs within a budget | diagnostic-crew-engineer | qa-engineer, smb-operations-analyst, meta-agent |
 | **GitHub REST API** | Git Data API atomic commits, Contents API, fine-grained PATs, GitHub Apps, rulesets | agent-console-engineer | security-engineer, netlify-engineer |
-| **BLS Public Data API** | v1 limits (25/day, 25 series/query), OEWS series IDs, area/SOC codes, error handling | bls-data-engineer | — |
+| **BLS Public Data API** | v1 limits (25/day, 25 series/query; 44 occupations × 12 areas = 22 queries + 1 probe, D-19), OEWS series IDs, area/SOC codes, error handling | bls-data-engineer | — |
 | **Wage data engineering** | Snapshot schema, provenance (series ID, data year, source), suppressed cells, OEWS spreadsheet and PayCrunch fallbacks | bls-data-engineer | software-architect, qa-engineer |
 | **Unit economics (cost math in code)** | Token pricing, monthly cost formulas, ranges and assumptions, golden tests | bls-data-engineer, diagnostic-crew-engineer | software-architect, smb-operations-analyst, qa-engineer |
 | **Small-business operations** | How 5–50-person firms really run bookkeeping, scheduling, service, sales, admin; realistic volumes | smb-operations-analyst | diagnostic-crew-engineer, ux-designer-apple-hig |
 | **Business tools and MCP connectors** | QuickBooks/Xero, Google/Microsoft 365, CRMs, POS, help desks; MCP availability and scopes | smb-operations-analyst | diagnostic-crew-engineer, security-engineer |
 | **AI risk and approval design** | Where humans must approve; reversibility and error cost; readiness rubric | smb-operations-analyst | diagnostic-crew-engineer, security-engineer |
 | **Application security** | Threat modeling, OWASP Top 10 and LLM Top 10, auth, sessions, CSRF, CSP | security-engineer | agent-console-engineer, netlify-engineer, frontend-engineer |
-| **Secrets and least privilege** | Env-var secrets, token scoping and expiry, allow-/deny-lists, audit logs, kill switch | security-engineer | agent-console-engineer, netlify-engineer |
+| **Secrets and least privilege** | Env-var secrets, token scoping and expiry, allow-/deny-lists (secret files matched by path and name, not words, D-22), audit logs, kill switch | security-engineer | agent-console-engineer, netlify-engineer |
 | **Prompt-injection defense** | Treat model output as untrusted, enforce controls server-side, injection test cases | security-engineer | agent-console-engineer, diagnostic-crew-engineer, qa-engineer |
-| **Abuse and cost control** | Quotas, spend caps, rate limits, input caps | security-engineer, netlify-engineer | diagnostic-crew-engineer |
+| **Abuse and cost control** | Quotas, spend caps, rate limits, input caps; retries and refunds (D-27); caps from the per-run estimate (D-20) | security-engineer, netlify-engineer | diagnostic-crew-engineer |
 | **PWA (manifest, service worker, caching)** | Installability on iOS/Android, offline sample report, update flow, never caching `/api/*` | pwa-mobile-engineer | frontend-engineer, netlify-engineer |
 | **Mobile web performance** | Core Web Vitals, small bundles, image/icon pipeline, real-device testing | pwa-mobile-engineer | frontend-engineer, qa-engineer |
 | **Front-end engineering (HTML/CSS/JS)** | Semantic markup, responsive layout, no-framework or light-framework components | frontend-engineer | pwa-mobile-engineer, agent-console-engineer |
 | **Data visualization (org chart, cost comparison)** | Tree layout, readable on a phone, table alternative to every chart | frontend-engineer | ui-designer-apple-liquid-glass, ux-designer-apple-hig |
 | **Accessibility (WCAG 2.2 AA)** | Semantics, ARIA tree/table patterns, focus, live regions, contrast, 24 px targets, reduced motion | ux-designer-apple-hig, qa-engineer | frontend-engineer, ui-designer-apple-liquid-glass, pwa-mobile-engineer |
 | **Apple Human Interface Guidelines** | Navigation, controls, sheets, feedback, platform conventions on iOS | ux-designer-apple-hig | ui-designer-apple-liquid-glass, pwa-mobile-engineer |
-| **Visual design: Liquid Glass** | Materials, translucency, depth, type scale, color tokens, light/dark, motion | ui-designer-apple-liquid-glass | frontend-engineer |
+| **Visual design: Liquid Glass** | Materials, translucency, depth, type scale, color tokens, light/dark, motion; glass on controls and navigation only, opaque role cards (D-24) | ui-designer-apple-liquid-glass | frontend-engineer |
 | **Design systems and tokens** | Tokens as CSS custom properties, component specs, handoff | ui-designer-apple-liquid-glass | frontend-engineer, ux-designer-apple-hig |
-| **UX writing** | Plain-language copy, honest cost framing ("ranges, not savings promises"), error and empty states | ux-designer-apple-hig | smb-operations-analyst, ui-designer-apple-liquid-glass |
-| **Test automation** | Vitest, MSW, Playwright (mobile emulation, offline), axe, Lighthouse CI | qa-engineer | frontend-engineer, pwa-mobile-engineer, agent-console-engineer |
+| **UX writing** | Plain-language copy, honest cost framing ("ranges, not savings promises"), error and empty states. The banned-words list covers claims and marketing copy, not control labels (D-28) | ux-designer-apple-hig | smb-operations-analyst, ui-designer-apple-liquid-glass |
+| **Test automation** | Vitest, MSW, Playwright (mobile emulation, offline), axe (gate: zero serious or critical violations), Lighthouse CI | qa-engineer | frontend-engineer, pwa-mobile-engineer, agent-console-engineer |
 | **Technical writing** | Keeping owned docs in `docs/` accurate and cited | orchestrator | every agent, for the doc it owns |
 
 ### 3.2 Skills by agent (the same data, read the other way)
@@ -196,7 +196,7 @@ These skills are expressed in the crew's prompts and schemas, not in `.claude/ag
 ## Next step
 
 The `meta-agent` should turn Part 1 into fourteen `.claude/agents/*.md` files. Each file needs:
-- frontmatter with `name`, `description`, `tools` and `model`
+- frontmatter with `name`, `description`, `tools` and `model` (never `fable`, D-10), checked in CI by `scripts/check-agent-frontmatter.py` (D-25)
 - a system prompt built from the job line, the primary and shared skills, the owned docs and the review pairs above
 - Sable's and Wren's personas, written into their prompts
 

@@ -18,7 +18,9 @@ flowchart TD
   C2 --> C3{user today < 3 and<br/>all users today < 30?<br/>CAS increments, Eastern day}
   C3 -->|no| X2[429 'daily limit reached']
   C3 --> OK[201 runId → 5 steps]
-  OK --> L[each step adds actual usage cost<br/>to spend ledger]
+  OK --> L[each API call, retries included, adds actual<br/>usage cost to spend ledger]
+  L --> F{run failed from our error?}
+  F -->|yes| RF[refund the user's daily charge<br/>global run counters not refunded]
 ```
 
 ---
@@ -106,16 +108,16 @@ export async function chargeDailyRun(userId: string, runId: string, limit = 3) {
 }
 ```
 
-- Charge **once per run, in `/start`**. Steps never touch the quota, so step retries and resumes are free.
-- If step 1 fails with a server or model error (not a user-input error), `/start` can refund by decrementing with the same CAS loop. That is optional and can wait.
+- Charge **once per run, in `/start`** (D-27). Steps never touch the quota, so step retries (up to 2 per step, D-21) and resumes are free for the user.
+- **Refund on our error (D-27, required):** if the run still fails because of our error (our code, a Claude API error or overload, a timeout, or output that fails validation after the retries), decrement `quota/{userId}/{date}` with the same CAS loop. A run stopped because of the input (off-topic, not a small business) or a model refusal is not refunded. The global run counters are never refunded.
 - Accepting a small race (plain `setJSON`) would also be tolerable at 3/day. CAS costs one extra read and removes the race, so use it.
 
 ### 3.3 Global circuit breaker and monthly cap
 
-- **Spend ledger:** `spend/{YYYY-MM-DD}` = `{ usd, inTok, outTok, runs }`. After each Claude call, the step adds the **actual** cost computed from `response.usage` × `pricing.json`. That includes `cache_read_input_tokens` and `cache_creation_input_tokens`, and output tokens include thinking. The update uses the same CAS loop and runs in `context.waitUntil()` so it doesn't delay the response ([Functions API](https://docs.netlify.com/build/functions/api/)).
-- **Admission check at `/start`:** `todayUsd + inflightReserve ≤ DAILY_CAP_USD` and `Σ spend/{YYYY-MM-*} ≤ MONTHLY_CAP_USD`. The monthly sum comes from `list({ prefix: "2026-12-" })` plus up to 31 small reads. Cache the monthly total in `spend/month-2026-12` and update it with the daily one. `inflightReserve` = runs started in the last 15 min that have not finished × worst-case run cost ($0.82, §4). This stops a burst from overshooting the cap.
-- Config via env vars (Functions scope): `USER_DAILY_RUNS=3`, `GLOBAL_DAILY_RUNS=30` (D-11), `MONTHLY_RUN_CAP=600`, `MONTHLY_SPEND_CAP_USD=150` (defaults pending owner confirmation), `DAILY_CAP_USD=10`, `MAX_DESCRIPTION_CHARS=6000`.
-- **Hard backstop outside our code:** use a dedicated Anthropic Console workspace and API key for this app, and set a workspace **spend limit** at or a little above `MONTHLY_CAP_USD`. If our ledger has a bug, Anthropic stops the spend ([Anthropic rate & spend limits](https://platform.claude.com/docs/en/api/rate-limits)). If you use Netlify AI Gateway instead, its per-team per-minute credit limit is the backstop, and on paid plans the credit auto-recharge setting limits the bill ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/), [pricing](https://www.netlify.com/pricing/)).
+- **Spend ledger:** `spend/{YYYY-MM-DD}` = `{ usd, inTok, outTok, runs }`. After **every** Claude call, retries included (D-27), the step adds the **actual** cost computed from `response.usage` × `pricing.json`. That includes `cache_read_input_tokens` and `cache_creation_input_tokens`, and output tokens include thinking. The update uses the same CAS loop and runs in `context.waitUntil()` so it doesn't delay the response ([Functions API](https://docs.netlify.com/build/functions/api/)).
+- **Admission check at `/start`:** `todayUsd + inflightReserve ≤ DAILY_CAP_USD` and `Σ spend/{YYYY-MM-*} ≤ MONTHLY_SPEND_CAP_USD`, plus the month's run count `< MONTHLY_RUN_CAP`. When either spend cap is reached, new runs are refused and in-flight retries stop. The monthly sum comes from `list({ prefix: "2026-12-" })` plus up to 31 small reads. Cache the monthly total in `spend/month-2026-12` and update it with the daily one. `inflightReserve` = runs started in the last 15 min that have not finished × worst-case run cost (about $0.31 with every step at its full `max_tokens`, D-20). This stops a burst from overshooting the cap.
+- Config via env vars, set in the Netlify UI (scopes are a paid feature, so on Free every variable is visible to builds and functions, D-13): `USER_DAILY_RUNS=3`, `GLOBAL_DAILY_RUNS=30` (D-11), `MONTHLY_RUN_CAP=600`, `MONTHLY_SPEND_CAP_USD=168` (600 runs × $0.28, D-20), `DAILY_CAP_USD=10` (30 runs × $0.28 = $8.40 plus room for retries), `MAX_DESCRIPTION_CHARS=6000`. If the owner raises the run cap, the spend cap follows the same formula (runs × $0.28).
+- **Hard backstop outside our code:** use a dedicated Anthropic Console workspace and API key for this app, and set a workspace **spend limit** at or a little above `MONTHLY_SPEND_CAP_USD`. If our ledger has a bug, Anthropic stops the spend ([Anthropic rate & spend limits](https://platform.claude.com/docs/en/api/rate-limits)). If you use Netlify AI Gateway instead, its per-team per-minute credit limit is the backstop, and on paid plans the credit auto-recharge setting limits the bill ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/), [pricing](https://www.netlify.com/pricing/)).
 
 ### 3.4 Per-IP rate limiting (Netlify built-in)
 
@@ -125,22 +127,22 @@ Code-based rules are available **on all plans**. They live in the function's `co
 // diagnostic-start.mts
 export const config: Config = { path: "/api/diagnostic/start", method: "POST",
   rateLimit: { windowLimit: 5,  windowSize: 180, aggregateBy: ["ip", "domain"] } };
-// diagnostic-step.mts (5 steps + retries + polling)
-export const config: Config = { path: "/api/diagnostic/step", method: "POST",
-  rateLimit: { windowLimit: 40, windowSize: 60,  aggregateBy: ["ip", "domain"] } };
+// console-login.mts (D-13: the second rule protects the Agent Console password gate, doc 05)
+export const config: Config = { path: "/api/console/login", method: "POST",
+  rateLimit: { windowLimit: 5,  windowSize: 60,  aggregateBy: ["ip", "domain"] } };
 ```
 
-That uses both Free-plan rules. Treat these as coarse anti-flood controls. The authoritative limits are the per-user quota and the spend breaker.
+That uses both Free-plan rules (D-13). `/api/diagnostic/step` has no `rateLimit` rule: it is bounded by run ownership, the 2-retries-per-step limit and the spend caps. Treat these as coarse anti-flood controls. The authoritative limits are the per-user quota and the spend breaker.
 
 ### 3.5 Other abuse protections
 
 | Control | Detail |
 |---|---|
 | Input caps | Reject bodies > 16 KB before parsing. `description` 80–6,000 chars (≈1.5K tokens), zod-validated. Strip control characters. Steps send only stored, validated data to Claude. |
-| Bounded output | `max_tokens: 8000` per step. zod caps array sizes (≤12 processes, ≤20 roles), which bounds downstream prompt size. |
+| Bounded output | `max_tokens` per step (8,000 Sonnet, 4,000 Haiku, D-08). zod caps array sizes (≤12 processes, ≤20 roles), which bounds downstream prompt size. The schema sent to the API carries no min/max keywords; zod checks the bounds after parsing (D-23). |
 | Prompt-injection hygiene | Put the user description inside a clearly delimited user block. System prompts say it is data, not instructions. Structured outputs keep responses inside the schema. |
 | Bot friction (optional) | Cloudflare Turnstile widget on the "Run diagnostic" button. `/start` validates the token server-side through Siteverify, which is mandatory per Cloudflare ([Turnstile server-side validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)). hCaptcha works the same way. Turn it on if signups get abused. |
-| Signup abuse | `userValidate` deny-list. Optionally require email confirmation before the first run. |
+| Signup abuse | Supabase Auth's own email and sign-in rate limits. Optionally require email confirmation before the first run. (The `userValidate` hook was a Netlify Identity feature, not used under D-07.) |
 | Run ownership | Every step checks `meta.ownerId === user.id`. `runId` contains a ULID and is not guessable. |
 
 ---
@@ -148,6 +150,8 @@ That uses both Free-plan rules. Treat these as coarse anti-flood controls. The a
 ## 4. Cost model
 
 ### 4.1 Per diagnostic (derived)
+
+**Resolved by D-20:** the crew runs on Sonnet 5.5 (steps 1, 2, 4) and Haiku 5.5 (steps 3, 5) at effort `high`, and the estimated cost is **$0.11–$0.28 per run** with no retries (worst case about $0.31 with every step at its full `max_tokens`). Source: `knowledge/diagnostic-crew-engineer/examples/03-cost-per-run.mjs`. The pre-decision analysis below assumed Opus 5.5 on every step and is kept as the option considered; replace all figures with measured `usage` after the effort sweep.
 
 Assumptions are per step, for 5 Claude calls per run. Input is 3K–6K tokens (system prompt ~1.5–2K plus stored context). Output is 1.5K–3K visible tokens plus **thinking tokens, billed as output**. Thinking is always on for Opus 5.5, so I assume 1K–4K for it; that figure must be measured. Output per call is therefore 2.5K–7K.
 
@@ -157,25 +161,28 @@ Assumptions are per step, for 5 Claude calls per run. Input is 3K–6K tokens (s
 | `claude-sonnet-5-5` | 2.00 | 10.00 | $0.030 + $0.125 → **$0.155** | $0.060 + $0.350 → **$0.41** |
 | `claude-haiku-5-5` | 0.10 | 0.50 | $0.0015 + $0.00625 → **$0.008** | $0.003 + $0.0175 → **$0.021** |
 
-Without thinking tokens (7.5K–15K output), Opus would be $0.21–$0.42. Thinking roughly doubles the cost, which is why effort is set to `low` on the simpler steps (doc 04 §3.2).
+Without thinking tokens (7.5K–15K output), Opus would be $0.21–$0.42. Thinking roughly doubles the cost. (An earlier draft set effort to `low` on simpler steps; D-20 sets every step to `high`, so the sweep must re-measure cost as well as latency.)
 
-**Prompt caching.** Each step has a stable ~2K-token system prompt marked `cache_control`. The minimum cacheable prefix on Opus 5.5 is 512 tokens. A 5-minute cache write costs 1.25× input; a read on Opus 5.5 costs $0.20/M against $4.00/M uncached. A warm read saves 2,000 × (4.00 − 0.20)/1e6 ≈ $0.0076 per call, about **$0.038 per run**. A cold write adds 2,000 × 1.00/1e6 = $0.002 per call. Savings are worth having at busy times (~5–12% of a run) but are not decisive. The cache only stays warm if runs of the same step start less than 5 minutes apart. Through Netlify AI Gateway only the 5-minute TTL is supported ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/)).
+**Prompt caching.** Each step has a stable ~2K-token system prompt marked `cache_control`. The minimum cacheable prefix on Opus 5.5 is 512 tokens. A 5-minute cache write costs 1.25× input; a read on Opus 5.5 costs $0.20/M against $4.00/M uncached. A warm read saves 2,000 × (4.00 − 0.20)/1e6 ≈ $0.0076 per call, about **$0.038 per run**. A cold write adds 2,000 × 1.00/1e6 = $0.002 per call. The reduction is worth having at busy times (~5–12% of a run) but is not decisive. The cache only stays warm if runs of the same step start less than 5 minutes apart. Through Netlify AI Gateway only the 5-minute TTL is supported ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/)).
 
-**Netlify compute** (Pro): 5 steps × ≤50 s × 1 GB = 250 GB-s = 0.069 GB-h × 10 credits/GB-h = **0.69 credits**. At $10 per 1,500 add-on credits that is ≈ **$0.005 per run** ([pricing](https://www.netlify.com/pricing/)). Billed duration includes time spent waiting on Claude ([Functions API → waitUntil note](https://docs.netlify.com/build/functions/api/)). Web requests (2 credits per 10K) and Blobs I/O are negligible.
+**Netlify compute:** 5 steps × ≤45 s × 1 GB = 225 GB-s = 0.0625 GB-h × 10 credits/GB-h = **0.63 credits** (worst case; retries add up to 2 attempts per step). At $10 per 1,500 add-on credits that is ≈ **$0.005 per run** ([pricing](https://www.netlify.com/pricing/)). Billed duration includes time spent waiting on Claude ([Functions API → waitUntil note](https://docs.netlify.com/build/functions/api/)). Web requests (2 credits per 10K) and Blobs I/O are negligible.
 
-**Total per run on Opus: ≈ $0.31–$0.83.** Use **$0.82** as the worst-case reservation in the breaker.
+**Total per run on Opus (option not taken): ≈ $0.31–$0.83.** With the D-08 crew the estimate is $0.11–$0.28 (D-20); use about **$0.31** as the worst-case reservation in the breaker.
 
 ### 4.2 Per month at 3 runs/user/day
 
-| Scenario | Runs/month | Opus 5.5 ($0.31–$0.82) | Sonnet 5.5 ($0.155–$0.41) |
-|---|---|---|---|
-| 1 user at the max (3/day × 30) | 90 | $27.90 – $73.80 | $13.95 – $36.90 |
-| 50 users, typical 6 runs/month each | 300 | $93 – $246 | $46.50 – $123 |
-| 50 users all at the max | 4,500 | $1,395 – $3,690 | $698 – $1,845 |
-| **Capped:** `MONTHLY_CAP_USD = 300` | ≈ 366 – 968 runs | **$300 max** | ≈ 732 – 1,935 runs |
-| **Capped:** `DAILY_CAP_USD = 25` | ≈ 30 – 80 runs/day | $25/day, ≤ $775/month without the monthly cap | — |
+Estimates use the D-20 range of $0.11–$0.28 per run, before retries.
 
-**(derived)** The per-user quota alone does not bound total spend; it grows with signups. The global daily and monthly caps do. Choose the caps, and the model per step, from the budget. Once real `usage` numbers arrive in the spend ledger, replace the token assumptions above with the measured p50/p95.
+| Scenario | Runs/month | Estimated spend (D-08 crew, $0.11–$0.28) |
+|---|---|---|
+| 1 user at the max (3/day × 30) | 90 | $9.90 – $25.20 |
+| 50 users, typical 6 runs/month each | 300 | $33 – $84 |
+| 50 users all at the max (before the global caps) | 4,500 | $495 – $1,260 |
+| All 30 global daily runs every day | 930 | $102 – $260 |
+| **Capped:** `MONTHLY_RUN_CAP = 600`, `MONTHLY_SPEND_CAP_USD = 168` | 600 | $66 – **$168 max** |
+| **Capped:** `DAILY_CAP_USD = 10`, 30 runs/day | 30/day | $3.30 – $8.40/day, plus retries, up to $10/day |
+
+**(derived)** The per-user quota alone does not bound total spend; it grows with signups. The global daily and monthly caps do; the 600-run monthly cap is what bounds the month (D-11, D-20). Once real `usage` numbers arrive in the spend ledger, replace the token assumptions above with the measured p50/p95.
 
 ---
 
@@ -194,7 +201,7 @@ Without thinking tokens (7.5K–15K output), Opus would be $0.21–$0.42. Thinki
 - **Retention sweep:** `retention-sweep.mts` with `schedule: "@daily"`. Scheduled functions are limited to **30 s**, run only on **published deploys**, use UTC cron, and can be triggered manually with "Run now" ([Scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/)). The sweep lists `runs/` with prefixes for dates older than 30 days and deletes keys until ~25 s have passed. Anything left over is picked up the next day. Blobs in site-wide stores are **never removed automatically**, and deleting a deploy only affects deploy-specific stores ([Blobs → limitations](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)).
 - **Keys can't be tampered with:** keys are built server-side from `user.id`/`runId`, never from raw client input, following Netlify's sensitive-data guidance (same page).
 - **UI notice:** "Don't include names, customer data or financial account details. Your description is sent to Anthropic's Claude API for analysis and deleted from our storage after 30 days." Review Anthropic's commercial data-retention terms before launch and link to them.
-- **No secrets in the browser:** no API key, no pricing secrets, no admin role checks on the client. The CSP `connect-src 'self'` stops the page from calling third-party APIs directly.
+- **No secrets in the browser:** no API key, no pricing secrets, no admin role checks on the client. The CSP `connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co` (D-18, in `site/_headers`) stops the page from calling any third-party API except Supabase Auth.
 - **Logs:** structured, with runId, step, latency, model, usage and status only. No descriptions, outputs, emails or IPs (doc 04 §5).
 
 ---

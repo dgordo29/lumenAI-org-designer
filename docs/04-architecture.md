@@ -41,8 +41,8 @@ Key platform limits that shape the design (from [Functions configuration → Def
 | Scheduled execution | **30 s** | No |
 | Buffered request/response payload | 6 MB (≈4.5 MB for base64 binary) | No |
 | Background request/response payload | 256 KB | No |
-| Memory | 1024 MB default, 1024–4096 MB via `memory`/`vcpu` | Yes |
-| Default region | `cmh` (US East, Ohio) for sites created after 2023-10-04 | Yes |
+| Memory | 1024 MB default, 1024–4096 MB via `memory`/`vcpu` | Paid plans only; not on Free (D-13), so we use the default |
+| Default region | `cmh` (US East, Ohio) for sites created after 2023-10-04 | Paid plans only; not on Free (D-13), so we use the default |
 
 The old figures (10 s by default, raisable to 26 s) are out of date. The sync limit is now a flat 60 s and cannot be changed.
 
@@ -82,25 +82,24 @@ lumenAI-org-designer/
 [build]
   command   = "npm run build"      # vite/esbuild bundles site/app.ts
   publish   = "site"
+  ignore    = "bash ./scripts/netlify-ignore.sh"  # D-17: skip deploys for docs/, knowledge/, .claude/, crew/ only commits
 [functions]
   directory    = "netlify/functions" # must sit outside publish dir
   node_bundler = "esbuild"
   included_files = ["data/*.json"]   # if read via fs; plain `import` also bundles
 [functions."retention-sweep"]
   schedule = "@daily"
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = "default-src 'self'; connect-src 'self'; img-src 'self' data:"
-    X-Content-Type-Options  = "nosniff"
+# Security headers (CSP etc.) live in site/_headers, not here (D-18; doc 03 §5.1).
+# CSP connect-src: 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co
 ```
 
 Notes:
 - The functions directory must be outside the publish directory so its source is not deployed as a static file ([config → Directory](https://docs.netlify.com/build/functions/configuration/)).
-- **Per-function rate limits cannot go in `netlify.toml`.** They must be set in the function's exported `config.rateLimit` ([Rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/)).
-- **Environment variables set in `netlify.toml` are not available to functions.** Put `ANTHROPIC_API_KEY` in the UI, CLI or API, scoped to *Functions* (scopes are a Pro+ feature), and mark it "Contains secret values" ([Functions env vars](https://docs.netlify.com/build/functions/environment-variables/), [Env overview](https://docs.netlify.com/build/environment-variables/overview/)).
+- **Per-function rate limits cannot go in `netlify.toml`.** They must be set in the function's exported `config.rateLimit` ([Rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/)). The Free plan allows 2 code-based rules per project; they go on `/api/diagnostic/start` and `/api/console/login` (D-13). Other limits use Blobs counters.
+- **D-17 ignore rule.** `scripts/netlify-ignore.sh` builds (exit 1) when `CACHED_COMMIT_REF` is empty or unknown, and otherwise skips (exit 0) only if every changed path is under `docs/`, `knowledge/`, `.claude/` or `crew/`. Trade-off: a change to `crew/*.md` or `.claude/agents/*.md` alone goes live with the next real deploy, because crew specs and the agent manifest are bundled at build time.
+- **Environment variables set in `netlify.toml` are not available to functions.** Put `ANTHROPIC_API_KEY` in the UI, CLI or API and mark it "Contains secret values". Scoping a variable to *Functions* only is a paid feature, so on the Free plan (D-13) every variable is visible to builds and functions; never read secrets in front-end code ([Functions env vars](https://docs.netlify.com/build/functions/environment-variables/), [Env overview](https://docs.netlify.com/build/environment-variables/overview/)).
 - The 4 KB total env-var limit applies only to functions in Lambda compatibility mode. Modern `(req, context) => Response` functions do not have it (same page). Values can be up to 5,000 characters ([overview → Limitations](https://docs.netlify.com/build/environment-variables/overview/)).
-- Functions use the v2 API: `export default async (req: Request, context: Context) => Response`, plus `export const config: Config = { path, method, rateLimit, memory, region, background, schedule }` ([Functions API](https://docs.netlify.com/build/functions/api/)).
+- Functions use the v2 API: `export default async (req: Request, context: Context) => Response`, plus `export const config: Config = { path, method, rateLimit, memory, region, background, schedule }` ([Functions API](https://docs.netlify.com/build/functions/api/)). `memory` and `region` are not available on the Free plan (D-13).
 
 ---
 
@@ -141,17 +140,17 @@ How it works:
 
 ### 3.2 Why short calls beat one long call
 
-One function running all five Claude calls would need roughly 5 × (call latency). With thinking always on for `claude-opus-5-5`, that is well past the **non-configurable 60 s** limit. One call per step gives each step its own 60 s budget. It also lets the UI show progress ("Designing org chart… 2/5"), and a failed step can be retried on its own without redoing the earlier ones.
+One function running all five Claude calls would need roughly 5 × (call latency). With `high` effort and adaptive thinking on the Sonnet steps (D-08, D-20), that is well past the **non-configurable 60 s** limit. One call per step gives each step its own 60 s budget. It also lets the UI show progress ("Designing org chart… 2/5"), and a failed step can be retried on its own without redoing the earlier ones.
 
 | Option | Time budget | Pros | Cons | Verdict |
 |---|---|---|---|---|
 | **Client-orchestrated sync steps** (chosen) | 60 s per step | Simple, idempotent per step, progress UI, retry one step | 5 round trips; each step must finish in under 60 s | **Default** |
 | Single streaming function | 60 s total, 20 MB ([API ref](https://docs.netlify.com/build/functions/api/)) | Live tokens | Streaming does **not** extend the 60 s; all 5 steps can't fit | No |
-| Background function + polling Blobs | 15 min, `202` immediately, retried after 1 min then 2 min on error ([Background](https://docs.netlify.com/build/functions/background-functions/)) | Plenty of time for slow, high-effort steps | Needs polling (`GET /report`); automatic retries require idempotency; no response body; 256 KB payload | **Fallback.** Use if measured p95 step latency is over ~45 s |
+| Background function + polling Blobs | 15 min, `202` immediately, retried after 1 min then 2 min on error ([Background](https://docs.netlify.com/build/functions/background-functions/)) | Plenty of time for slow, high-effort steps | Needs polling (`GET /report`); automatic retries require idempotency; no response body; 256 KB payload | **Fallback (D-09).** Use for any step with measured p95 over 30 s, or any run over 45 s |
 | Edge Functions | 50 ms CPU per request, 40 s response-header timeout, 512 MB ([Edge limits](https://docs.netlify.com/build/edge-functions/limits/)) | Close to users | Deno runtime, header timeout lower than the 60 s functions get | No |
 | Async Workloads (multi-step) | see [docs](https://docs.netlify.com/build/async-workloads/overview/) | Durable steps | More platform surface than v1 needs | Revisit later |
 
-**Latency is the main risk. Measure it in week 1.** Opus 5.5 thinks on every call. Its effort defaults to `medium`, set through `output_config.effort`. Use `low` for steps 1 and 4 (extraction and checklist) and `medium` for steps 2 and 3, and record p50/p95 per step. If p95 goes above 45 s, keep the same `runStep()` core and flip `diagnostic-step` to `config.background = true`. The client then polls `GET /api/diagnostic/report?runId=` every 2–3 s until `step-n` appears. Another option is to move that step to `claude-sonnet-5-5`.
+**Latency is the main risk. Measure it in week 1.** The crew runs on `claude-sonnet-5-5` (steps 1, 2, 4) and `claude-haiku-5-5` (steps 3, 5) (D-08). Every step uses effort `high` through `output_config.effort` (D-20); Sonnet steps also use adaptive thinking and end their system prompt with "Think the problem through before you answer." Before launch, run an effort sweep per step on the sample businesses, one variable at a time, and record p50/p95 and cost per step. Target p95 ≤ 30 s (≤ 15 s for Haiku) under the 45 s SDK timeout (D-09). If a step can't hold that, keep the same `runStep()` core and flip `diagnostic-step` to `config.background = true`. The client then polls `GET /api/diagnostic/report?runId=` every 2–3 s until `step-n` appears.
 
 ### 3.3 Step handler sketch
 
@@ -171,13 +170,13 @@ export default async (req: Request, ctx: Context) => {
   if (cached) return Response.json({ step, output: cached, cached: true });  // idempotent
   for (let s = 1; s < step; s++) if (!(await runs.getStep(runId, s)))
     return Response.json({ error: "prior_step_missing", missing: s }, { status: 409 });
-  const result = await runStep(step, await runs.loadContext(runId));   // ≤ 50 s deadline
+  const result = await runStep(step, await runs.loadContext(runId));   // ≤ 45 s (SDK timeout, D-21)
   await runs.putStep(runId, step, result.output, result.usage);  // set(..., {onlyIfNew:true})
   return Response.json({ step, output: result.output });
 };
 export const config: Config = {
   path: "/api/diagnostic/step", method: "POST",
-  rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ["ip", "domain"] },
+  // No rateLimit here: the Free plan's 2 rules go on /api/diagnostic/start and /api/console/login (D-13).
 };
 ```
 
@@ -188,26 +187,45 @@ export const config: Config = {
 ```ts
 // src/lib/claude.ts
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-export const client = new Anthropic({ timeout: 50_000, maxRetries: 0 }); // TS timeout is ms
+import { z } from "zod";
+// D-21: no SDK retries, so one attempt can never run past 45 s. Our step runner retries.
+export const client = new Anthropic({ timeout: 45_000, maxRetries: 0 }); // TS timeout is ms
+
+// D-23: zod 4's native z.toJSONSchema, minus every bound keyword the API rejects.
+// Bounds stay in the zod schema and are checked after parsing.
+const BOUNDS = ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+                "minLength", "maxLength", "maxItems"];
+export function toWireSchema(s: unknown): unknown {
+  if (Array.isArray(s)) return s.map(toWireSchema);
+  if (!s || typeof s !== "object") return s;
+  return Object.fromEntries(Object.entries(s)
+    .filter(([k, v]) => !BOUNDS.includes(k) && k !== "$schema" && !(k === "minItems" && (v as number) > 1))
+    .map(([k, v]) => [k, toWireSchema(v)]));
+}
 
 export async function callAgent<T>(schema: z.ZodType<T>, system: string, user: string,
-                                   effort: "low" | "medium" = "medium", model = MODEL) {
-  const res = await client.messages.parse({
-    model, max_tokens: 8000,
-    output_config: { effort, format: zodOutputFormat(schema) },
+                                   model: string, maxTokens: number) {
+  const sonnet = model.startsWith("claude-sonnet");
+  const res = await client.messages.create({
+    model, max_tokens: maxTokens,                                     // D-08 table: 8,000 / 4,000
+    ...(sonnet && { thinking: { type: "adaptive" } }),                // Sonnet steps only (D-20)
+    output_config: { effort: "high",                                  // D-20, every step
+      format: { type: "json_schema", schema: toWireSchema(z.toJSONSchema(schema, { io: "output" })) } },
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: user }],
   });
-  if (res.stop_reason === "refusal") throw new RefusalError(res.stop_details?.category ?? null);
-  if (res.stop_reason === "max_tokens" || !res.parsed_output) throw new IncompleteOutputError();
-  return { output: schema.parse(res.parsed_output), usage: res.usage, model: res.model };
+  if (res.stop_reason === "refusal") throw new RefusalError(res.stop_details?.category ?? null); // never retried
+  if (res.stop_reason === "max_tokens") throw new IncompleteOutputError();                       // retryable
+  const text = res.content.find((b) => b.type === "text")?.text ?? "";
+  const parsed = schema.safeParse(JSON.parse(text));                 // bounds enforced here (D-23)
+  if (!parsed.success) throw new ValidationError(parsed.error);      // retryable
+  return { output: parsed.data, usage: res.usage, model: res.model };
 }
 ```
 
-- Forced `tool_choice` (`any`/`tool`) returns a **400** on `claude-opus-5-5`. Use structured outputs through `output_config.format` instead. Do not use prefill (also a 400). Do not send `thinking: {type: "disabled"}` (also a 400).
-- `maxRetries: 0` inside a sync function. SDK retries multiply wall time (timeout × (retries+1)) and could blow the 60 s budget. The client retries the whole step instead, which is safe because steps are idempotent.
-- Re-run `schema.parse` even though structured outputs guarantee the shape. That catches business rules zod can encode, such as `hoursPerMonth ≤ 744` and SOC code format `^\d{2}-\d{4}$`.
+- Forced `tool_choice` (`any`/`tool`) returns a **400** on `claude-opus-5-5` and `claude-sonnet-5-5` (Haiku 5.5 accepts it, but we never use it). Use structured outputs through `output_config.format` instead. Do not use prefill (also a 400). Do not send `thinking: {type: "disabled"}` (also a 400).
+- `maxRetries: 0` (D-21). SDK retries multiply wall time (timeout × (retries+1)) and could blow the 60 s budget. Our step runner retries instead: each attempt is its own `/api/diagnostic/step` call, recorded in the run's Blobs state, **up to 2 retries per step** (3 attempts), on timeout, network error, HTTP 429/500/529, `stop_reason: "max_tokens"` and output that fails validation. Never on a `refusal`. Safe because steps are idempotent.
+- Re-run zod validation even though structured outputs guarantee the shape. The wire schema carries no min/max keywords (D-23), so zod is where bounds such as `hoursPerMonth ≤ 744`, string lengths and array sizes are enforced, along with patterns like the SOC code format `^\d{2}-\d{4}$`. Don't use the `zod-to-json-schema` package; zod 4 has `z.toJSONSchema`.
 
 ### 3.5 Agent I/O schemas (zod, concise)
 
@@ -371,17 +389,17 @@ The human side uses the OEWS median for the SOC (e.g. 43-3031) in the chosen met
 
 | Concern | Rule |
 |---|---|
-| Time budget | Function limit 60 s. SDK `timeout: 50_000`, `maxRetries: 0`. Blob I/O plus validation fit in the remaining ~10 s. |
-| Idempotency | Step output written with `onlyIfNew`. A repeated `POST step` returns the stored output. Quota is charged once, in `/start` (doc 06). |
-| Client retry | On `5xx`/`504`/network error: exponential backoff 2 s, 5 s, 10 s, max 3 tries per step, then "Resume" button. A `runId` can be resumed for 24 h. |
-| Anthropic errors | 429/529/overloaded → return `503 {retryAfter}`. 400 → log and return `500 schema_bug` (no retry). Catch typed SDK errors (`Anthropic.RateLimitError`, `APIConnectionError`, …), never string-match. |
+| Time budget | Function limit 60 s. SDK `timeout: 45_000`, `maxRetries: 0` (D-21). Blob I/O plus validation fit in the remaining ~15 s. |
+| Idempotency | Step output written with `onlyIfNew`. A repeated `POST step` returns the stored output. Quota is charged once, in `/start`, and refunded if the run fails from our error (D-27, doc 06). |
+| Step retry (D-21, D-27) | The step runner allows **up to 2 retries per step** (3 attempts), each a separate `/api/diagnostic/step` call, with backoff 2 s, 5 s. Retryable: timeout, network error, HTTP 429/500/529, `max_tokens`, validation failure. Not retryable: `refusal`, 400. Retries are free for the user but every call counts toward the daily and monthly spend caps. After the last attempt, show a "Resume" button. A `runId` can be resumed for 24 h. |
+| Anthropic errors | 429/529/overloaded → return `503 {retryAfter}` so the runner retries. 400 → log and return `500 schema_bug` (no retry). Catch typed SDK errors (`Anthropic.RateLimitError`, `APIConnectionError`, …), never string-match. |
 | Refusal | Check `stop_reason === "refusal"` before reading output. Store `{status:"refused", category}` and return `422` with neutral copy ("we couldn't analyse this description; try rephrasing"). |
-| Model fallback | Option A: server-side fallbacks beta (`client.beta.messages…`, `betas:["server-side-fallback-2026-07-01"]`, `fallbacks:"default"`), which re-runs a refused request in the same call. Option B: on a timeout or refusal, the client retries the step with `?tier=fallback`, and the server uses `claude-sonnet-5-5` with `effort:"low"`. Record `res.model` in `meta`. Netlify AI Gateway does **not** pass request headers through, so betas such as fallbacks are unavailable over it ([AI Gateway → Limitations](https://docs.netlify.com/build/ai-gateway/overview/)). |
-| Truncation | `stop_reason === "max_tokens"` or `parsed_output === null` counts as a retryable failure, retried once at a lower effort. |
+| Model fallback | Sonnet steps may use the server-side fallbacks beta (`client.beta.messages…`, `betas:["server-side-fallback-2026-07-01"]`, `fallbacks:"default"`), which re-runs a refused request in the same call. Haiku 5.5 has no server-side refusal fallback: on a refusal the step returns a clear error and the run can be resumed. (The earlier "retry at `effort:"low"`" option is dropped: D-20 keeps every step at `high`.) Record `res.model` in `meta`. Netlify AI Gateway does **not** pass request headers through, so betas such as fallbacks are unavailable over it ([AI Gateway → Limitations](https://docs.netlify.com/build/ai-gateway/overview/)). |
+| Truncation | `stop_reason === "max_tokens"` or output that fails validation counts as a retryable failure, within the 2-retry limit, at the same effort (D-21). |
 | Logging | `console.log(JSON.stringify({runId, step, ms, model, usage, stop_reason, status}))` only. **Never log the description, model output, email or IP.** Use `context.requestId` for correlation. Netlify function logs are viewable per deploy ([Function logs](https://docs.netlify.com/build/functions/logs/)). |
 | Post-response work | `context.waitUntil()` handles spend-ledger updates and analytics after the response is sent. It still counts toward the 60 s and toward billed duration ([API ref → waitUntil](https://docs.netlify.com/build/functions/api/)). |
 
-**AI Gateway option.** On credit-based plans Netlify auto-injects `ANTHROPIC_API_KEY`/`ANTHROPIC_BASE_URL`, so `new Anthropic()` works with no key, and it bills usage at **180 credits per $1** of model spend. Limits: 200K-token input cap, only the 5-minute cache TTL, no header pass-through, and per-team per-minute credit limits ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/), [Functions env vars](https://docs.netlify.com/build/functions/environment-variables/)). At Pro add-on pricing ($10 per 1,500 credits, [pricing](https://www.netlify.com/pricing/)), 180 credits cost $1.20, about a 20% premium over direct API pricing **(derived)**. **Recommendation:** use a direct Anthropic key (Functions scope, secret), so fallbacks and Console spend limits work. Keep the Gateway as a zero-config option for prototypes.
+**AI Gateway option.** On credit-based plans Netlify auto-injects `ANTHROPIC_API_KEY`/`ANTHROPIC_BASE_URL`, so `new Anthropic()` works with no key, and it bills usage at **180 credits per $1** of model spend. Limits: 200K-token input cap, only the 5-minute cache TTL, no header pass-through, and per-team per-minute credit limits ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/), [Functions env vars](https://docs.netlify.com/build/functions/environment-variables/)). At Pro add-on pricing ($10 per 1,500 credits, [pricing](https://www.netlify.com/pricing/)), 180 credits cost $1.20, about a 20% premium over direct API pricing **(derived)**. **Recommendation:** use a direct Anthropic key, set in the Netlify UI and marked secret (env-var scopes are not available on Free, D-13), so fallbacks and Console spend limits work and the Gateway never bills model use in credits. Keep the Gateway as a zero-config option for prototypes.
 
 ---
 
@@ -390,9 +408,9 @@ The human side uses the OEWS median for the SOC (e.g. 43-3031) in the chosen met
 **Recommendation: no framework.** Use vanilla TypeScript bundled by Vite (or esbuild), small render functions, and `lit-html` only if templating starts to hurt. Five screens and one report do not justify React/Vue. Fewer bytes also helps mobile PWA performance.
 
 - **Org chart.** Render semantic nested `<ul role="tree">` / `<li role="treeitem" aria-expanded>`, built from `orgChart.nodes/edges`, styled with CSS (connector lines via `::before/::after`). On narrow screens it shows as an indented, collapsible list. On ≥768 px, a CSS grid "top-down" layout. It is the same DOM either way, so screen readers get one consistent structure. Each node carries a text badge (Agent / Human / Hybrid), never color alone. Add `d3-hierarchy` for computed SVG layout only if the CSS tree fails for wide charts (> ~12 roles). It is a small layout-only module. `elkjs` is a full graph-layout engine and is overkill here.
-- **Role cards.** `<article>` per role: tasks, connectors (with an "MCP server available" chip), approval checkpoints. Use `<details>` for long lists.
+- **Role cards.** Opaque surfaces, never Liquid Glass (D-24); glass is for navigation, toolbars, tab bars and sheets only. `<article>` per role: tasks, connectors (with an "MCP server available" chip), approval checkpoints. Use `<details>` for long lists.
 - **Cost table.** A real `<table>` with `<caption>`, `scope="col"` headers and right-aligned numbers formatted with `Intl.NumberFormat("en-US",{style:"currency",currency:"USD"})`. Each cell shows "low – high". An "Assumptions" disclosure lists every input. If a bar visualization is added later, it is a supplement and the table remains the source of truth.
-- **PWA.** `manifest.webmanifest` plus a service worker that precaches the shell, `sample-report.json`, `wages-snapshot.json` and `pricing.json`. API calls are network-only, never cached.
+- **PWA.** `manifest.webmanifest` plus a service worker that precaches the shell, `sample-report.json`, `wages-snapshot.json` and `pricing.json`. `/api/*` calls are network-only, never cached; offline they get a `503` JSON error (D-26).
 - **States.** Progress stepper (1/5 … 5/5), resumable runs (store `runId` in `sessionStorage`), and explicit error/refusal copy.
 
 ---

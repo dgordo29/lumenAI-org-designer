@@ -18,7 +18,7 @@
     "maxSeriesPerQuery": 25,
     "maxQueriesPerDay": 25,
     "maxYearsPerQuery": 10,
-    "reserveQueriesForRetries": 4,
+    "reserveQueriesForRetries": 2,
     "minDelayMsBetweenRequests": 1500,
     "v2Upgrade": {
       "endpoint": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
