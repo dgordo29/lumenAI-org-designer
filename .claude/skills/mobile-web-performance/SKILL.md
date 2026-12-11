@@ -9,6 +9,6 @@ user-invocable: false
 - No framework by default. Vanilla JS modules (or a tiny library if the architect approves). Code-split the console from the public app.
 - System font stack (SF Pro on Apple devices). No web-font download unless Sable requires one.
 - Images: SVG icons; PNG app icons generated at build time; `loading="lazy"` below the fold.
-- Translucent "glass" effects (`backdrop-filter`) are costly. Limit blur layers, and provide a solid fallback for `prefers-reduced-transparency` and low-power devices.
+- Translucent "glass" effects (`backdrop-filter`) are costly. Limit blur layers, and provide a solid fallback for `prefers-reduced-transparency` and low-power devices. Safari ignores that query, so the default glass must already pass contrast (D-24); glass stays on navigation and sheets only.
 - Live-run UX: show step-by-step progress quickly; never block the UI thread while waiting on functions.
 - Measure with Lighthouse CI (performance and accessibility) on deploy previews, plus a real iPhone and a real Android phone before each release.

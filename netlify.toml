@@ -1,0 +1,11 @@
+# netlify.toml: LumenAI Org Designer (Netlify Free plan, D-13).
+# The app isn't built yet; this file holds the decided settings only.
+# Static headers (CSP etc.) live in site/_headers (D-18), not here.
+# Secrets are set in the Netlify UI, never in this file: env vars here aren't visible to functions.
+
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+  # D-17: skip production deploys for commits that only touch docs/, knowledge/, .claude/ or crew/.
+  # Exit 0 = skip, exit 1 = build. Each deploy costs 15 of the Free plan's 300 monthly credits.
+  ignore = "bash ./scripts/netlify-ignore.sh"

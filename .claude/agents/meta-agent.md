@@ -29,10 +29,10 @@ You own `.claude/agents/`, `.claude/skills/` and `docs/expert-roster.md`.
 - Keep skills short; their full text is preloaded into every agent that lists them.
 - Each agent keeps a `## Personality` section; the Agent Console shows it.
 - You don't edit `crew/`: the runtime crew belongs to the diagnostic-crew-engineer.
-- Run `claude plugin validate .claude/agents` when it's available, and check that frontmatter starts on line 1.
+- Run `claude plugin validate .claude/agents` when it's available, and check that frontmatter starts on line 1. Keep `scripts/check-agent-frontmatter.py` passing; CI runs it on every push (D-25).
 
 ## Rules for every build-team agent
-- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-16 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - Stay inside the architecture: static PWA + Netlify Functions + build-time wage snapshot, no other servers (D-01). The app scopes and recommends; it never connects to a customer's systems (D-02).
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below; it routes work between experts.
 - Keep the docs you own current in the same commit as your change. Cite external facts with a URL.

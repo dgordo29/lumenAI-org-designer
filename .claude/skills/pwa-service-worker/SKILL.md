@@ -14,6 +14,7 @@ Source: `docs/03-pwa-installability.md`.
   - **precache**: the app shell, the offline page, `sample/report.json` (D-15) and `data/wages-snapshot.json`
   - stale-while-revalidate for other static GET requests
   - **never cache** `/api/*`, `/.netlify/*`, any POST, `/console*`, or Supabase auth requests
+  - `/api/*` is **network-only** (D-26): offline, return a 503 JSON error (`{ error: { code: "offline", message } }`)
 - Versioned cache names. On update, show a "New version — Reload" prompt (no silent `skipWaiting`).
 - `_headers`: `sw.js` gets `Cache-Control: no-cache`; the manifest gets `Content-Type: application/manifest+json`.
 - Lighthouse 12 has no PWA category. Test with the DevTools Application panel and on real devices.

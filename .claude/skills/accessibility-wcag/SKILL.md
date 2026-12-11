@@ -17,5 +17,5 @@ Source: `docs/07-testing-and-accessibility.md`.
   - 3.2.6 Consistent Help
   - 3.3.8 Accessible Authentication: magic link and OAuth, no cognitive tests
 - Contrast: text 4.5:1 and UI components 3:1, **measured on top of glass/blur backgrounds** in both themes. Provide solid fallbacks.
-- Respect `prefers-reduced-motion` and `prefers-reduced-transparency`; support 200% zoom and 320 px reflow.
-- Test: axe in Playwright on every page, then manual checks with VoiceOver (iOS), TalkBack (Android) and keyboard only.
+- Respect `prefers-reduced-motion` and `prefers-reduced-transparency` (Safari lacks the latter, so default glass must pass contrast on its own, D-24); support 200% zoom and 320 px reflow.
+- Test: axe in Playwright on every page (zero serious or critical violations; minor and moderate reviewed), then manual checks with VoiceOver (iOS), TalkBack (Android) and keyboard only.

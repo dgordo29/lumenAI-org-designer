@@ -226,6 +226,15 @@
       "paycrunchFloridaStateWage": true
     },
     {
+      "soc": "11-9141",
+      "oewsOccCode": "119141",
+      "title": "Property, Real Estate, and Community Association Managers",
+      "group": "management",
+      "paycrunchFloridaStateWage": null,
+      "addedBy": "D-19",
+      "note": "PayCrunch coverage not yet checked (null = unknown)."
+    },
+    {
       "soc": "13-1071",
       "oewsOccCode": "131071",
       "title": "Human Resources Specialists",
@@ -352,6 +361,24 @@
       "paycrunchFloridaStateWage": false
     },
     {
+      "soc": "41-9021",
+      "oewsOccCode": "419021",
+      "title": "Real Estate Brokers",
+      "group": "sales",
+      "paycrunchFloridaStateWage": null,
+      "addedBy": "D-19",
+      "note": "PayCrunch coverage not yet checked (null = unknown)."
+    },
+    {
+      "soc": "41-9022",
+      "oewsOccCode": "419022",
+      "title": "Real Estate Sales Agents",
+      "group": "sales",
+      "paycrunchFloridaStateWage": null,
+      "addedBy": "D-19",
+      "note": "PayCrunch coverage not yet checked (null = unknown)."
+    },
+    {
       "soc": "41-9041",
       "oewsOccCode": "419041",
       "title": "Telemarketers",
@@ -457,6 +484,13 @@
       "paycrunchFloridaStateWage": false
     },
     {
+      "soc": "43-9041",
+      "oewsOccCode": "439041",
+      "title": "Insurance Claims and Policy Processing Clerks",
+      "group": "office-admin",
+      "paycrunchFloridaStateWage": true
+    },
+    {
       "soc": "43-9061",
       "oewsOccCode": "439061",
       "title": "Office Clerks, General",
@@ -464,18 +498,20 @@
       "paycrunchFloridaStateWage": false
     },
     {
-      "soc": "43-9041",
-      "oewsOccCode": "439041",
-      "title": "Insurance Claims and Policy Processing Clerks",
-      "group": "office-admin",
-      "paycrunchFloridaStateWage": true
+      "soc": "49-9071",
+      "oewsOccCode": "499071",
+      "title": "Maintenance and Repair Workers, General",
+      "group": "installation-maintenance-repair",
+      "paycrunchFloridaStateWage": null,
+      "addedBy": "D-19",
+      "note": "PayCrunch coverage not yet checked (null = unknown)."
     }
   ],
   "budget": {
-    "occupations": 40,
+    "occupations": 44,
     "areasRequired": 11,
     "areasOptional": 1,
-    "plan": "08 for 40 occ x 11 areas = 440 series = 18 queries; +40 statewide = 480 series = 20 queries; + up to 1 probe; leaves >=4 queries/day for retries and conditional 13 requests. Resume cursor carries anything left to the next UTC day."
+    "plan": "D-19: datatype 08 for 44 occ x 12 areas = 528 series = 22 queries of 25 series, + 1 release probe = 23 of 25 daily v1 queries (2 spare for retries and conditional 13). The 11 required areas alone (10 metros + Florida statewide) = 484 series = 20 queries + 1 probe = 21 (4 spare). Unfinished series carry over to the next UTC day."
   },
   "sources": {
     "seriesFormat": "https://download.bls.gov/pub/time.series/oe/oe.txt",

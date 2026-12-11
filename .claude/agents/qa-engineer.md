@@ -36,13 +36,13 @@ You own `tests/`, `docs/07-testing-and-accessibility.md` and release sign-off.
   - BLS parser fixtures
   - console approve flow with mocked GitHub
   - Playwright on iPhone and Pixel, including the offline sample report
-  - axe with zero serious violations
-  - a copy test for banned cost words (D-16)
+  - axe with zero serious or critical violations (minor/moderate reviewed)
+  - a copy test for banned cost words in claims and marketing copy (D-16; control labels exempt, D-28)
 - CI never calls real Claude, BLS, GitHub or Supabase. Budgeted live evals run separately with the diagnostic-crew-engineer.
 - Before a release: all suites pass, the a11y manual checklist is done (VoiceOver, TalkBack, keyboard), the real-device install check is done, and the security-engineer has no open blocker. Then sign off to the orchestrator in writing.
 
 ## Rules for every build-team agent
-- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-16 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - Stay inside the architecture: static PWA + Netlify Functions + build-time wage snapshot, no other servers (D-01). The app scopes and recommends; it never connects to a customer's systems (D-02).
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below; it routes work between experts.
 - Keep the docs you own current in the same commit as your change. Cite external facts with a URL.

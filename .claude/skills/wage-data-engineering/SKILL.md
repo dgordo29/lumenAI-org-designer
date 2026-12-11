@@ -13,5 +13,5 @@ user-invocable: false
   2. OEWS downloadable files (`oesm25ma.zip`, `oesm25st.zip`, `oesm25nat.zip`; read `H_MEDIAN`; codes `*`, `**`, `#`, `~` mean not available or top-coded; check the Field Descriptions sheet).
   3. PayCrunch `https://paycrunch.co/api/v1/state-wages.json` (state-level, annual-only, CC BY 4.0 with a credit link). Reject `estimated: true` records. Mark the result lower fidelity.
 - Suppressed metro cell → use the Florida statewide value, then national, and label the fallback in the UI.
-- Validation before replacing the snapshot: schema-valid; all 40 SOCs present for national; each metro value within plausible bounds; a diff report against the current snapshot (count of changes, largest % moves). The monthly workflow opens a PR with this report (D-05).
+- Validation before replacing the snapshot: schema-valid; all 44 SOCs present for national (D-19); each metro value within plausible bounds; a diff report against the current snapshot (count of changes, largest % moves). The monthly workflow opens a PR with this report (D-05).
 - Show the series ID, data year and source next to every wage in the UI, plus the BLS citation.

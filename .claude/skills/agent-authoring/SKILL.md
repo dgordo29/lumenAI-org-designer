@@ -17,4 +17,4 @@ user-invocable: false
 - Don't set `disable-model-invocation: true` on a skill an agent preloads: preloading would be blocked.
 - Keep the body short; preloaded content costs tokens on every turn. Under 500 lines; move long reference material to supporting files.
 
-**Keep in sync:** `docs/expert-roster.md` is the source of truth for roles and skill sharing. Change the roster first, then the files. Run `claude plugin validate .claude/agents` to catch frontmatter that doesn't parse.
+**Keep in sync:** `docs/expert-roster.md` is the source of truth for roles and skill sharing. Change the roster first, then the files. Run `claude plugin validate .claude/agents` to catch frontmatter that doesn't parse. CI runs `python3 scripts/check-agent-frontmatter.py` on every push and fails on `model: fable` or any broken agent or skill frontmatter (D-25).

@@ -19,5 +19,5 @@ annual = medianHourly × 2,080                                       # D-04, der
 
 - Inputs come from the crew (counts, tokens, minutes), the snapshot (wages) and `data/pricing.json` (versioned, reviewed by PR).
 - Output: `{ low, expected, high, assumptions[], wageSource }`. Round to whole dollars for display and keep cents internally.
-- **D-16:** label every agent cost "Estimate" and show its assumptions. Never output or display "savings", "save" or "replace". Present it as "estimated monthly agent cost vs. the median wage for these task hours".
+- **D-16:** label every agent cost "Estimate" and show its assumptions. Never output or display "savings", "save" or "replace" in claims, cost labels or report text (control labels such as a "Save" button are exempt, D-28). Present it as "estimated monthly agent cost vs. the median wage for these task hours".
 - Golden tests with a fixed snapshot and pricing; edge cases: missing wage, annual-only occupation, zero volume, suppressed metro (fallback label).

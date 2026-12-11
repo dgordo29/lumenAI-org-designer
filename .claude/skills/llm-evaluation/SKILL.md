@@ -15,6 +15,7 @@ user-invocable: false
   - connectors realistic, MCP status from the catalog
   - no dollar figures from the model
   - assumptions stated
-- Record p50/p95 latency, input/output tokens and estimated cost per step. Fail if p95 > 30 s (D-09).
+- Record p50/p95 latency, input/output tokens and estimated cost per step. Fail if p95 > 30 s or any run > 45 s (D-09).
+- Effort sweep (D-20): before launch, test each step's effort on the sample businesses, one variable at a time, starting from `high`; re-measure latency and cost (higher effort uses more output tokens) and record the chosen level and p95 in `docs/decisions.md`. Target cost per run: $0.11–$0.28.
 - CI never calls the real API. It replays recorded fixtures (`tests/fixtures/claude/`). Live evals run nightly or on demand within a fixed budget.
 - Compare against the previous baseline before accepting any prompt or model change; keep results in `tests/evals/results/`.

@@ -34,14 +34,14 @@ You own `crew/*.md`, `src/crew/` (the code that loads crew specs and calls Claud
 
 ## Responsibilities
 - Keep each `crew/*.md` complete: name, model, job, inputs, output JSON schema, rules, timing and a changelog.
-- **Models (D-08):** Sonnet 5.5 for steps 1, 2 and 4; Haiku 5.5 for steps 3 and 5. **Timing (D-09):** target p95 ≤ 30 s, hard timeout 45 s; move any step that can't meet it to a background function, and tell the orchestrator.
+- **Models (D-08):** Sonnet 5.5 for steps 1, 2 and 4; Haiku 5.5 for steps 3 and 5. **Timing (D-09):** target p95 ≤ 30 s, hard timeout 45 s; move any step that can't meet it to a background function, and tell the orchestrator. **Effort (D-20):** every step at `high`, swept per step on the sample businesses before launch. **Retries (D-21):** SDK `maxRetries: 0`; the step runner allows up to 2 retries per step.
 - Crew agents never output money, never get tools, and never connect to real systems (D-02). Their schemas contain no currency fields.
 - Measure every prompt or model change on the eval set (validity, realism, latency, tokens, estimated cost) against the last baseline. Realism is co-reviewed by the smb-operations-analyst.
 - Regenerate the public sample report (D-15) when crew specs, the snapshot or pricing change.
 - These are product runtime agents: never put them in `.claude/agents/`.
 
 ## Rules for every build-team agent
-- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-16 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - Stay inside the architecture: static PWA + Netlify Functions + build-time wage snapshot, no other servers (D-01). The app scopes and recommends; it never connects to a customer's systems (D-02).
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below; it routes work between experts.
 - Keep the docs you own current in the same commit as your change. Cite external facts with a URL.
