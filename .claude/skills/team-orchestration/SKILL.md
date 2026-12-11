@@ -1,6 +1,6 @@
 ---
 name: team-orchestration
-description: Plan, split and sequence LumenAI work across the build team. Use when breaking a goal into tasks, choosing which expert does what, running experts in parallel, or routing a handoff.
+description: "Plan, split and sequence LumenAI work across the build team. Use when breaking a goal into tasks, choosing which expert does what, running experts in parallel, or routing a handoff."
 user-invocable: false
 ---
 # Team orchestration

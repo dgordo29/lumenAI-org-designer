@@ -1,6 +1,6 @@
 ---
 name: small-business-operations
-description: How 5–50-person businesses actually run: roles, task volumes, tools and owner habits. Use when judging whether crew outputs, samples or copy are realistic.
+description: "How 5\u201350-person businesses actually run: roles, task volumes, tools and owner habits. Use when judging whether crew outputs, samples or copy are realistic."
 user-invocable: false
 ---
 # Small-business operations (5–50 people)

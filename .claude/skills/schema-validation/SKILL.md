@@ -1,6 +1,6 @@
 ---
 name: schema-validation
-description: Design and enforce zod / JSON Schema contracts at every boundary: crew outputs, API requests, Blobs records, wage snapshot. Use when defining or changing a data shape.
+description: "Design and enforce zod / JSON Schema contracts at every boundary: crew outputs, API requests, Blobs records, wage snapshot. Use when defining or changing a data shape."
 user-invocable: false
 ---
 # Schema design and validation

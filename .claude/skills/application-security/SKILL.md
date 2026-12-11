@@ -1,6 +1,6 @@
 ---
 name: application-security
-description: Application security for LumenAI: threat model, OWASP Top 10 and LLM Top 10, auth, sessions, CSRF, CSP, input limits. Use when designing, building or reviewing anything that handles auth, input or secrets.
+description: "Application security for LumenAI: threat model, OWASP Top 10 and LLM Top 10, auth, sessions, CSRF, CSP, input limits. Use when designing, building or reviewing anything that handles auth, input or secrets."
 user-invocable: false
 ---
 # Application security

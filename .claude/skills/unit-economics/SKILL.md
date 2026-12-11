@@ -1,6 +1,6 @@
 ---
 name: unit-economics
-description: Cost-comparison math done in code: agent monthly cost ranges vs local wages, pricing.json, assumptions, labeling as estimates. Use when writing or reviewing economics.ts, pricing.json or cost UI.
+description: "Cost-comparison math done in code: agent monthly cost ranges vs local wages, pricing.json, assumptions, labeling as estimates. Use when writing or reviewing economics.ts, pricing.json or cost UI."
 user-invocable: false
 ---
 # Unit economics (code only, never the model)

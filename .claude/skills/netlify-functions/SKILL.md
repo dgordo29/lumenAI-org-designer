@@ -1,6 +1,6 @@
 ---
 name: netlify-functions
-description: Netlify Functions facts and patterns for this app: v2 API, time limits, streaming, background and scheduled functions, config. Use when writing or configuring any function.
+description: "Netlify Functions facts and patterns for this app: v2 API, time limits, streaming, background and scheduled functions, config. Use when writing or configuring any function."
 user-invocable: false
 ---
 # Netlify Functions

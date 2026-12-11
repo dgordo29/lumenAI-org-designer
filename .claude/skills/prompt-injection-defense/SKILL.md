@@ -1,6 +1,6 @@
 ---
 name: prompt-injection-defense
-description: Defend against prompt injection in business descriptions and console chats: untrusted input, server-side enforcement, injection test cases. Use when building or reviewing any LLM input path or agent tool.
+description: "Defend against prompt injection in business descriptions and console chats: untrusted input, server-side enforcement, injection test cases. Use when building or reviewing any LLM input path or agent tool."
 user-invocable: false
 ---
 # Prompt-injection defense

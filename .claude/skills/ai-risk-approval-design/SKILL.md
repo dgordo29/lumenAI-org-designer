@@ -1,6 +1,6 @@
 ---
 name: ai-risk-approval-design
-description: Where a human must approve an agent's work: hard gates, reversibility, error cost and the agent-readiness rubric. Use when designing or checking approval checkpoints and readiness labels.
+description: "Where a human must approve an agent's work: hard gates, reversibility, error cost and the agent-readiness rubric. Use when designing or checking approval checkpoints and readiness labels."
 user-invocable: false
 ---
 # AI risk and approval design

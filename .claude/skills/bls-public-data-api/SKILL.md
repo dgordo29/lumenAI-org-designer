@@ -1,6 +1,6 @@
 ---
 name: bls-public-data-api
-description: BLS Public Data API v1 for OEWS wages: limits, series ID format, area and SOC codes, request and response handling. Use when building or debugging the wage fetch script.
+description: "BLS Public Data API v1 for OEWS wages: limits, series ID format, area and SOC codes, request and response handling. Use when building or debugging the wage fetch script."
 user-invocable: false
 ---
 # BLS Public Data API (v1, no key — D-03)

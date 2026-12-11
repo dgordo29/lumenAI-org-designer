@@ -1,6 +1,6 @@
 ---
 name: ci-cd-github-actions
-description: GitHub Actions for LumenAI: PR checks, the monthly wage-snapshot refresh that opens a PR, nightly evals. Use when writing or changing workflows in .github/workflows/.
+description: "GitHub Actions for LumenAI: PR checks, the monthly wage-snapshot refresh that opens a PR, nightly evals. Use when writing or changing workflows in .github/workflows/."
 user-invocable: false
 ---
 # CI/CD with GitHub Actions

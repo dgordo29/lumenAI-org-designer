@@ -1,6 +1,6 @@
 ---
 name: llm-evaluation
-description: Evaluate crew and agent outputs: eval sets, rubrics, record/replay fixtures, latency and cost tracking, budgeted live runs. Use when testing prompts or models, or before changing a crew step.
+description: "Evaluate crew and agent outputs: eval sets, rubrics, record/replay fixtures, latency and cost tracking, budgeted live runs. Use when testing prompts or models, or before changing a crew step."
 user-invocable: false
 ---
 # LLM evaluation

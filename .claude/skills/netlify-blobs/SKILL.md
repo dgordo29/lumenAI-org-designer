@@ -1,6 +1,6 @@
 ---
 name: netlify-blobs
-description: Netlify Blobs patterns: stores, strong consistency, conditional writes for counters and state machines, retention. Use when reading or writing run state, quotas, proposals, the spend ledger or the audit log.
+description: "Netlify Blobs patterns: stores, strong consistency, conditional writes for counters and state machines, retention. Use when reading or writing run state, quotas, proposals, the spend ledger or the audit log."
 user-invocable: false
 ---
 # Netlify Blobs

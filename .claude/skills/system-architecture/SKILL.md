@@ -1,6 +1,6 @@
 ---
 name: system-architecture
-description: Architecture rules for LumenAI Org Designer: the static PWA plus Netlify Functions design, module boundaries, contracts and the diagnostic pipeline. Use when designing or reviewing anything that crosses a module or function boundary.
+description: "Architecture rules for LumenAI Org Designer: the static PWA plus Netlify Functions design, module boundaries, contracts and the diagnostic pipeline. Use when designing or reviewing anything that crosses a module or function boundary."
 user-invocable: false
 ---
 # System architecture

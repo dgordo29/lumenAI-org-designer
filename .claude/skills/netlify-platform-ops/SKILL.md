@@ -1,6 +1,6 @@
 ---
 name: netlify-platform-ops
-description: Netlify project operations on the Free plan: netlify.toml, builds, deploy previews, env vars and secrets, Supabase Auth settings, headers, usage credits. Use when configuring the site, deploys or environment.
+description: "Netlify project operations on the Free plan: netlify.toml, builds, deploy previews, env vars and secrets, Supabase Auth settings, headers, usage credits. Use when configuring the site, deploys or environment."
 user-invocable: false
 ---
 # Netlify platform ops

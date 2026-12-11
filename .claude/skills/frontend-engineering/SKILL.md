@@ -1,6 +1,6 @@
 ---
 name: frontend-engineering
-description: Build LumenAI's screens in semantic, accessible HTML/CSS/JS from Sable's and Wren's specs. Use when implementing UI in site/.
+description: "Build LumenAI's screens in semantic, accessible HTML/CSS/JS from Sable's and Wren's specs. Use when implementing UI in site/."
 user-invocable: false
 ---
 # Front-end engineering

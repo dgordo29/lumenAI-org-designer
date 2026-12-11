@@ -1,6 +1,6 @@
 ---
 name: wage-data-engineering
-description: Build and validate the wage snapshot: schema, provenance, derived figures, suppressed cells, fallbacks to OEWS files and PayCrunch. Use when changing data/wages-snapshot.json or its pipeline.
+description: "Build and validate the wage snapshot: schema, provenance, derived figures, suppressed cells, fallbacks to OEWS files and PayCrunch. Use when changing data/wages-snapshot.json or its pipeline."
 user-invocable: false
 ---
 # Wage data engineering

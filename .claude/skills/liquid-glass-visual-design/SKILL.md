@@ -1,6 +1,6 @@
 ---
 name: liquid-glass-visual-design
-description: Apple-style Liquid Glass visual language for LumenAI: translucent materials, depth, type, color and motion, done accessibly on the web. Use when creating or reviewing visual design.
+description: "Apple-style Liquid Glass visual language for LumenAI: translucent materials, depth, type, color and motion, done accessibly on the web. Use when creating or reviewing visual design."
 user-invocable: false
 ---
 # Liquid Glass visual design (web)

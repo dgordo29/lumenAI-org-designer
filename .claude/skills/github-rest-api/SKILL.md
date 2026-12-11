@@ -1,6 +1,6 @@
 ---
 name: github-rest-api
-description: GitHub REST API for Agent Console commits: Git Data API atomic commits, Contents API, fine-grained PAT scope, rate limits. Use when writing or reviewing code that reads or writes the repo from a Netlify Function.
+description: "GitHub REST API for Agent Console commits: Git Data API atomic commits, Contents API, fine-grained PAT scope, rate limits. Use when writing or reviewing code that reads or writes the repo from a Netlify Function."
 user-invocable: false
 ---
 # GitHub REST API

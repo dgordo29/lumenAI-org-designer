@@ -1,6 +1,6 @@
 ---
 name: claude-api
-description: Claude API rules for this app: models, structured outputs, streaming, effort, refusals, fallbacks, caching and token cost. Use when writing any code that calls Claude from a Netlify Function.
+description: "Claude API rules for this app: models, structured outputs, streaming, effort, refusals, fallbacks, caching and token cost. Use when writing any code that calls Claude from a Netlify Function."
 user-invocable: false
 ---
 # Claude API

@@ -1,6 +1,6 @@
 ---
 name: abuse-cost-control
-description: Quotas, global caps, spend ledger, rate limits and input caps that bound Claude spend. Use when building or changing anything that starts a live diagnostic or console call.
+description: "Quotas, global caps, spend ledger, rate limits and input caps that bound Claude spend. Use when building or changing anything that starts a live diagnostic or console call."
 user-invocable: false
 ---
 # Abuse and cost control

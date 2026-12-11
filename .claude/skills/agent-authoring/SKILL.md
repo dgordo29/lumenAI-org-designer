@@ -1,6 +1,6 @@
 ---
 name: agent-authoring
-description: Write and improve Claude Code subagents and skills for this repo. Use when creating or editing files in .claude/agents/ or .claude/skills/.
+description: "Write and improve Claude Code subagents and skills for this repo. Use when creating or editing files in .claude/agents/ or .claude/skills/."
 user-invocable: false
 ---
 # Agent authoring

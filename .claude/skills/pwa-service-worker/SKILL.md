@@ -1,6 +1,6 @@
 ---
 name: pwa-service-worker
-description: Make LumenAI an installable, offline-capable PWA: manifest, service worker, caching rules, install UX on iOS and Android. Use when working on site/manifest.webmanifest, sw.js or install prompts.
+description: "Make LumenAI an installable, offline-capable PWA: manifest, service worker, caching rules, install UX on iOS and Android. Use when working on site/manifest.webmanifest, sw.js or install prompts."
 user-invocable: false
 ---
 # PWA: manifest, service worker, caching

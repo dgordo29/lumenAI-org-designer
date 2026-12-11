@@ -1,6 +1,6 @@
 ---
 name: secrets-least-privilege
-description: Secrets handling and least privilege: env-var secrets, token scope and expiry, path allow/deny lists, audit log, kill switch. Use when touching credentials, the console commit path or deploy config.
+description: "Secrets handling and least privilege: env-var secrets, token scope and expiry, path allow/deny lists, audit log, kill switch. Use when touching credentials, the console commit path or deploy config."
 user-invocable: false
 ---
 # Secrets and least privilege

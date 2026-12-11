@@ -1,6 +1,6 @@
 ---
 name: typescript-node
-description: TypeScript and Node conventions for this repo's functions, scripts and shared libraries. Use when writing or reviewing TS/JS code.
+description: "TypeScript and Node conventions for this repo's functions, scripts and shared libraries. Use when writing or reviewing TS/JS code."
 user-invocable: false
 ---
 # TypeScript / Node

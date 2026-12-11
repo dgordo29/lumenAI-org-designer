@@ -1,6 +1,6 @@
 ---
 name: design-tokens
-description: Design system and tokens: CSS custom properties, component specs and the handoff from design to code. Use when defining or using colors, spacing, radii, type or components.
+description: "Design system and tokens: CSS custom properties, component specs and the handoff from design to code. Use when defining or using colors, spacing, radii, type or components."
 user-invocable: false
 ---
 # Design systems and tokens

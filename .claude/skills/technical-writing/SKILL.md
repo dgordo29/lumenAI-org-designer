@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: Keep docs in docs/ accurate, short and cited. Use when creating or updating documentation.
+description: "Keep docs in docs/ accurate, short and cited. Use when creating or updating documentation."
 user-invocable: false
 ---
 # Technical writing

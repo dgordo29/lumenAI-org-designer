@@ -1,6 +1,6 @@
 ---
 name: test-automation
-description: Automated testing for LumenAI: Vitest unit and golden tests, MSW mocks, Playwright mobile/offline E2E, axe, Lighthouse CI. Use when writing or running tests.
+description: "Automated testing for LumenAI: Vitest unit and golden tests, MSW mocks, Playwright mobile/offline E2E, axe, Lighthouse CI. Use when writing or running tests."
 user-invocable: false
 ---
 # Test automation

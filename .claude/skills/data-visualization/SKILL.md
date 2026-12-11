@@ -1,6 +1,6 @@
 ---
 name: data-visualization
-description: Render the org chart and cost comparison so they read well on a phone and work for screen readers. Use when building or designing the org chart, role cards or cost views.
+description: "Render the org chart and cost comparison so they read well on a phone and work for screen readers. Use when building or designing the org chart, role cards or cost views."
 user-invocable: false
 ---
 # Data visualization: org chart and cost comparison

@@ -1,6 +1,6 @@
 ---
 name: apple-hig
-description: Apple Human Interface Guidelines applied to a web PWA: navigation, controls, sheets, feedback and iOS conventions. Use when designing flows and interactions.
+description: "Apple Human Interface Guidelines applied to a web PWA: navigation, controls, sheets, feedback and iOS conventions. Use when designing flows and interactions."
 user-invocable: false
 ---
 # Apple Human Interface Guidelines (for a web app)

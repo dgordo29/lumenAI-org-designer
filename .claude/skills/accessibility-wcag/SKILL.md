@@ -1,6 +1,6 @@
 ---
 name: accessibility-wcag
-description: WCAG 2.2 AA requirements for LumenAI's UI and how to test them. Use when designing, building or reviewing any screen.
+description: "WCAG 2.2 AA requirements for LumenAI's UI and how to test them. Use when designing, building or reviewing any screen."
 user-invocable: false
 ---
 # Accessibility (WCAG 2.2 AA)

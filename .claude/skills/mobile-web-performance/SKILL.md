@@ -1,6 +1,6 @@
 ---
 name: mobile-web-performance
-description: Mobile performance for the PWA: Core Web Vitals budgets, small bundles, image and icon pipeline, real-device checks. Use when adding front-end code or assets, or reviewing performance.
+description: "Mobile performance for the PWA: Core Web Vitals budgets, small bundles, image and icon pipeline, real-device checks. Use when adding front-end code or assets, or reviewing performance."
 user-invocable: false
 ---
 # Mobile web performance

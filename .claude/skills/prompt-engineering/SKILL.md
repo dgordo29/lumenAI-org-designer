@@ -1,6 +1,6 @@
 ---
 name: prompt-engineering
-description: Write and tune system prompts for the diagnostic crew and the build-team agents: clear roles, bounded outputs, consistent JSON. Use when writing or revising a prompt.
+description: "Write and tune system prompts for the diagnostic crew and the build-team agents: clear roles, bounded outputs, consistent JSON. Use when writing or revising a prompt."
 user-invocable: false
 ---
 # Prompt engineering

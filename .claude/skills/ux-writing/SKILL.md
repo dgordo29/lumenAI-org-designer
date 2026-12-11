@@ -1,6 +1,6 @@
 ---
 name: ux-writing
-description: Plain-language UX copy for LumenAI, with honest cost framing: estimates and ranges, never savings promises. Use when writing any user-facing text.
+description: "Plain-language UX copy for LumenAI, with honest cost framing: estimates and ranges, never savings promises. Use when writing any user-facing text."
 user-invocable: false
 ---
 # UX writing

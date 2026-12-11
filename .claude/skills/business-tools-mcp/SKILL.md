@@ -1,6 +1,6 @@
 ---
 name: business-tools-mcp
-description: Business tools, connectors and Model Context Protocol availability for small-business roles. Use when picking or checking connectors in crew outputs or the connector catalog.
+description: "Business tools, connectors and Model Context Protocol availability for small-business roles. Use when picking or checking connectors in crew outputs or the connector catalog."
 user-invocable: false
 ---
 # Business tools and MCP connectors
