@@ -31,6 +31,9 @@ orchestrator · meta-agent · software-architect · bls-data-engineer · pwa-mob
 
 Each agent loads its skills through the `skills:` frontmatter field. No agent uses the `fable` alias (D-10).
 
+### Knowledge folders (`knowledge/<agent-name>/`)
+Every build agent has its own knowledge folder: `docs/` holds reference notes from the official documentation, each with its source link and retrieval date; `examples/` holds two or three small worked examples, each with a `Verified:` line saying how it was run. Each agent's "Before you answer" section tells it to read its whole folder first and to prefer it over memory. `docs/decisions.md` still wins over any note. Examples are reference material, not app code: they don't ship and have no package.json.
+
 ### Diagnostic crew (`crew/`)
 The steps run in order. Each is one Claude call that returns JSON validated against its schema; code does all the math.
 

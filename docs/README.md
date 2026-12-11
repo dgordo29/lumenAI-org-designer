@@ -9,7 +9,7 @@ Background research for the team of expert agents that will build **LumenAI Org 
 
 The app **scopes and qualifies** an AI deployment. It never performs one.
 
-**Owner decisions are in [decisions.md](decisions.md) and override the research docs.** The build team is defined in [`.claude/agents/`](../.claude/agents), its skills in [`.claude/skills/`](../.claude/skills), and the runtime diagnostic crew in [`crew/`](../crew). See [`CLAUDE.md`](../CLAUDE.md).
+**Owner decisions are in [decisions.md](decisions.md) and override the research docs.** The build team is defined in [`.claude/agents/`](../.claude/agents), its skills in [`.claude/skills/`](../.claude/skills), and the runtime diagnostic crew in [`crew/`](../crew). Each build agent's reference notes and worked examples are in [`knowledge/<agent-name>/`](../knowledge). See [`CLAUDE.md`](../CLAUDE.md).
 
 Research date: 2026-12-11. Every doc cites its sources with URLs. Re-check prices, model IDs and vendor MCP status before building, because they change often.
 

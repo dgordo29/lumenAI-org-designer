@@ -1,0 +1,82 @@
+# 02-security-headers.toml - CSP and security headers for the LumenAI PWA (netlify.toml fragment).
+#
+# What: [[headers]] blocks to paste into netlify.toml (owned by netlify-engineer; it is on
+# the console deny-list). Every line is explained in the comment above it.
+# Why: OWASP CSP + HTTP Headers cheat sheets (see ../docs/content-security-policy.md).
+#
+# IMPORTANT (Netlify docs, custom headers): these rules apply to static files only. They do
+# NOT apply to Netlify Function responses, so /api/* functions must set their own headers
+# (Cache-Control: no-store, X-Content-Type-Options: nosniff, Content-Type).
+#
+# Replace YOUR-PROJECT-REF with the Supabase project ref. docs/03, 04 and 06 show
+# connect-src 'self' only; that would block browser calls to Supabase Auth (D-07).
+#
+# Verified: node 02-verify-headers.mjs -> TOML parsed with smol-toml 1.x; headless Chromium
+#   (Playwright 1.63) served a test page with these headers from a local Node server:
+#   same-origin script ran, inline script + inline handler + cross-origin script + framing
+#   + fetch to an unlisted origin were blocked by CSP, fetch to the Supabase origin was not
+#   blocked by CSP; 9 checks passed, 2026-12-11. Not verified on a real Netlify deploy.
+
+[[headers]]
+  # Applies to every static path on the site.
+  for = "/*"
+  [headers.values]
+    # CSP, one directive per line (TOML multi-line string; Netlify joins it into one header,
+    # so every directive must end with ';'):
+    #   default-src 'none'      - deny anything not listed below (allow-list stance).
+    #   script-src 'self'       - only our own JS files; no inline, no eval, no CDNs.
+    #   style-src 'self'        - only our own CSS files; no inline <style> or style="".
+    #   img-src 'self' data:    - own images plus data: URIs (small inline SVG icons).
+    #   font-src 'self'         - self-hosted fonts only.
+    #   connect-src 'self' https://YOUR-PROJECT-REF.supabase.co
+    #                           - fetch() to our /api/* functions and to Supabase Auth.
+    #   manifest-src 'self'     - the web app manifest (would fall back to default-src 'none').
+    #   worker-src 'self'       - the service worker /sw.js (same reason).
+    #   frame-ancestors 'none'  - nobody may frame us (clickjacking); replaces X-Frame-Options.
+    #   base-uri 'none'         - stops injected <base> tags re-pointing relative URLs.
+    #   form-action 'self'      - forms may only post to us.
+    #   object-src 'none'       - no plugins/<object>/<embed>.
+    #   upgrade-insecure-requests - any stray http:// subresource is fetched as https://.
+    Content-Security-Policy = '''
+      default-src 'none';
+      script-src 'self';
+      style-src 'self';
+      img-src 'self' data:;
+      font-src 'self';
+      connect-src 'self' https://YOUR-PROJECT-REF.supabase.co;
+      manifest-src 'self';
+      worker-src 'self';
+      frame-ancestors 'none';
+      base-uri 'none';
+      form-action 'self';
+      object-src 'none';
+      upgrade-insecure-requests;'''
+    # Never let the browser guess a MIME type (a .json served as script, etc.).
+    X-Content-Type-Options = "nosniff"
+    # Send only the origin to other sites, full URL to ourselves; never on https->http.
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # Legacy clickjacking header for old browsers; CSP frame-ancestors is the real control.
+    X-Frame-Options = "DENY"
+    # The OWASP sheet recommends 0: the old XSS auditor caused its own vulnerabilities.
+    X-XSS-Protection = "0"
+    # Turn off powerful features LumenAI never uses, for every origin.
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    # Keep our window out of the browsing-context group of any page that opens us.
+    Cross-Origin-Opener-Policy = "same-origin"
+    # Force HTTPS for 1 year. No 'preload' until the custom domain is final (OWASP warns that
+    # a long max-age plus a cert problem locks users out). Netlify serves HTTPS already.
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+[[headers]]
+  # The service worker must be revalidated on every load so a fixed sw.js ships quickly.
+  for = "/sw.js"
+  [headers.values]
+    # no-cache = store but revalidate before use (OWASP: it does not mean "do not store").
+    Cache-Control = "no-cache"
+
+[[headers]]
+  # The manifest is also revalidated so name/icon changes reach installed PWAs.
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "application/manifest+json"
