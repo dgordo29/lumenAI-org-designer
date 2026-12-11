@@ -1,0 +1,6 @@
+{
+  "name": "lumenai-example-role",
+  "version": "0.1.0",
+  "description": "Worked example for meta-agent: one new build-team subagent and its skill, wrapped as a plugin only so `claude plugin validate` can check them without Claude Code loading them into this repo's sessions.",
+  "author": { "name": "LumenAI build team" }
+}
