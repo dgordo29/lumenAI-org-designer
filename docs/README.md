@@ -18,12 +18,12 @@ Research date: 2026-12-11. Every doc cites its sources with URLs. Re-check price
 | # | Doc | What it answers |
 |---|-----|-----------------|
 | 1 | [Use case and market](01-use-case-and-market.md) | How small businesses adopt AI agents in 2026. The shift from advice decks to agent delivery and outcome-based pricing. A role-by-role table (bookkeeping, scheduling, customer service, lead follow-up, marketing, reporting, office admin, AP/AR, HR, inventory) with what agents can and can't do, approval points, connectors, MCP status and SOC codes. An agent-readiness rubric. |
-| 2 | [BLS OEWS data plan](02-bls-oews-data-plan.md) + [series plan JSON](data/oews-series-plan.json) | Series ID format, 40 occupations, the 10 largest Florida metros plus Florida statewide and national. A query budget that fits API v1's 25 queries a day. A build-time fetch script, snapshot schema, refresh schedule and fallbacks. |
+| 2 | [BLS OEWS data plan](02-bls-oews-data-plan.md) + [series plan JSON](data/oews-series-plan.json) | Series ID format, 44 occupations (D-19), the 10 largest Florida metros plus Florida statewide and national. A query budget that fits API v1's 25 queries a day. A build-time fetch script, snapshot schema, refresh schedule and fallbacks. |
 | 3 | [PWA installability](03-pwa-installability.md) | What makes the app installable on Android and iPhone. Manifest, service worker and caching rules. Netlify `_headers`. When to use a native wrapper (TWA or Capacitor). |
 | 4 | [Architecture](04-architecture.md) | Static site + Netlify Functions. The five-agent diagnostic as a sequence of short calls with state in Netlify Blobs. Zod schemas for each step. Cost arithmetic in code. Front-end rendering. |
 | 5 | [Agent Console](05-agent-console.md) | A password-gated page that lists `.claude/agents`, lets the user chat with each agent, and commits agent-proposed changes to GitHub only after the user clicks Approve. Covers the security model, path allow-list, fine-grained token, long jobs and a threat model. |
 | 6 | [Access and cost control](06-access-and-cost-control.md) | The public sample report (no API call). Sign-in. A server-side daily quota and spend caps. Cost per run and per month. Privacy and data retention. |
-| — | [Decision log](decisions.md) | The owner's 16 decisions (D-01 to D-16). These override the research docs. |
+| — | [Decision log](decisions.md) | The owner's decisions (D-01 to D-29). These override the research docs. |
 | 7 | [Testing and accessibility](07-testing-and-accessibility.md) | Test pyramid, LLM fixtures and evals, prompt-injection cases, Playwright mobile and offline tests, a WCAG 2.2 AA checklist, CI pipeline and definition of done. |
 | — | [Expert roster](expert-roster.md) | The build team (14 Claude Code subagents) and the five-agent diagnostic crew, kept separate. Gives each role a one-line job and a skill matrix showing which agents share each skill. |
 
@@ -46,12 +46,12 @@ Research date: 2026-12-11. Every doc cites its sources with URLs. Re-check price
   - Fetch hourly median (data type 08) only, with v1 and no key (D-03). Derive monthly as hourly × 173.33 and annual as hourly × 2,080, both flagged `derived` (D-04). This totals 22 queries, under the 25-a-day v1 limit.
   - A resume cursor carries unfinished work to the next day.
   - Refresh with a monthly GitHub Actions run that opens a PR (not a Netlify scheduled function, which is capped at 30 s).
-  - Fallbacks, in order: BLS downloadable spreadsheets, then PayCrunch state JSON. PayCrunch is low fidelity, annual-only, and covers only 21 of the 40 occupations for Florida. Its file is `https://paycrunch.co/api/v1/state-wages.json`. As of 2026-12-11 it is no longer listed on mcp-api.netlify.app.
+  - Fallbacks, in order: BLS downloadable spreadsheets, then PayCrunch state JSON. PayCrunch is low fidelity, annual-only, and covers only 21 of the original 40 occupations for Florida (the 4 added by D-19 are unchecked). Its file is `https://paycrunch.co/api/v1/state-wages.json`. As of 2026-12-11 it is no longer listed on mcp-api.netlify.app.
 - **Claude API:** called only from Netlify Functions, with the key in a secret environment variable.
   - Diagnostic crew: `claude-sonnet-5-5` ($2 / $10 per million tokens) by default, and `claude-haiku-5-5` ($0.10 / $0.50) for the Connector Architect and Unit Economist steps (D-08). No `fable` alias anywhere (D-10).
   - Forced `tool_choice` returns a 400 on Sonnet 5.5. Use structured outputs (`output_config.format`) or `strict: true` tools with `tool_choice: auto`.
   - Always check for `stop_reason: "refusal"`.
-- **Estimated cost per diagnostic** (estimate, not a measurement): about $0.10–$0.25 with the D-08 model mix. A per-user quota alone doesn't cap total spend, so the 30-a-day global cap, a monthly cap and an Anthropic Console spend limit also apply (D-11).
+- **Estimated cost per diagnostic** (estimate, not a measurement): about $0.11–$0.28 with the D-08 model mix at effort `high` (D-20); monthly cap 600 runs and $168. A per-user quota alone doesn't cap total spend, so the 30-a-day global cap, a monthly cap and an Anthropic Console spend limit also apply (D-11).
 - **Sign-in:** Supabase Auth (D-07). Live runs: 3 per user per day and 30 per day in total, resetting at midnight America/New_York, plus a monthly cap (D-11).
 - **Agent Console security:**
   - Single admin password stored as an Argon2id hash, with a signed `__Host-` HttpOnly session cookie.
