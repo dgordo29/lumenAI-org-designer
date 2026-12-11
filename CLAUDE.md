@@ -11,7 +11,7 @@ The app **scopes and recommends; it never connects to a customer's real systems*
 **Stack:** a static front end, Netlify Functions for the Claude and GitHub calls and for running the crew, Netlify Blobs, a build-time BLS wage snapshot, and Supabase Auth. There are no other servers.
 
 ## Read first
-- [`docs/decisions.md`](docs/decisions.md): owner decisions D-01 to D-16. **They override every other doc.**
+- [`docs/decisions.md`](docs/decisions.md): owner decisions D-01 to D-29. **They override every other doc.**
 - [`docs/README.md`](docs/README.md): the research docs index.
 - [`docs/expert-roster.md`](docs/expert-roster.md): every role and the skills matrix.
 
@@ -43,7 +43,7 @@ The steps run in order. Each is one Claude call that returns JSON validated agai
 4. `04-approval-officer.md` (Sonnet 5.5): human approval gates, risks, pilot steps
 5. `05-unit-economist.md` (Haiku 5.5): workload and token ranges, **no money**; `economics.ts` computes costs
 
-Every step targets p95 ≤ 30 s (≤ 15 s for Haiku) under a 45 s hard timeout, well under Netlify's 60 s sync limit. A step that can't meet that moves to a background function (D-09).
+Every step targets p95 ≤ 30 s (≤ 15 s for Haiku) under a 45 s hard timeout, well under Netlify's 60 s sync limit. A step that can't meet that moves to a background function (D-09). Every step runs at effort `high` (D-20). The SDK client uses `maxRetries: 0` with a 45 s timeout; our step runner retries a failed step up to 2 times, each as a new call (D-21, D-27). Schemas sent to the API carry no min/max bounds; zod checks them after parsing (D-23).
 
 ## How the team works
 
@@ -63,8 +63,9 @@ Every step targets p95 ≤ 30 s (≤ 15 s for Haiku) under a 45 s hard timeout, 
 - **Commit and push every change directly to `main`.** The Agent Console also commits straight to main after the user clicks Approve (D-12).
 - No secrets in the browser. The Claude API key, GitHub token and Supabase secrets live only in Netlify Function env vars (set in the Netlify UI, not `netlify.toml`).
 - GitHub access uses a fine-grained PAT limited to this one repository (D-14). Agent Console commits only touch allow-listed paths.
-- Wages: BLS API v1, no key, median hourly only. Monthly = hourly × 173.33 and annual = hourly × 2,080, both labeled **derived** (D-03, D-04). The snapshot refreshes monthly through a GitHub Actions pull request. Fallbacks: the OEWS downloadable files, then PayCrunch last (D-05, D-06).
-- Agent costs are always labeled **estimates**, with their assumptions shown (D-16). Don't use the banned words listed in D-16.
-- Live diagnostics: 3 per signed-in user per day, 30 per day across all users, resetting at midnight America/New_York, plus a monthly cap (D-11). The public sample report (D-15) needs no API call.
-- Netlify Free plan only (D-13).
+- Wages: BLS API v1, no key, median hourly only. Monthly = hourly × 173.33 and annual = hourly × 2,080, both labeled **derived** (D-03, D-04). The snapshot covers 44 occupations (D-19) and refreshes monthly, or on demand, through a GitHub Actions pull request (D-29). Fallbacks: the OEWS downloadable files, then PayCrunch last (D-05, D-06).
+- Agent costs are always labeled **estimates**, with their assumptions shown (D-16). Don't use the banned words listed in D-16 in claims or marketing copy; control labels such as a "Save" button are exempt (D-28).
+- Live diagnostics: 3 per signed-in user per day, 30 per day across all users, resetting at midnight America/New_York, plus a monthly cap of 600 runs and $168 (D-11, D-20). A run counts once when it starts; step retries are free (up to 2 per step); runs that fail from our error are refunded; every API call counts toward the spend caps (D-27). The public sample report (D-15) needs no API call.
+- Netlify Free plan only (D-13). About 20 deploying Approves a month fit; commits that only touch `docs/`, `knowledge/`, `.claude/` or `crew/` don't deploy (D-17).
+- CI runs `scripts/check-agent-frontmatter.py` (no `fable`, valid frontmatter) and the script tests on every push (D-25).
 - The business description is untrusted input: prompt-injection defenses apply at every crew step.
