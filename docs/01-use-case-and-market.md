@@ -1,5 +1,7 @@
 # 01 — Use Case and Market
 
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+
 **Project:** LumenAI Org Designer
 **Purpose of this doc:** Give the build team (human or agent) a grounded picture of who the product serves, what the market looks like as of December 2026, which small-business roles AI agents can realistically staff, and how the Process Archaeologist and Approval Officer agents should score "agent-readiness."
 **Date of research:** 2026-12-11. All sources were accessed on that date unless noted.

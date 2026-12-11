@@ -1,5 +1,7 @@
 # 02 — BLS OEWS Wage Data Plan
 
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+
 **Status:** research and design, ready to implement · **Researched:** 2026-12-11 · **Companion config:** [`docs/data/oews-series-plan.json`](data/oews-series-plan.json)
 
 LumenAI Org Designer compares what each proposed AI-agent role costs per month with the local **median wage** for the human occupation it would cover. The figures come from the U.S. Bureau of Labor Statistics (BLS) Occupational Employment and Wage Statistics (OEWS) program. This document is the plan the implementing agents follow: what to fetch, how to fit inside the free API limits, how to build and refresh a static snapshot, and what to fall back to.
@@ -216,7 +218,7 @@ If the budget runs out (because of 429s, retries, or more occupations later), th
 
 The next run (the next UTC day) loads the partial results and the cursor and continues. The snapshot is only replaced once **all required series** are fetched, or have been explicitly confirmed as unpublished.
 
-### 5.4 Strong recommendation: register a v2 key
+### 5.4 Option not taken: a v2 key (decision D-03 keeps v1, no key)
 
 A free v2 key ([registration](https://data.bls.gov/registrationEngine/)) gives 500 queries/day and 50 series/query ([API FAQ](https://www.bls.gov/developers/api_faqs.htm)). Both `08` and `13` for all 12 areas (960 series) then take 20 queries, with no derivation, no cursor and plenty of headroom. Store it as the `BLS_API_KEY` GitHub secret and send it as `"registrationkey"` in the v2 POST body to `https://api.bls.gov/publicAPI/v2/timeseries/data/` ([v2 signatures](https://www.bls.gov/developers/api_signature_v2.htm)). The key only lives in CI, never in the client bundle. The script supports both modes, and v1 stays the zero-setup default.
 

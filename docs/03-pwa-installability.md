@@ -1,5 +1,7 @@
 # 03 — PWA Installability, Offline Strategy and Native-Wrapper Decision
 
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+
 **Project:** LumenAI Org Designer (static site + Netlify Functions, Claude API called server-side)
 **Audience:** implementing agents
 **Research date / sources accessed:** 2026-12-11

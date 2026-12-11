@@ -1,5 +1,7 @@
 # 07 — Testing Strategy and Accessibility
 
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+
 > Status: research / build guidance. Last verified 2026-12-11.
 > Audience: the agents and people building LumenAI Org Designer. Every rule here should become a test, a CI step, or a checklist item.
 

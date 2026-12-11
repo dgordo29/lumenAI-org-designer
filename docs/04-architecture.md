@@ -1,5 +1,7 @@
 # 04 — Architecture
 
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+
 > Status: research / design proposal, verified 2026-12-11. Every Netlify fact below links to the page it came from (see [Sources](#7-sources)). The Claude API facts were checked against Anthropic's docs in Nov–Dec 2026. Numbers marked **(derived)** are my own arithmetic from cited inputs.
 
 LumenAI Org Designer is a static PWA on Netlify with a few Netlify Functions (Node/TypeScript). A small-business owner describes their company. Five agents then run in order: **Process Archaeologist → Org Designer → Connector Architect → Approval Officer → Unit Economist**. Each agent is one short Claude call that returns schema-validated JSON. **The model never does cost arithmetic.** It only picks roles, task hours, SOC codes and token/volume assumptions; code does all the multiplying. The tool scopes and qualifies an AI deployment. It never performs one.
@@ -278,7 +280,7 @@ export const Step5Assumptions = z.object({
     agentTasksPerMonth: z.object({ low: z.number().min(0), high: z.number().min(0) }),
     inputTokensPerTask:  z.object({ low: z.number().int().min(0).max(200000), high: z.number().int().min(0).max(200000) }),
     outputTokensPerTask: z.object({ low: z.number().int().min(0).max(64000),  high: z.number().int().min(0).max(64000) }),
-    modelTier: z.enum(["opus", "sonnet", "haiku"]),
+    modelTier: z.enum(["sonnet", "haiku"]),   // D-08: crew runs on Sonnet 5.5 / Haiku 5.5
     humanComparison: z.enum(["task-hours", "full-role"]),
   })),
   caveats: z.array(z.string().max(200)).max(8),
@@ -322,7 +324,7 @@ agentMonthly_r = modelCost_r + platform_r + review_r + oversightBuffer_r
 
 humanMonthly_r =
    task-hours:  Σ_tasks(r) freq × minutes/60 × wage(soc_r, area) × (1 + benefitsLoad)
-   full-role:   annualMedian(soc_r, area) / 12 × (1 + benefitsLoad)
+   full-role:   medianHourly(soc_r, area) × 173.33 × (1 + benefitsLoad)   # D-04, labeled derived
 ```
 
 - `wage()` takes the OEWS **hourly median** for the SOC × area from `wages-snapshot.json`. If the metro value is missing or suppressed, it falls back to national and adds a caveat. Its range is the 25th–75th percentile when the snapshot includes them, otherwise median ±0.

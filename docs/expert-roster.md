@@ -14,7 +14,7 @@ There are no other servers. Every role below works inside that boundary. An expe
 | | **Build team** | **Diagnostic crew** |
 |---|---|---|
 | What they are | Claude Code subagents that design, build, test and deploy the app | Runtime agents inside the product that analyze a visitor's business |
-| Where they live | `.claude/agents/*.md` (YAML frontmatter + system prompt) | Prompts and zod schemas in source code (e.g. `src/crew/`), called from Netlify Functions |
+| Where they live | `.claude/agents/*.md` (YAML frontmatter + system prompt) | Markdown specs in `crew/` (prompt, model, inputs, output JSON schema, rules), loaded by Netlify Functions |
 | Who runs them | Developers in Claude Code, and the owner through the **Agent Console** | The Netlify Functions of the diagnostic pipeline, in a fixed order, once per run |
 | What they can touch | The repository (in the console, only allow-listed paths and only after the owner clicks Approve) | Nothing outside their own JSON output. No tools, no repo, no business systems |
 | Output | Code, docs, reviews, commits | One schema-valid JSON object per step |
@@ -43,7 +43,7 @@ The `name` column is the file name in `.claude/agents/` and the `name` frontmatt
 | 11 | `ui-designer-apple-liquid-glass` | **Sable** | Designs the visual language: Apple-style Liquid Glass materials, type, color, iconography, motion and components, in light and dark mode, while keeping contrast accessible. | design tokens, visual specs |
 | 12 | `ux-designer-apple-hig` | **Wren** | Designs flows and interaction by Apple's Human Interface Guidelines. Covers intake, waiting on the crew, reading the report, install prompts, sign-in and quota, console review/approve, and plain-language copy. | flows, wireframes, UX copy |
 | 13 | `qa-engineer` | — | Owns quality. Covers the test strategy, unit/integration/E2E suites, LLM fixtures, accessibility audits, mobile device checks and release sign-off. | 07-testing-and-accessibility |
-| 14 | `netlify-engineer` | — | Owns the platform. Covers `netlify.toml`, builds, deploy previews, Functions config and limits, environment variables and secrets, Blobs stores, rate-limit rules, Identity, scheduled jobs and the CI that ships to `main`. | 06-access-and-cost-control (platform parts) |
+| 14 | `netlify-engineer` | — | Owns the platform. Covers `netlify.toml`, builds, deploy previews, Functions config and limits, environment variables and secrets, Blobs stores, rate-limit rules, Supabase Auth setup, scheduled jobs and the CI that ships to `main`. | 06-access-and-cost-control (platform parts) |
 
 ### Why only one added role
 
@@ -105,7 +105,7 @@ The crew runs in this order, one short Netlify Function call per step. Each step
 | 4 | **Approval Officer** | Places human-approval gates wherever a mistake is costly or hard to undo: money movement, external messages, legal/tax, hiring and refunds. Rates each role's readiness. | approval checkpoints per role, readiness scores, risks |
 | 5 | **Unit Economist** | Estimates each agent role's workload (task volume, tokens per task, human review minutes) so code can compare monthly agent cost with the local median wage. | volume and token assumptions per role (numbers in, no dollars out) |
 
-The crew is part of the product, not the build team. It is designed and tested by `diagnostic-crew-engineer` and checked for realism by `smb-operations-analyst`. Its prompts live in source, never in `.claude/agents/`.
+The crew is part of the product, not the build team. It is designed and tested by `diagnostic-crew-engineer` and checked for realism by `smb-operations-analyst`. Its specs live in `crew/`, never in `.claude/agents/`.
 
 ---
 
@@ -124,7 +124,7 @@ Skills are listed once. "Primary" means the agent owns the skill and is the revi
 | **Schema design and validation (zod / JSON Schema)** | Strict input/output contracts, versioning, validation at every boundary | software-architect | diagnostic-crew-engineer, agent-console-engineer, bls-data-engineer, qa-engineer |
 | **Netlify Functions** | v2 API, the 60 s sync / 15 min background / 30 s scheduled limits, streaming, config | netlify-engineer | agent-console-engineer, diagnostic-crew-engineer, software-architect, security-engineer |
 | **Netlify Blobs** | Stores, strong consistency, `onlyIfMatch`/`onlyIfNew` conditional writes, retention | netlify-engineer | agent-console-engineer, diagnostic-crew-engineer, software-architect |
-| **Netlify platform ops** | `netlify.toml`, builds, deploy previews, env vars and secrets, Identity, rate-limit rules | netlify-engineer | security-engineer, pwa-mobile-engineer |
+| **Netlify platform ops** | `netlify.toml`, builds, deploy previews, env vars and secrets, Supabase Auth, rate-limit rules | netlify-engineer | security-engineer, pwa-mobile-engineer |
 | **CI/CD (GitHub Actions)** | Lint/test/build pipelines, scheduled jobs, PR checks | netlify-engineer | qa-engineer, bls-data-engineer |
 | **Claude API** | Messages API, structured outputs, `strict` tools, streaming, effort, refusals, fallbacks, caching, token cost | agent-console-engineer, diagnostic-crew-engineer | meta-agent, software-architect, security-engineer |
 | **Prompt engineering** | System prompts, few-shot examples, keeping outputs bounded and consistent | diagnostic-crew-engineer | meta-agent, agent-console-engineer |
@@ -200,4 +200,4 @@ The `meta-agent` should turn Part 1 into fourteen `.claude/agents/*.md` files. E
 - a system prompt built from the job line, the primary and shared skills, the owned docs and the review pairs above
 - Sable's and Wren's personas, written into their prompts
 
-Crew agents (Part 2) are built separately by `diagnostic-crew-engineer` as source code under `src/crew/`.
+Crew agents (Part 2) are specified in `crew/*.md` and maintained by `diagnostic-crew-engineer`.

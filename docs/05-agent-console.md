@@ -1,5 +1,7 @@
 # 05 — Agent Console: design and security research
 
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+
 Status: research / design input for implementers. Date: 2026-12-11.
 Scope: the password-gated "Agent Console" inside the deployed LumenAI Org Designer PWA (Netlify static site + Netlify Functions, Node/TypeScript, one GitHub repo).
 
@@ -157,7 +159,7 @@ Model facts below were supplied as verified from Anthropic docs ([models overvie
 | `haiku` | `claude-haiku-5-5` |
 | `inherit` / omitted | `CONSOLE_DEFAULT_MODEL` env (default `claude-opus-5-5`) |
 | full ID (e.g. `claude-opus-5-5`) | passed through **only if** it is in a server allow-list |
-| `fable` | `claude-fable-5-2` (most capable, $8 / $40 per MTok; allow only if the owner opts in, because it costs 2× Opus 5.5) |
+| `fable` | **rejected** (decision D-10): the manifest build fails |
 | unknown | app default, plus a build-time warning |
 
 ### 3.3 The `propose_change` tool
@@ -302,7 +304,7 @@ The preamble is guidance only. The real enforcement is server-side (§4).
 | Check | Rule |
 |---|---|
 | Path normalization | POSIX, relative, no `..`, no leading `/`, no `\`, no NUL/control chars, NFC-normalized, case-insensitive comparison against the deny-list |
-| Allow-list | `site/**`, `src/**`, `docs/**`, `.claude/agents/**` (configurable, default-deny everything else) |
+| Allow-list | `site/**`, `src/**`, `docs/**`, `.claude/agents/**`, `.claude/skills/**`, `crew/**` (configurable, default-deny everything else). `.claude/skills/**` and `crew/**` were added with the build-team and crew files on 2026-12-11. |
 | Deny-list (wins over allow) | `netlify.toml`, `netlify/**` (all functions, including the console's own code), `scripts/**` (build scripts run in CI with secrets), `package.json`, any lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`), `.github/**`, `.claude/settings*.json`, `.claude/hooks/**`, `_headers`, `_redirects`, `.env*`, `*.pem`, `*.key`, anything matching `/secret|credential|token/i`, and any file that imports from `netlify/functions` |
 | Count / size | ≤ 20 files. ≤ 200 KB per file. ≤ 1 MB total |
 | Text only | Valid UTF-8, no NUL bytes, extension allow-list (`.ts .tsx .js .css .html .md .json .svg .webmanifest`) |

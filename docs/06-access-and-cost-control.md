@@ -1,5 +1,7 @@
 # 06 — Access and Cost Control
 
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+
 > Status: research / design proposal, verified 2026-12-11. Companion to [04-architecture.md](./04-architecture.md). Facts link to sources in [§6](#6-sources). Numbers marked **(derived)** are my own arithmetic.
 
 Goal: anyone can see what the tool produces, but only signed-in users can spend API money. That spend is bounded **per user, per IP, per day and per month**, and every bound is enforced server-side.
@@ -7,13 +9,13 @@ Goal: anyone can see what the tool produces, but only signed-in users can spend 
 ```mermaid
 flowchart TD
   V[Visitor] -->|no account| S[Static sample report<br/>site/data/sample-report.json<br/>0 API calls]
-  V -->|signs in| A[Netlify Identity session<br/>nf_jwt cookie]
+  V -->|signs in| A[Supabase Auth session<br/>Bearer access token]
   A --> R{POST /api/diagnostic/start}
   R -->|Netlify rateLimit per IP| RL[429 if over window]
   R --> C1{origin + JSON + length checks}
   C1 --> C2{global breaker:<br/>today's spend < daily cap<br/>and month < monthly cap?}
   C2 -->|no| X1[503 'busy, try tomorrow']
-  C2 --> C3{user quota today < 3?<br/>CAS increment}
+  C2 --> C3{user today < 3 and<br/>all users today < 30?<br/>CAS increments, Eastern day}
   C3 -->|no| X2[429 'daily limit reached']
   C3 --> OK[201 runId → 5 steps]
   OK --> L[each step adds actual usage cost<br/>to spend ledger]
@@ -23,47 +25,44 @@ flowchart TD
 
 ## 1. Public visitors: pre-run sample report
 
-- Ship `site/data/sample-report.json`: a full `Report` (doc 04 §3.5) for a fictional Tampa landscaping company, generated once by the real pipeline and committed. A snapshot test keeps it in step with the code.
+- Ship `site/data/sample-report.json`: a full `Report` (doc 04 §3.5) for a hypothetical 14-person Tampa property management company ("Bayside Keys Property Management", decision D-15), generated once by the real pipeline and committed. A snapshot test keeps it in step with the code.
 - The landing page renders it with the same components as a live report, labelled "Sample report — sign in to run your own".
 - Nothing on the public path calls a function. Static assets are served from the CDN and precached by the service worker, so cost is close to zero.
 
 ---
 
-## 2. Sign-in for "signed-in users"
+## 2. Sign-in for "signed-in users": Supabase Auth (decision D-07)
 
-### 2.1 Netlify Identity status (as of 2026-12-11)
+The owner chose **Supabase Auth**, not Netlify Identity. Netlify Identity is still supported (its 2025 deprecation was reversed on 2026-02-19), and Clerk was also considered; see the git history of this doc for that comparison.
 
-Netlify Identity is **supported, not deprecated**. Netlify announced its deprecation in early 2025 alongside the Auth0 extension. On **2026-02-19** it reversed this by editing the same blog post: Identity "will continue as a supported authentication option" ([Netlify blog](https://www.netlify.com/blog/auth0-extension-identity-changes/), summarized in a [community forum post](https://answers.netlify.com/t/netlify-identity-is-staying-feb-2026-reversal-what-changed-whos-affected-and-how-to-proceed/162733)). The current docs say Identity is available **on all credit-based plans at no additional cost**, with unlimited active users. They also list email/password signup, Google/GitHub/GitLab/Bitbucket login, and **server-side user verification in Functions** ([Identity overview](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/overview/)). For new code, use the **`@netlify/identity`** package, not the old widget or gotrue-js. Git Gateway is still deprecated, but it is irrelevant here.
-
-### 2.2 Options
-
-| | **Netlify Identity** (`@netlify/identity`) | **Clerk** | **Supabase Auth** |
-|---|---|---|---|
-| Cost at our scale | $0, unlimited users on credit-based plans ([docs](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/overview/)) | Free up to 50,000 monthly retained users ([clerk.com/pricing](https://clerk.com/pricing)) | Free plan includes 50,000 MAU ([supabase.com/pricing](https://supabase.com/pricing), [third-party summary](https://catdoes.com/blog/supabase-pricing)). Free projects reportedly pause after 7 days of inactivity ([third-party](https://www.jetadmin.io/blog/supabase-pricing-2026-guide-to-plans-limits-and-real-world-costs/), verify) |
-| Netlify integration | Native: `getUser()` in Functions/Edge, Identity event functions, role-based redirects ([use in functions](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/use-identity-in-functions/)) | Generic: verify JWT in function with Clerk's backend SDK/JWKS | Generic: verify JWT with Supabase client/JWKS |
-| Effort | Lowest: enable in UI, one package | Low to medium: hosted UI components, extra vendor | Medium: a project plus a database you don't otherwise need |
-| Gaps | No MFA/enterprise SSO (Netlify points to the **Auth0 extension** for those); custom email templates are Pro+ | Vendor lock-in, extra script on the page | Overkill for auth only |
-
-**Recommendation: Netlify Identity** with Google sign-in plus email/password. It costs nothing, needs no extra vendor, and verification is one call. Auth0 is the documented upgrade path if MFA or SSO is ever required. Wrap auth behind `src/lib/auth.ts` (`requireUser(req) → {id, roles}`) so swapping to Clerk later only changes that one file.
-
-### 2.3 Server-side verification
+| Item | Detail | Source |
+|---|---|---|
+| Browser client | `@supabase/supabase-js` with `SUPABASE_URL` and the **publishable (anon) key**. Both are public by design. The service-role/secret key is never shipped and isn't needed. | [Supabase JWTs](https://supabase.com/docs/guides/auth/jwts) |
+| Sign-in methods | Email magic link plus Google OAuth. No passwords to store. | Supabase Auth docs |
+| Server-side check | Every function call sends `Authorization: Bearer <access_token>`. The function calls `supabase.auth.getClaims(token)`, which verifies the JWT against the project's JWKS (`/auth/v1/.well-known/jwks.json`) when asymmetric signing keys are on. The user ID is `claims.sub`. | [getClaims](https://supabase.com/docs/reference/javascript/auth-getclaims), [signing keys](https://supabase.com/docs/guides/auth/signing-keys) |
+| Signing keys | Turn on **asymmetric JWT signing keys**. With a legacy HS256 shared secret, verification needs a round trip to the Auth server. | [signing keys](https://supabase.com/docs/guides/auth/signing-keys) |
+| Free plan | 50,000 MAU. **Free projects pause after 7 days of low activity**, and nobody can sign in while a project is paused. Mitigate with a keep-alive or a paid plan (decision log D-07). | [billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
+| Data kept by Supabase | Email and OAuth identity only. Quotas, runs and the spend ledger stay in Netlify Blobs. | D-01, D-07 |
 
 ```ts
-// src/lib/auth.ts
-import { getUser } from "@netlify/identity";
-export async function requireUser(req: Request) {
-  verifySameOrigin(req);                       // CSRF: Origin must equal site URL
-  if (req.headers.get("content-type") !== "application/json") throw httpError(415);
-  const user = await getUser();                // reads/validates the nf_jwt session cookie
-  if (!user) throw httpError(401);
-  return { id: user.id, roles: user.roles };   // key quotas on user.id, never email
+// src/lib/auth.ts — server side, used by every protected function
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+export async function requireUser(req: Request): Promise<{ userId: string; email?: string }> {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) throw httpError(401, "sign_in_required");
+  const { data, error } = await supabase.auth.getClaims(token);
+  if (error || !data?.claims?.sub) throw httpError(401, "invalid_session");
+  return { userId: data.claims.sub, email: data.claims.email };
 }
 ```
 
-- `getUser()` returns the Identity `User` or `null`. Roles come from `app_metadata.roles` in the JWT ([use in functions](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/use-identity-in-functions/)). Give an `admin` role through a `userSignup` handler or the UI to bypass quotas for testing.
-- The session lives in cookies (`nf_jwt`, `nf_refresh`), so the POST endpoints need CSRF protection. Netlify ships `verifyRequestOrigin(request)` for login/signup handlers, and the same `Origin` check applies to `/start` (same page). Requiring `application/json` also forces a CORS preflight for cross-site callers.
-- Don't confuse this with `context.user` in the Functions API. That field is the *Netlify account* used for team-login-protected sites, not an Identity user ([Functions API → user](https://docs.netlify.com/build/functions/api/)).
-- Optional: a `userValidate` handler can call `event.deny()` to block disposable-email signups ([same page](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/use-identity-in-functions/)).
+- Never trust a user ID sent in the request body. Use only `claims.sub` from the verified token.
+- Check `Origin` against the site URL on every POST.
 
 ---
 
@@ -115,7 +114,7 @@ export async function chargeDailyRun(userId: string, runId: string, limit = 3) {
 
 - **Spend ledger:** `spend/{YYYY-MM-DD}` = `{ usd, inTok, outTok, runs }`. After each Claude call, the step adds the **actual** cost computed from `response.usage` × `pricing.json`. That includes `cache_read_input_tokens` and `cache_creation_input_tokens`, and output tokens include thinking. The update uses the same CAS loop and runs in `context.waitUntil()` so it doesn't delay the response ([Functions API](https://docs.netlify.com/build/functions/api/)).
 - **Admission check at `/start`:** `todayUsd + inflightReserve ≤ DAILY_CAP_USD` and `Σ spend/{YYYY-MM-*} ≤ MONTHLY_CAP_USD`. The monthly sum comes from `list({ prefix: "2026-12-" })` plus up to 31 small reads. Cache the monthly total in `spend/month-2026-12` and update it with the daily one. `inflightReserve` = runs started in the last 15 min that have not finished × worst-case run cost ($0.82, §4). This stops a burst from overshooting the cap.
-- Config via env vars (Functions scope): `DAILY_CAP_USD=25`, `MONTHLY_CAP_USD=300`, `USER_DAILY_RUNS=3`, `MAX_DESCRIPTION_CHARS=6000`.
+- Config via env vars (Functions scope): `USER_DAILY_RUNS=3`, `GLOBAL_DAILY_RUNS=30` (D-11), `MONTHLY_RUN_CAP=600`, `MONTHLY_SPEND_CAP_USD=150` (defaults pending owner confirmation), `DAILY_CAP_USD=10`, `MAX_DESCRIPTION_CHARS=6000`.
 - **Hard backstop outside our code:** use a dedicated Anthropic Console workspace and API key for this app, and set a workspace **spend limit** at or a little above `MONTHLY_CAP_USD`. If our ledger has a bug, Anthropic stops the spend ([Anthropic rate & spend limits](https://platform.claude.com/docs/en/api/rate-limits)). If you use Netlify AI Gateway instead, its per-team per-minute credit limit is the backstop, and on paid plans the credit auto-recharge setting limits the bill ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/), [pricing](https://www.netlify.com/pricing/)).
 
 ### 3.4 Per-IP rate limiting (Netlify built-in)
@@ -185,12 +184,12 @@ Without thinking tokens (7.5K–15K output), Opus would be $0.21–$0.42. Thinki
 | Data | Where | Retention |
 |---|---|---|
 | Business description, step outputs, report | Blobs `runs/{date}/{ulid}/…` (site-wide store, us-east-2 unless `region` is passed on every call) | **30 days**, then deleted by a scheduled sweep. User can delete sooner from "My runs". |
-| Run meta: ownerId (Identity user id), status, model, token usage | Blobs `runs/…/meta` | 30 days, with the run |
+| Run meta: ownerId (Supabase user id), status, model, token usage | Blobs `runs/…/meta` | 30 days, with the run |
 | Quota counters `quota/{userId}/{date}` | Blobs | 7 days |
 | Spend ledger `spend/{date}` | Blobs (aggregates, no user data) | 13 months |
-| Email, password hash, OAuth identity | Netlify Identity | Until the account is deleted (Identity admin API / UI) |
+| Email, OAuth identity | Supabase Auth | Until the account is deleted (Supabase dashboard / admin API) |
 | IP address | Not stored by us (Netlify rate limiting counts it internally) | — |
-| `ANTHROPIC_API_KEY` | Netlify env var, Functions scope, "Contains secret values" | Never sent to the browser; the browser only calls `/api/*` |
+| `ANTHROPIC_API_KEY` | Netlify env var marked "Contains secret values" (scopes are a paid feature; Free plan, D-13) | Never sent to the browser; the browser only calls `/api/*` |
 
 - **Retention sweep:** `retention-sweep.mts` with `schedule: "@daily"`. Scheduled functions are limited to **30 s**, run only on **published deploys**, use UTC cron, and can be triggered manually with "Run now" ([Scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/)). The sweep lists `runs/` with prefixes for dates older than 30 days and deletes keys until ~25 s have passed. Anything left over is picked up the next day. Blobs in site-wide stores are **never removed automatically**, and deleting a deploy only affects deploy-specific stores ([Blobs → limitations](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)).
 - **Keys can't be tampered with:** keys are built server-side from `user.id`/`runId`, never from raw client input, following Netlify's sensitive-data guidance (same page).
