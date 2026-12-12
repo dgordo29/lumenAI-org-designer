@@ -59,10 +59,17 @@ const proposal = {
 const baseBlobShas = { "site/index.html": SHA_INDEX, "docs/console-notes.md": null, "docs/old.md": SHA_OLD_DOC };
 
 test("allow-list accepts the six allowed roots", () => {
-  for (const p of ["site/index.html", "src/lib/console/policy.ts", "docs/05-agent-console.md",
+  for (const p of ["site/index.html", "src/ui/report-view.ts", "docs/05-agent-console.md",
     ".claude/agents/agent-console-engineer.md", ".claude/skills/ux-writing/SKILL.md", "crew/org-designer.md"]) {
     assert.equal(checkPath(p).ok, true, p);
   }
+});
+
+test("D-31/D-32: enforcing code, console UI, PWA control files and tool configs are denied", () => {
+  const cases = { "src/lib/economics.ts": "enforcing code", "src/lib/schemas/step2.ts": "enforcing code",
+    "site/console/app.js": "site/console/**", "site/sw.js": "pwa control file", "site/manifest.webmanifest": "pwa control file",
+    "site/vite.config.ts": "tool config", "tsconfig.json": "tool config", "src/.babelrc.json": "tool config" };
+  for (const [p, rule] of Object.entries(cases)) assert.equal(checkPath(p).reason, `deny-list: ${rule}`, p);
 });
 
 test("hard deny-list wins over the allow-list, case-insensitively", () => {
@@ -190,5 +197,5 @@ test("non-fast-forward PATCH (422) -> StaleError, no retry, no force", async () 
 });
 
 test("missing token fails closed", async () => {
-  await assert.rejects(commitAtomically({ fetchImpl: async () => { throw new Error("no"); }, token: "", repo: REPO, proposal, baseBlobShas, message: "m" }), /GITHUB_TOKEN_CONSOLE/);
+  await assert.rejects(commitAtomically({ fetchImpl: async () => { throw new Error("no"); }, token: "", repo: REPO, proposal, baseBlobShas, message: "m" }), /GITHUB_TOKEN/);
 });

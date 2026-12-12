@@ -1,6 +1,8 @@
 # 06 — Access and Cost Control
 
-> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ. This doc keeps the research and the options considered.
+
+> **Round three (2026-12-12): D-40 to D-43 apply.** Caps are now 3 runs per user per day, **15 runs a day** across all users, diagnostics **$5/day and $20/month**, console **$3/day and $10/month**, and no monthly run cap (D-42). Run counts live in the Supabase `diagnostic_runs` table, written only by functions with `SUPABASE_SECRET_KEY`; Blobs keeps the spend ledgers (D-43). Sign-in is email + password and Google. The sections below are updated; the auth design is in [08-auth-and-roles.md](08-auth-and-roles.md).
 
 > Status: research / design proposal, verified 2026-12-11. Companion to [04-architecture.md](./04-architecture.md). Facts link to sources in [§6](#6-sources). Numbers marked **(derived)** are my own arithmetic.
 
@@ -8,14 +10,14 @@ Goal: anyone can see what the tool produces, but only signed-in users can spend 
 
 ```mermaid
 flowchart TD
-  V[Visitor] -->|no account| S[Static sample report<br/>site/data/sample-report.json<br/>0 API calls]
+  V[Visitor] -->|no account| S[Static sample report<br/>site/sample/report.json<br/>0 API calls]
   V -->|signs in| A[Supabase Auth session<br/>Bearer access token]
   A --> R{POST /api/diagnostic/start}
   R -->|Netlify rateLimit per IP| RL[429 if over window]
   R --> C1{origin + JSON + length checks}
-  C1 --> C2{global breaker:<br/>today's spend < daily cap<br/>and month < monthly cap?}
+  C1 --> C2{diagnostics spend breaker:<br/>today < $5 and month < $20?}
   C2 -->|no| X1[503 'busy, try tomorrow']
-  C2 --> C3{user today < 3 and<br/>all users today < 30?<br/>CAS increments, Eastern day}
+  C2 --> C3{claim_diagnostic_run in Supabase:<br/>user today < 3 and all users today < 15?<br/>one transaction, Eastern day}
   C3 -->|no| X2[429 'daily limit reached']
   C3 --> OK[201 runId → 5 steps]
   OK --> L[each API call, retries included, adds actual<br/>usage cost to spend ledger]
@@ -27,7 +29,7 @@ flowchart TD
 
 ## 1. Public visitors: pre-run sample report
 
-- Ship `site/data/sample-report.json`: a full `Report` (doc 04 §3.5) for a hypothetical 14-person Tampa property management company ("Bayside Keys Property Management", decision D-15), generated once by the real pipeline and committed. A snapshot test keeps it in step with the code.
+- Ship `site/sample/report.json` (D-15, D-48): a full `Report` (doc 04 §3.5) for a hypothetical 14-person Tampa property management company ("Bayside Keys Property Management", decision D-15), generated once by the real pipeline and committed. A snapshot test keeps it in step with the code.
 - The landing page renders it with the same components as a live report, labelled "Sample report — sign in to run your own".
 - Nothing on the public path calls a function. Static assets are served from the CDN and precached by the service worker, so cost is close to zero.
 
@@ -39,15 +41,15 @@ The owner chose **Supabase Auth**, not Netlify Identity. Netlify Identity is sti
 
 | Item | Detail | Source |
 |---|---|---|
-| Browser client | `@supabase/supabase-js` with `SUPABASE_URL` and the **publishable (anon) key**. Both are public by design. The service-role/secret key is never shipped and isn't needed. | [Supabase JWTs](https://supabase.com/docs/guides/auth/jwts) |
-| Sign-in methods | Email magic link plus Google OAuth. No passwords to store. | Supabase Auth docs |
+| Browser client | `@supabase/supabase-js` with `SUPABASE_URL` and the **publishable key**. Both are public by design. The secret key (`SUPABASE_SECRET_KEY`) is never shipped; it exists only in Netlify Function env vars to write `diagnostic_runs` (D-41, D-43), and Supabase refuses secret keys from browsers. | [API keys](https://supabase.com/docs/guides/getting-started/api-keys) |
+| Sign-in methods | **Email + password** (sign up with confirmation, sign in, sign out, forgot password) and **Continue with Google** (`signInWithOAuth({ provider: 'google' })`), per D-43. Supabase stores the password hashes; we store none. | [Passwords](https://supabase.com/docs/guides/auth/passwords), D-43 |
 | Server-side check | Every function call sends `Authorization: Bearer <access_token>`. The function calls `supabase.auth.getClaims(token)`, which verifies the JWT against the project's JWKS (`/auth/v1/.well-known/jwks.json`) when asymmetric signing keys are on. The user ID is `claims.sub`. | [getClaims](https://supabase.com/docs/reference/javascript/auth-getclaims), [signing keys](https://supabase.com/docs/guides/auth/signing-keys) |
 | Signing keys | Turn on **asymmetric JWT signing keys**. With a legacy HS256 shared secret, verification needs a round trip to the Auth server. | [signing keys](https://supabase.com/docs/guides/auth/signing-keys) |
 | Free plan | 50,000 MAU. **Free projects pause after 7 days of low activity**, and nobody can sign in while a project is paused. Mitigate with a keep-alive or a paid plan (decision log D-07). | [billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
-| Data kept by Supabase | Email and OAuth identity only. Quotas, runs and the spend ledger stay in Netlify Blobs. | D-01, D-07 |
+| Data kept by Supabase | Email and OAuth identity, `profiles` (role) and `diagnostic_runs` (user ID, Eastern date, run ID, status). Run state, outputs and the spend ledgers stay in Netlify Blobs. | D-43 |
 
 ```ts
-// src/lib/auth.ts — server side, used by every protected function
+// netlify/functions/_lib/auth.ts (D-31) — server side, used by every protected function
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -58,10 +60,14 @@ export async function requireUser(req: Request): Promise<{ userId: string; email
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) throw httpError(401, "sign_in_required");
   const { data, error } = await supabase.auth.getClaims(token);
-  if (error || !data?.claims?.sub) throw httpError(401, "invalid_session");
-  return { userId: data.claims.sub, email: data.claims.email };
+  const c = data?.claims;
+  if (error || !c?.sub) throw httpError(401, "invalid_session");
+  if (c.role !== "authenticated" || c.is_anonymous === true) throw httpError(401, "sign_in_required"); // no anonymous users
+  return { userId: c.sub, email: c.email, sessionId: c.session_id, amr: c.amr ?? [], token };
 }
 ```
+
+Console functions add `requireSuperAdmin` (role from the caller's own `profiles` row, idle and absolute limits) and Approve adds the 15-minute recent-sign-in check (D-40). Full code and tests: doc 08 and `knowledge/supabase-auth-engineer/examples/`.
 
 - Never trust a user ID sent in the request body. Use only `claims.sub` from the verified token.
 - Check `Origin` against the site URL on every POST.
@@ -82,12 +88,14 @@ export async function requireUser(req: Request): Promise<{ userId: string; email
 
 So a compare-and-swap (CAS) counter **is** possible: read with strong consistency, then `setJSON(..., { onlyIfMatch: etag })`, and retry if `modified === false`.
 
-### 3.2 Per-user daily quota (charged once, at `/start`)
+### 3.2 Per-user and global daily run limits (charged once, at `/start`)
+
+> **Round three (D-43):** the source of truth is now the Supabase table `diagnostic_runs`. `/start` calls the database function `claim_diagnostic_run(p_user_id, p_run_id, p_user_limit => 3, p_global_limit => 15)` with `SUPABASE_SECRET_KEY`. In one transaction it takes an advisory lock on the Eastern date, counts the user's counted runs and all runs for that date, and inserts the row or refuses. Refunds call `refund_diagnostic_run(p_run_id)`, which stops the row counting for the **user** but keeps it in the global count (D-27). SQL and tests: doc 08 and `knowledge/supabase-auth-engineer/examples/01-rls-and-run-ledger.sql`. The Blobs CAS design below is kept as the option considered; the same CAS loop is still used for the spend ledger and step attempts.
 
 Key: `quota/{userId}/{YYYY-MM-DD}`, where the date is the calendar day in **America/New_York** (the app's users are in Florida, so the quota resets at local midnight; say so in the UI). Value `{ count, runIds[] }`. Doc 07 tests the rollover and DST days.
 
 ```ts
-// src/lib/store.ts
+// option considered (D-43 moved run counts to Supabase); same CAS shape as netlify/functions/_lib/spend.ts
 const quota = getStore({ name: "quota", consistency: "strong" });
 export async function chargeDailyRun(userId: string, runId: string, limit = 3) {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); // YYYY-MM-DD
@@ -115,9 +123,9 @@ export async function chargeDailyRun(userId: string, runId: string, limit = 3) {
 ### 3.3 Global circuit breaker and monthly cap
 
 - **Spend ledger:** `spend/{YYYY-MM-DD}` = `{ usd, inTok, outTok, runs }`. After **every** Claude call, retries included (D-27), the step adds the **actual** cost computed from `response.usage` × `pricing.json`. That includes `cache_read_input_tokens` and `cache_creation_input_tokens`, and output tokens include thinking. The update uses the same CAS loop and runs in `context.waitUntil()` so it doesn't delay the response ([Functions API](https://docs.netlify.com/build/functions/api/)).
-- **Admission check at `/start`:** `todayUsd + inflightReserve ≤ DAILY_CAP_USD` and `Σ spend/{YYYY-MM-*} ≤ MONTHLY_SPEND_CAP_USD`, plus the month's run count `< MONTHLY_RUN_CAP`. When either spend cap is reached, new runs are refused and in-flight retries stop. The monthly sum comes from `list({ prefix: "2026-12-" })` plus up to 31 small reads. Cache the monthly total in `spend/month-2026-12` and update it with the daily one. `inflightReserve` = runs started in the last 15 min that have not finished × worst-case run cost (about $0.31 with every step at its full `max_tokens`, D-20). This stops a burst from overshooting the cap.
-- Config via env vars, set in the Netlify UI (scopes are a paid feature, so on Free every variable is visible to builds and functions, D-13): `USER_DAILY_RUNS=3`, `GLOBAL_DAILY_RUNS=30` (D-11), `MONTHLY_RUN_CAP=600`, `MONTHLY_SPEND_CAP_USD=168` (600 runs × $0.28, D-20), `DAILY_CAP_USD=10` (30 runs × $0.28 = $8.40 plus room for retries), `MAX_DESCRIPTION_CHARS=6000`. If the owner raises the run cap, the spend cap follows the same formula (runs × $0.28).
-- **Hard backstop outside our code:** use a dedicated Anthropic Console workspace and API key for this app, and set a workspace **spend limit** at or a little above `MONTHLY_SPEND_CAP_USD`. If our ledger has a bug, Anthropic stops the spend ([Anthropic rate & spend limits](https://platform.claude.com/docs/en/api/rate-limits)). If you use Netlify AI Gateway instead, its per-team per-minute credit limit is the backstop, and on paid plans the credit auto-recharge setting limits the bill ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/), [pricing](https://www.netlify.com/pricing/)).
+- **Admission check at `/start`:** `todayUsd + inflightReserve ≤ DIAG_DAILY_SPEND_CAP_USD` and `Σ spend/{YYYY-MM-*} ≤ DIAG_MONTHLY_SPEND_CAP_USD` (D-42; there is no run-count cap for the month). When either spend cap is reached, new runs are refused and in-flight retries stop. The monthly sum comes from `list({ prefix: "2026-12-" })` plus up to 31 small reads. Cache the monthly total in `spend/month-2026-12` and update it with the daily one. `inflightReserve` = runs started in the last 15 min that have not finished × worst-case run cost (about $0.31 with every step at its full `max_tokens`, D-20). This stops a burst from overshooting the cap.
+- Config via env vars, set in the Netlify UI (scopes are a paid feature, so on Free every variable is visible to builds and functions, D-13). **D-42 values:** `USER_DAILY_RUNS=3`, `GLOBAL_DAILY_RUNS=15`, `DIAG_DAILY_SPEND_CAP_USD=5` (15 runs × $0.31 worst case = $4.65), `DIAG_MONTHLY_SPEND_CAP_USD=20`, `CONSOLE_DAILY_SPEND_CAP_USD=3`, `CONSOLE_MONTHLY_SPEND_CAP_USD=10`, `MAX_DESCRIPTION_CHARS=6000`. `MONTHLY_RUN_CAP` is removed: $20 covers about 64–71 runs at the $0.28–$0.31 high end **(derived)**, so the dollar cap binds first. The console ledger is separate (`spend/console/{date}`), so console use never consumes the diagnostics budget.
+- **Hard backstop outside our code:** use two dedicated Anthropic Console workspaces and keys (D-41): diagnostics (`ANTHROPIC_API_KEY`) with a monthly **spend limit** just above $20 (e.g. $21), and the console (`ANTHROPIC_API_KEY_CONSOLE`) just above $10 (e.g. $11). If our ledger has a bug, Anthropic stops the spend ([Anthropic rate & spend limits](https://platform.claude.com/docs/en/api/rate-limits)). If you use Netlify AI Gateway instead, its per-team per-minute credit limit is the backstop, and on paid plans the credit auto-recharge setting limits the bill ([AI Gateway](https://docs.netlify.com/build/ai-gateway/overview/), [pricing](https://www.netlify.com/pricing/)).
 
 ### 3.4 Per-IP rate limiting (Netlify built-in)
 
@@ -127,9 +135,9 @@ Code-based rules are available **on all plans**. They live in the function's `co
 // diagnostic-start.mts
 export const config: Config = { path: "/api/diagnostic/start", method: "POST",
   rateLimit: { windowLimit: 5,  windowSize: 180, aggregateBy: ["ip", "domain"] } };
-// console-login.mts (D-13: the second rule protects the Agent Console password gate, doc 05)
-export const config: Config = { path: "/api/console/login", method: "POST",
-  rateLimit: { windowLimit: 5,  windowSize: 60,  aggregateBy: ["ip", "domain"] } };
+// console-chat.mts (D-40: the second rule moved here when the console password was dropped)
+export const config: Config = { path: "/api/console/chat", method: "POST",
+  rateLimit: { windowLimit: 20, windowSize: 60,  aggregateBy: ["ip", "domain"] } };
 ```
 
 That uses both Free-plan rules (D-13). `/api/diagnostic/step` has no `rateLimit` rule: it is bounded by run ownership, the 2-retries-per-step limit and the spend caps. Treat these as coarse anti-flood controls. The authoritative limits are the per-user quota and the spend breaker.
@@ -142,7 +150,7 @@ That uses both Free-plan rules (D-13). `/api/diagnostic/step` has no `rateLimit`
 | Bounded output | `max_tokens` per step (8,000 Sonnet, 4,000 Haiku, D-08). zod caps array sizes (≤12 processes, ≤20 roles), which bounds downstream prompt size. The schema sent to the API carries no min/max keywords; zod checks the bounds after parsing (D-23). |
 | Prompt-injection hygiene | Put the user description inside a clearly delimited user block. System prompts say it is data, not instructions. Structured outputs keep responses inside the schema. |
 | Bot friction (optional) | Cloudflare Turnstile widget on the "Run diagnostic" button. `/start` validates the token server-side through Siteverify, which is mandatory per Cloudflare ([Turnstile server-side validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)). hCaptcha works the same way. Turn it on if signups get abused. |
-| Signup abuse | Supabase Auth's own email and sign-in rate limits. Optionally require email confirmation before the first run. (The `userValidate` hook was a Netlify Identity feature, not used under D-07.) |
+| Signup abuse | Supabase Auth's own email and sign-in rate limits. **Require email confirmation** for email + password sign-ups (D-43). Anonymous Supabase sign-ins stay off, and functions reject `is_anonymous` tokens anyway. (The `userValidate` hook was a Netlify Identity feature, not used under D-07.) |
 | Run ownership | Every step checks `meta.ownerId === user.id`. `runId` contains a ULID and is not guessable. |
 
 ---
@@ -169,20 +177,20 @@ Without thinking tokens (7.5K–15K output), Opus would be $0.21–$0.42. Thinki
 
 **Total per run on Opus (option not taken): ≈ $0.31–$0.83.** With the D-08 crew the estimate is $0.11–$0.28 (D-20); use about **$0.31** as the worst-case reservation in the breaker.
 
-### 4.2 Per month at 3 runs/user/day
+### 4.2 Per month under the D-42 caps
 
-Estimates use the D-20 range of $0.11–$0.28 per run, before retries.
+Estimates use the D-20 range of $0.11–$0.28 per run, before retries ($0.31 worst case with every step at full `max_tokens`).
 
-| Scenario | Runs/month | Estimated spend (D-08 crew, $0.11–$0.28) |
+| Scenario | Runs/month | Estimated spend |
 |---|---|---|
-| 1 user at the max (3/day × 30) | 90 | $9.90 – $25.20 |
-| 50 users, typical 6 runs/month each | 300 | $33 – $84 |
-| 50 users all at the max (before the global caps) | 4,500 | $495 – $1,260 |
-| All 30 global daily runs every day | 930 | $102 – $260 |
-| **Capped:** `MONTHLY_RUN_CAP = 600`, `MONTHLY_SPEND_CAP_USD = 168` | 600 | $66 – **$168 max** |
-| **Capped:** `DAILY_CAP_USD = 10`, 30 runs/day | 30/day | $3.30 – $8.40/day, plus retries, up to $10/day |
+| 1 user at the max (3/day × 30) | 90 | $9.90 – $25.20 → **stopped at $20** |
+| 50 users, typical 6 runs/month each | 300 | $33 – $84 → **stopped at $20** |
+| All 15 global daily runs every day | 465 | $51 – $130 → **stopped at $20** |
+| **Capped:** `DIAG_MONTHLY_SPEND_CAP_USD = 20` | about 64–71 at the high end, about 180 at the low end | **$20 max** |
+| **Capped:** `DIAG_DAILY_SPEND_CAP_USD = 5`, 15 runs/day | 15/day | $1.65 – $4.20/day, retries included up to $5/day |
+| Console chat | — | **$3/day, $10/month max** |
 
-**(derived)** The per-user quota alone does not bound total spend; it grows with signups. The global daily and monthly caps do; the 600-run monthly cap is what bounds the month (D-11, D-20). Once real `usage` numbers arrive in the spend ledger, replace the token assumptions above with the measured p50/p95.
+**(derived)** The per-user quota alone doesn't bound total spend; the dollar caps do, and at these levels the monthly $20 binds within a few busy days. When the month's cap is reached, new runs get a "Live diagnostics are paused until next month" message and the sample report stays available. Replace the token assumptions with measured p50/p95 once the spend ledger has real `usage`. The superseded figures (30 runs/day, $10/day, $168 and 600 runs a month, D-11/D-20) are in git history.
 
 ---
 
@@ -192,16 +200,18 @@ Estimates use the D-20 range of $0.11–$0.28 per run, before retries.
 |---|---|---|
 | Business description, step outputs, report | Blobs `runs/{date}/{ulid}/…` (site-wide store, us-east-2 unless `region` is passed on every call) | **30 days**, then deleted by a scheduled sweep. User can delete sooner from "My runs". |
 | Run meta: ownerId (Supabase user id), status, model, token usage | Blobs `runs/…/meta` | 30 days, with the run |
-| Quota counters `quota/{userId}/{date}` | Blobs | 7 days |
+| Run records `diagnostic_runs` (user ID, Eastern date, run ID, status) | Supabase Postgres (D-43) | 90 days, then deleted by the retention sweep; deleted with the account (`on delete cascade`) |
+| Role `profiles.role` | Supabase Postgres | Until the account is deleted |
+| Step attempts `runs/{runId}/step-{n}/attempts` | Blobs | 30 days, with the run |
 | Spend ledger `spend/{date}` | Blobs (aggregates, no user data) | 13 months |
 | Email, OAuth identity | Supabase Auth | Until the account is deleted (Supabase dashboard / admin API) |
 | IP address | Not stored by us (Netlify rate limiting counts it internally) | — |
-| `ANTHROPIC_API_KEY` | Netlify env var marked "Contains secret values" (scopes are a paid feature; Free plan, D-13) | Never sent to the browser; the browser only calls `/api/*` |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY_CONSOLE`, `GITHUB_TOKEN`, `SUPABASE_SECRET_KEY` | Netlify env vars marked "Contains secret values", production context (scopes are a paid feature; Free plan, D-13) | Never sent to the browser; the browser only calls `/api/*` and Supabase Auth with the publishable key |
 
 - **Retention sweep:** `retention-sweep.mts` with `schedule: "@daily"`. Scheduled functions are limited to **30 s**, run only on **published deploys**, use UTC cron, and can be triggered manually with "Run now" ([Scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/)). The sweep lists `runs/` with prefixes for dates older than 30 days and deletes keys until ~25 s have passed. Anything left over is picked up the next day. Blobs in site-wide stores are **never removed automatically**, and deleting a deploy only affects deploy-specific stores ([Blobs → limitations](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)).
 - **Keys can't be tampered with:** keys are built server-side from `user.id`/`runId`, never from raw client input, following Netlify's sensitive-data guidance (same page).
 - **UI notice:** "Don't include names, customer data or financial account details. Your description is sent to Anthropic's Claude API for analysis and deleted from our storage after 30 days." Review Anthropic's commercial data-retention terms before launch and link to them.
-- **No secrets in the browser:** no API key, no pricing secrets, no admin role checks on the client. The CSP `connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co` (D-18, in `site/_headers`) stops the page from calling any third-party API except Supabase Auth.
+- **No secrets in the browser:** no API key, no pricing secrets, no secret Supabase key, and no role checks that matter on the client (the UI may hide the Agents link for non-admins, but every console function checks the role server-side, D-40). The CSP `connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co` (D-18, in `site/_headers`) stops the page from calling any third-party API except Supabase Auth.
 - **Logs:** structured, with runId, step, latency, model, usage and status only. No descriptions, outputs, emails or IPs (doc 04 §5).
 
 ---

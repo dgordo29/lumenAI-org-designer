@@ -20,13 +20,13 @@ Reference notes and worked examples for the Agent Console: streaming chat with t
 
 ## How examples were verified (2026-12-11, Node v22.23.5, no dependencies)
 - `node examples/01-contents-single-file.mjs`: the GET ran for real through `gh api` (size 4886, sha `fa77454923facc6f1779b0250bb234c02a9c9bae`, matching `git hash-object CLAUDE.md`). **Not run:** the PUT, because it would commit to `main` (production deploy) and no write token exists here.
-- `node --test examples/02-atomic-commit.test.mjs` → 12 passed, 0 failed (re-run 2026-12-11 after the D-22 deny rules: every rule category denies; both skill files allowed). Every GitHub response is **mocked** (shapes and SHAs from the GitHub docs examples); nothing was sent to GitHub.
+- `node --test examples/02-atomic-commit.test.mjs` → 13 passed, 0 failed (re-run 2026-12-12 after the D-31/D-32 deny rules; earlier 12 passed on 2026-12-11 after D-22). Every GitHub response is **mocked** (shapes and SHAs from the GitHub docs examples); nothing was sent to GitHub.
 - `node --test examples/03-sse-parser.test.mjs` → 9 passed, 0 failed. Fixtures are the docs' recorded streams copied verbatim by script; only the refusal case is constructed (from the Messages API reference shape). No Claude API call was made (no key available).
 
 ## Contradictions and open points found
 - Forced `tool_choice` returns 400 on **both** Opus 5.5 and Sonnet 5.5 (Haiku 5.5 accepts it). Doc 05 names Opus, D-08 names Sonnet; both are correct, and the console must use `auto` + `strict` on every model.
 - Resolved by D-21: D-09's "hard SDK timeout of 45 s" wasn't a hard bound with the SDK defaults (timeouts are retried twice). The SDK client is now created with `maxRetries: 0` and `timeout: 45_000`; our own code does any retrying. Keep an overall `AbortSignal` deadline for streamed console turns.
-- Env var name: D-12/D-14 say `GITHUB_TOKEN_CONSOLE`; doc 05 sketches say `GITHUB_TOKEN`.
+- Env var names (D-41): the PAT is `GITHUB_TOKEN`; console chat uses its own Anthropic key, `ANTHROPIC_API_KEY_CONSOLE`. Console access is Supabase sign-in + `super_admin` (D-40), not a password.
 - Resolved by D-22: doc 05's deny rule `/secret|credential|token/i` blocked two allow-listed files (`.claude/skills/design-tokens/SKILL.md`, `.claude/skills/secrets-least-privilege/SKILL.md`). The word rule is gone; the deny-list now matches secret file paths and names (env files, key/cert files, token/credential files, Netlify config and `.netlify/`). Example 02 implements those rules and tests that both skill files are allowed.
 - `_headers` / `_redirects` sit in the allow-listed publish dir (`site/`), so the deny rule must match the basename anywhere, not only at the repo root (example 02 does; D-22 states this explicitly).
 - Haiku 5.5 pricing is listed as "from $0.10 / $0.50"; doc 05 states it as a flat price.

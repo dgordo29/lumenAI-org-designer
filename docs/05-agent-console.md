@@ -1,9 +1,11 @@
 # 05 — Agent Console: design and security research
 
-> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
+> **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ. This doc keeps the research and the options considered.
 
-Status: research / design input for implementers. Date: 2026-12-11.
-Scope: the password-gated "Agent Console" inside the deployed LumenAI Org Designer PWA (Netlify static site + Netlify Functions, Node/TypeScript, one GitHub repo).
+> **Round three (2026-12-12): D-31 to D-35, D-40 to D-42 and D-48 apply.** The console password is gone: the Agents page (`/console`), chat and Approve need a Supabase sign-in plus the `super_admin` role, and Approve needs a sign-in within the last 15 minutes (D-40). Enforcing code lives in `netlify/functions/_lib/` (D-31). The deny-list grows and agent/skill files are body-only (D-32). Console chat has its own key `ANTHROPIC_API_KEY_CONSOLE` and caps of $3/day and $10/month (D-41, D-42). The PAT is `GITHUB_TOKEN`. Sections below are updated; the password design is kept in §5.1 as the option not taken.
+
+Status: research / design input for implementers. Date: 2026-12-11, revised 2026-12-12.
+Scope: the "Agent Console" (Agents page) inside the deployed LumenAI Org Designer PWA (Netlify static site + Netlify Functions, Node/TypeScript, one GitHub repo).
 
 The console has three jobs:
 
@@ -19,11 +21,11 @@ The core security principle: **the model never holds a credential and never deci
 
 | Step | Actor | Endpoint | Notes |
 |---|---|---|---|
-| Log in | Admin | `POST /api/console/login` | Password checked server-side. Sets a signed session cookie. |
+| Sign in | Owner | Supabase Auth (browser, `/signin`) | Email + password or Google (D-43). Every console request then sends `Authorization: Bearer <access token>`; the server requires the `super_admin` role (D-40). |
 | List agents | UI | `GET /api/console/agents` | Returns the public fields of `agents.json`. |
 | Chat | UI → Function → Claude | `POST /api/console/chat` | Streams the reply. The agent may call `propose_change`. |
 | Review | UI | `GET /api/console/proposals/:id` | The server renders the diff against the current `main`. |
-| Approve / Reject | Admin | `POST /api/console/approve` / `reject` | Re-validates the proposal, then commits atomically. |
+| Approve / Reject | Owner | `POST /api/console/approve` / `reject` | Approve needs a sign-in within the last 15 minutes (`amr` timestamp, D-40). Re-validates the proposal, then commits atomically. |
 | Status | UI | `GET /api/console/proposals/:id/status` | Shows the commit SHA and a link to the Netlify deploy. |
 
 ```mermaid
@@ -37,10 +39,9 @@ sequenceDiagram
     participant G as GitHub API
     participant N as Netlify Build
 
-    U->>UI: open /console
-    UI->>F: POST /api/console/login (password)
-    F-->>UI: Set-Cookie __Host-console_session (HttpOnly, Secure, SameSite=Strict)
-    UI->>F: GET /api/console/agents
+    U->>UI: open /console (signed in with Supabase)
+    UI->>F: GET /api/console/agents + Bearer token
+    F->>F: getClaims(token), profiles.role = super_admin (D-40)
     F-->>UI: [{name, model, description, personality}]
     U->>UI: chat with agent X
     UI->>F: POST /api/console/chat {agentName, messages}
@@ -54,8 +55,8 @@ sequenceDiagram
     F->>G: GET current file contents (read)
     F-->>UI: server-rendered diff
     U->>UI: Approve
-    UI->>F: POST /api/console/approve {proposalId, contentHash} + CSRF header
-    F->>F: re-auth, re-validate, check hash, compare-and-set status pending→committing
+    UI->>F: POST /api/console/approve {proposalId, contentHash} + Bearer token
+    F->>F: role + sign-in ≤ 15 min (amr), Origin, re-validate, check hash, CAS pending→committing
     F->>G: git refs/commits/trees/blobs → PATCH ref (force:false)
     G-->>F: new commit SHA
     F->>B: status=committed, audit log entry
@@ -97,18 +98,23 @@ Claude Code skips a file when it has no `name`, when the opening `---` is not on
 
 ### 2.2 Build-time manifest
 
-A build script (`scripts/build-agents-manifest.ts`, run in the Netlify build command before bundling) parses the agent files with `gray-matter` and emits two artifacts:
+A build script (`scripts/build-agents-manifest.mjs`, run in the Netlify build command before bundling) parses the agent files with a **strict YAML-only parser** and emits two artifacts. **Don't use `gray-matter` with its defaults:** it ships a JavaScript front-matter engine, so a file starting `---js` (or `---javascript`) would have its frontmatter *evaluated* at build time, where every env var is visible on the Free plan (D-13, D-33, D-34). Split the frontmatter by hand (first line exactly `---`, next line exactly `---`) and parse it with `yaml`'s `parse()` (core schema, no custom tags); refuse any other opening fence.
 
-- `site/console/agents.public.json`: `name`, `description`, `model` (resolved), `color`, and an optional `personality` excerpt. This file is shipped as a static asset, but it should still sit behind the gate (see below).
+- `netlify/functions/_generated/agents.public.json`: `name`, `description`, `model` (resolved), `color`, and an optional `personality` excerpt. It is **not** a static asset: `GET /api/console/agents` returns it after the role check (`site/console/**` is deny-listed and holds only the UI, D-32).
 - `netlify/functions/_generated/agents.server.json`: the above **plus the full system prompt**. It is bundled into the functions only and used by `chat`, so the system prompt is never trusted from the client.
 
 Showing "personality" means showing the system prompt to the admin. That is acceptable because the admin owns the repo. Still, serve `agents.public.json` through `GET /api/console/agents` (session-checked) instead of as a public static file, so that an anonymous visitor cannot enumerate prompts (OWASP [LLM07 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/)). Never put secrets in agent files. Netlify secret scanning fails a build if a value of an env var flagged as secret appears in repo code or build output ([Netlify Secrets Controller](https://docs.netlify.com/build/environment-variables/secrets-controller.md)).
 
 ```ts
-// scripts/build-agents-manifest.ts (sketch)
-import matter from "gray-matter";
+// scripts/build-agents-manifest.mjs (sketch; scripts/** is deny-listed, D-12)
+import { parse as parseYaml } from "yaml";   // YAML only; no JS front-matter engine (D-33)
 import fg from "fast-glob";
 import { readFileSync, writeFileSync } from "node:fs";
+
+function splitFrontmatter(raw) {             // refuses ---js, ---json, missing fence
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw);
+  return m ? { data: parseYaml(m[1]) ?? {}, content: m[2] } : null;
+}
 
 const NAME_RE = /^(?!-)[^:]{1,256}$/;
 const files = await fg(".claude/agents/**/*.md");
@@ -116,7 +122,8 @@ const seen = new Set<string>();
 const agents = files.flatMap((path) => {
   const raw = readFileSync(path, "utf8");
   if (!raw.startsWith("---")) return [];                 // treated as docs by Claude Code
-  const { data, content } = matter(raw);                  // gray-matter YAML (safe load)
+  const fm = splitFrontmatter(raw); if (!fm) return [];
+  const { data, content } = fm;
   if (!data.name || !data.description) return [];
   if (!NAME_RE.test(String(data.name))) throw new Error(`bad name in ${path}`);
   if (seen.has(data.name)) throw new Error(`duplicate agent name ${data.name}`);
@@ -127,7 +134,7 @@ const agents = files.flatMap((path) => {
             systemPrompt: content.trim(), sourcePath: path }];
 });
 writeFileSync("netlify/functions/_generated/agents.server.json", JSON.stringify(agents));
-writeFileSync("site/console/agents.public.json",
+writeFileSync("netlify/functions/_generated/agents.public.json",
   JSON.stringify(agents.map(({ systemPrompt, sourcePath, ...pub }) =>
     ({ ...pub, personality: systemPrompt.slice(0, 600) }))));
 ```
@@ -142,11 +149,11 @@ writeFileSync("site/console/agents.public.json",
 
 Server rules:
 
-- **Session check** first. Reject with 401 before any parsing work.
+- **Access check** first (D-40): verify the Supabase token (`getClaims`), reject anonymous users, require `profiles.role = 'super_admin'`, check `Origin`, the 15-minute idle and 8-hour absolute limits. Reject with 401/403 before any parsing work.
 - `agentName` must exist in `agents.server.json`. The system prompt comes from there, **never** from the request body.
-- **Input caps:** each message ≤ 8,000 chars; ≤ 40 turns; total ≤ 60,000 chars. Return 413 if exceeded. Strip any client-sent `system` or `tool_use` blocks, because the client can only send plain text turns.
+- **Input caps (D-48):** each message ≤ 8,000 chars; ≤ 20 turns; total ≤ 60,000 chars. Return 413 if exceeded. Strip any client-sent `system` or `tool_use` blocks, because the client can only send plain text turns.
 - Calls are bounded: `max_tokens` (e.g. 8k for chat), `output_config.effort` from the agent's `effort` or `medium`. This addresses OWASP [LLM10 Unbounded Consumption](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/).
-- Netlify's code-based `rateLimit` is available on all plans (2 rules per project on Free/Personal, 5 on Pro), `windowSize` max 180 s, and enforcement can lag up to ~10 s ([Netlify rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting.md)). On the Free plan the 2 rules go on `/api/diagnostic/start` and `/api/console/login` (D-13), so chat has **no** `rateLimit` rule. It is bounded by the session gate, a per-session request counter and a per-session daily token budget counter in Blobs.
+- Netlify's code-based `rateLimit` is available on all plans (2 rules per project on Free/Personal, 5 on Pro), `windowSize` max 180 s, and enforcement can lag up to ~10 s ([Netlify rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting.md)). On the Free plan the 2 rules go on `/api/diagnostic/start` and, since `/api/console/login` is gone (D-40), `/api/console/chat` (e.g. 20 requests per 60 s per IP). Chat is also bounded by the `super_admin` gate and by the console spend ledger: **$3 a day and $10 a month** (`CONSOLE_DAILY_SPEND_CAP_USD`, `CONSOLE_MONTHLY_SPEND_CAP_USD`), checked before every Claude call and updated from each response's `usage`. Console spend is a separate ledger from diagnostics (`spend/console/{date}`), so console use can't eat the diagnostics budget.
 
 ### 3.2 Model mapping
 
@@ -157,7 +164,7 @@ Model facts below were supplied as verified from Anthropic docs ([models overvie
 | `opus` | `claude-opus-5-5` |
 | `sonnet` | `claude-sonnet-5-5` |
 | `haiku` | `claude-haiku-5-5` |
-| `inherit` / omitted | `CONSOLE_DEFAULT_MODEL` env (default `claude-opus-5-5`) |
+| `inherit` / omitted | `CONSOLE_DEFAULT_MODEL` env (default `claude-sonnet-5-5`, cheaper under the $3/day cap) |
 | full ID (e.g. `claude-opus-5-5`) | passed through **only if** it is in a server allow-list |
 | `fable` | **rejected** (decision D-10): the manifest build fails |
 | unknown | app default, plus a build-time warning |
@@ -178,7 +185,7 @@ const proposeChangeTool = {
   name: "propose_change",
   description:
     "Propose edits to repository files for human review. Nothing is committed until a human approves. " +
-    "Provide the COMPLETE new content of each file. Only paths under site/, src/, docs/, .claude/agents/ are accepted.",
+    "Provide the COMPLETE new content of each file. Only allow-listed paths are accepted (site/, src/, docs/, crew/, and the body of .claude/agents/ and .claude/skills/ files).",
   strict: true,
   input_schema: {
     type: "object",
@@ -217,17 +224,22 @@ import type { Config, Context } from "@netlify/functions";
 import Anthropic from "@anthropic-ai/sdk";
 import { getStore } from "@netlify/blobs";
 import agents from "./_generated/agents.server.json" with { type: "json" };
-import { requireSession, assertConsoleEnabled } from "./_lib/auth.ts";
+import { requireSuperAdmin, assertConsoleEnabled } from "./_lib/auth.ts";
+import { checkConsoleSpend, recordConsoleSpend } from "./_lib/spend.ts";
 import { validateProposal, hashProposal } from "./_lib/policy.ts";
 import { resolveModel } from "./_lib/models.ts";
 
-// Reads ANTHROPIC_API_KEY (Netlify secret env var; scopes aren't available on Free, D-13).
+// D-41: the console has its own key and Anthropic workspace. D-42: explicit baseURL, and
+// refuse to start if ANTHROPIC_BASE_URL is set (no AI Gateway billing, no key sent elsewhere).
 // D-21: no SDK retries, so one attempt can't run past the function limit.
-const client = new Anthropic({ maxRetries: 0, timeout: 45_000 });
+if (process.env.ANTHROPIC_BASE_URL) throw new Error("ANTHROPIC_BASE_URL must not be set");
+const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY_CONSOLE,
+  baseURL: "https://api.anthropic.com", maxRetries: 0, timeout: 45_000 });
 
 export default async (req: Request, ctx: Context) => {
   assertConsoleEnabled();
-  const session = await requireSession(req);               // 401 if missing/expired
+  const session = await requireSuperAdmin(req);            // 401/403: token, role, Origin, idle (D-40)
+  await checkConsoleSpend();                                // 429 when the $3/day or $10/month cap is reached (D-42)
   const { agentName, messages } = parseAndCap(await req.json()); // 400/413
   const agent = agents.find((a) => a.name === agentName);
   if (!agent) return new Response("unknown agent", { status: 404 });
@@ -249,13 +261,14 @@ export default async (req: Request, ctx: Context) => {
         });
         stream.on("text", (t) => send({ type: "text", t }));
         const final = await stream.finalMessage();
+        ctx.waitUntil(recordConsoleSpend(final.usage, final.model));   // every call counts (D-27, D-42)
         if (final.stop_reason === "refusal") send({ type: "refusal" });
         for (const block of final.content) {
           if (block.type !== "tool_use" || block.name !== "propose_change") continue;
           const result = await validateProposal(block.input);  // same function used at approve
           if (!result.ok) { send({ type: "proposal_rejected", reasons: result.reasons }); continue; }
           const id = crypto.randomUUID();
-          const record = { id, agentName, createdBy: session.sid, createdAt: Date.now(),
+          const record = { id, agentName, createdBy: session.userId, createdAt: Date.now(),
                            status: "pending", baseCommitSha: result.baseCommitSha,
                            baseBlobShas: result.baseBlobShas, proposal: result.normalized,
                            contentHash: hashProposal(result.normalized) };
@@ -274,7 +287,7 @@ export default async (req: Request, ctx: Context) => {
 
 export const config: Config = {
   path: "/api/console/chat", method: "POST",
-  // No rateLimit: the Free plan's 2 rules are on /api/diagnostic/start and /api/console/login (D-13).
+  rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ["ip", "domain"] }, // Free plan rule 2 (D-40)
 };
 ```
 
@@ -306,15 +319,15 @@ The preamble is guidance only. The real enforcement is server-side (§4).
 | Check | Rule |
 |---|---|
 | Path normalization | POSIX, relative, no `..`, no leading `/`, no `\`, no NUL/control chars, NFC-normalized, case-insensitive comparison against the deny-list |
-| Allow-list | `site/**`, `src/**`, `docs/**`, `.claude/agents/**`, `.claude/skills/**`, `crew/**` (configurable, default-deny everything else). `.claude/skills/**` and `crew/**` were added with the build-team and crew files on 2026-12-11. |
-| Deny-list (wins over allow) | **Folders and build files:** `netlify.toml`, `netlify/**` (all functions, including the console's own code), `scripts/**` (build scripts run in CI with secrets), `package.json`, any lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`), `.github/**`, `.claude/settings*.json`, `.claude/hooks/**`, and any file that imports from `netlify/functions`. **Secret files anywhere in the tree (D-22), matched by path and file name, never by words inside a name:** a file name of `.env` or starting `.env.`; extensions `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`; names starting `id_rsa`, `id_ecdsa` or `id_ed25519`; `.npmrc`, `.netrc`, `.pypirc`, `.git-credentials`, `credentials.json`, `token.json`, `tokens.json`, `secrets.json`, `secrets.yml`, `secrets.yaml`, `secrets.toml`, `.secrets`, any file ending `.token`; `netlify.toml`, `_headers` and `_redirects` in any folder; anything under `.netlify/`. Resolved by D-22: the old word rule (`/secret\|credential\|token/i`) is gone because it blocked `.claude/skills/design-tokens/SKILL.md` and `.claude/skills/secrets-least-privilege/SKILL.md`. Tests assert both stay editable and every rule above still denies |
+| Allow-list | `site/**`, `src/**`, `docs/**`, `.claude/agents/**`, `.claude/skills/**`, `crew/**` (default-deny everything else). `.claude/agents/**` and `.claude/skills/**` are **body-only** (D-32): the proposal must keep the current frontmatter block byte-for-byte, checked against `main` at proposal time and again at Approve; new files there are refused. |
+| Deny-list (wins over allow) | **Folders and build files:** `netlify.toml`, `netlify/**` (all functions, including the console's own code), `scripts/**` (build scripts run in CI with secrets), `package.json`, any lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`), `.github/**`, `.claude/settings*.json`, `.claude/hooks/**`, and **any file imported by `netlify/functions`** (D-31; the old wording "any file that imports from `netlify/functions`" pointed the wrong way). The import rule is enforced at build time by `scripts/check-function-imports.mjs`, which fails if a function bundle includes a code file under `site/`, `src/`, `docs/`, `.claude/` or `crew/`. **Round three (D-31, D-32):** `src/lib/economics.ts`, `src/lib/schemas/**`, `site/console/**`, `site/sw.js`, `site/manifest.webmanifest`, and auto-discovered tool config files anywhere (`*.config.{js,cjs,mjs,ts,mts,cts}`, `.babelrc*`, `.postcssrc*`, `tsconfig*.json`, `jsconfig.json`, `.browserslistrc`). Enforcing code itself lives in `netlify/functions/_lib/` (already denied). **Secret files anywhere in the tree (D-22), matched by path and file name, never by words inside a name:** a file name of `.env` or starting `.env.`; extensions `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`; names starting `id_rsa`, `id_ecdsa` or `id_ed25519`; `.npmrc`, `.netrc`, `.pypirc`, `.git-credentials`, `credentials.json`, `token.json`, `tokens.json`, `secrets.json`, `secrets.yml`, `secrets.yaml`, `secrets.toml`, `.secrets`, any file ending `.token`; `netlify.toml`, `_headers` and `_redirects` in any folder; anything under `.netlify/`. Resolved by D-22: the old word rule (`/secret\|credential\|token/i`) is gone because it blocked `.claude/skills/design-tokens/SKILL.md` and `.claude/skills/secrets-least-privilege/SKILL.md`. Tests assert both stay editable and every rule above still denies |
 | Count / size | ≤ 20 files. ≤ 200 KB per file. ≤ 1 MB total |
 | Text only | Valid UTF-8, no NUL bytes, extension allow-list (`.ts .tsx .js .css .html .md .json .svg .webmanifest`) |
 | Mode | Always `100644`. Never executable, symlink (`120000`) or submodule (`160000`). The Git trees API accepts all of these modes ([Git trees](https://docs.github.com/en/rest/git/trees#create-a-tree)), so the server must pin it |
 | Integrity | `contentHash` in the request must equal the stored hash, so the human approves exactly what they reviewed |
 | Freshness | Re-read `main`. If any touched file's blob SHA differs from `baseBlobShas`, reject as **stale** and ask the agent to re-propose. Unrelated new commits on `main` are fine because the new commit is parented on the current head |
 
-**Should agents be able to modify function code?** No. If an agent can edit `netlify/functions/**`, `netlify.toml`, build scripts or `package.json`, one approved-but-misread proposal could weaken the password gate, widen the path policy, exfiltrate env vars at build time, or add a malicious dependency. Prompt injection makes this a realistic path, not a theoretical one ([LLM01](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), [LLM06 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)).
+**Should agents be able to modify function code, or anything functions import?** No. If an agent can edit `netlify/functions/**`, `netlify.toml`, build scripts or `package.json`, one approved-but-misread proposal could weaken the sign-in and role checks, widen the path policy, exfiltrate env vars at build time, or add a malicious dependency. Prompt injection makes this a realistic path, not a theoretical one ([LLM01](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), [LLM06 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)).
 
 Recommendation: keep security-critical paths in a hard-coded deny-list inside the approve function. Those paths, including the deny-list itself, change only through normal human git workflow. Do not grant the token GitHub's separate **Workflows** permission, which is needed in addition to Contents to write workflow files ([contents API permissions](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents)). Then even a policy bug cannot touch `.github/workflows`.
 
@@ -350,7 +363,7 @@ All of these need fine-grained permission **Contents: write** ([Git trees](https
 // netlify/functions/_lib/github.ts (sketch)
 const GH = "https://api.github.com";
 const h = () => ({
-  Authorization: `Bearer ${process.env.GITHUB_TOKEN_CONSOLE}`,
+  Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
   Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": process.env.GITHUB_API_VERSION ?? "2026-03-10",
 });
@@ -410,7 +423,7 @@ Option not taken: **Phase 2** "Preview first" mode: create the ref with `POST /g
 **Fine-grained PAT (simplest):**
 
 - Resource owner: the repo's owner. **Only select repositories → this repo.**
-- Permissions: **Contents: Read and write** (Metadata: read is included automatically). Never Workflows, Pull requests or Administration (D-14). Stored as the secret env var `GITHUB_TOKEN_CONSOLE`.
+- Permissions: **Contents: Read and write** (Metadata: read is included automatically). Never Workflows, Pull requests or Administration (D-14). Stored as the secret env var `GITHUB_TOKEN`.
 - Expiration: set one (≤ 90 days recommended, with a calendar reminder to rotate). The `expires_in` range is 1–366 days or none. Org owners can impose a max lifetime and can require approval, in which case the token stays `pending` (public-read only) until approved. GitHub deletes PATs unused for a year. There is a cap of 50 fine-grained PATs per user. GitHub states that long-lived integrations should prefer a GitHub App ([managing PATs](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)).
 - Rate limit: 5,000 req/h, shared with the user's other PAT and app usage ([REST rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)). One approval costs about 6 calls, so it is not a concern. Secondary limits matter more: ≤ 80 content-creating requests/min and ≤ 500/h, and POST/PATCH costs 5 points ([ibid.](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)). Back off on 403/429 using `retry-after` / `x-ratelimit-reset`.
 
@@ -429,34 +442,38 @@ Netlify builds automatically on a push to the production branch, so the commit i
 
 ## 5. Security model
 
-### 5.1 Authentication
+### 5.1 Authentication (D-40, 2026-12-12)
 
-- **Single admin password.** Store only the hash in env var `CONSOLE_PASSWORD_HASH`, flagged secret. OWASP recommends Argon2id (minimum m=19 MiB, t=2, p=1). If Argon2id is unavailable, use scrypt with N=2^17, r=8, p=1 ([OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Node's built-in `crypto.scrypt` avoids a native dependency. Note that N=2^17, r=8 needs ~128 MiB, so pass `maxmem` (e.g. 256 MiB). That fits the 1024 MB default function memory ([Functions configuration](https://docs.netlify.com/build/functions/configuration.md)). Store the hash in PHC-style format with its parameters. Compare with `crypto.timingSafeEqual`. Optionally add a pepper held in a separate secret env var ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#peppering)).
-- **Login throttling:**
-  - Netlify `rateLimit` on `/api/console/login` (e.g. 5 per 60 s per IP) ([rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting.md)).
-  - A global failure counter in Blobs. After 10 failures in 15 minutes, lock out logins for 15 minutes for everyone and record it in the audit log.
-  - The hash cost itself slows guessing.
-- **Session:**
-  - After login, issue `__Host-console_session=<payload>.<HMAC-SHA256>`, where payload = `{sid, iat, exp}` and the HMAC uses `SESSION_SECRET` (≥32 random bytes, secret env).
-  - Attributes: `HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800` (8 h absolute). Add an idle timeout of 30 min, refreshed on activity ([OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)).
-  - Rotating `SESSION_SECRET` logs everyone out. Keep a revocation list keyed by `sid` in Blobs for logout.
-- **CSRF:** SameSite=Strict blocks most cross-site requests. Also, every state-changing endpoint (`approve`, `reject`, `chat`, `logout`) must:
-  - (a) require `Content-Type: application/json`;
-  - (b) check that `Origin` equals the site origin;
-  - (c) require a custom header `X-Console-CSRF` holding a per-session token returned by `/login` (double-submit/synchronizer pattern) ([OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)).
-- **Outer layer (optional, plan-dependent):** Netlify site password protection is available on Pro and Enterprise. On credit-based Pro it appears as "Project visibility → Password". It is **not** available on credit-based Free/Personal, where only "Private" (Netlify team login) applies. Visibility can be scoped to previews only ([password protection](https://docs.netlify.com/manage/security/secure-access-to-sites/password-protection.md)). Since the console lives inside the public PWA, the app-level gate is mandatory. Use the outer layer to protect Deploy Previews in PR mode.
+The console has **no password of its own**. It uses the app's Supabase sign-in (email + password or Google, D-43) and two extra server-side checks. Full design and tested examples: [08-auth-and-roles.md](08-auth-and-roles.md).
+
+| Check | Where | Rule |
+|---|---|---|
+| Valid token | every console function | `Authorization: Bearer <access token>`; `supabase.auth.getClaims(token)` verifies it against the project JWKS; `role` claim must be `authenticated` and `is_anonymous` must not be `true`; user ID = `sub` only |
+| Role | every console function | the caller's own `profiles` row (read with their token; row level security returns only their row) must have `role = 'super_admin'`; otherwise 403. Read per request, so revoking the role works at once |
+| Recent sign-in | `approve` only | newest `amr` entry with method `password`, `oauth`, `otp`, `magiclink` or `recovery` (never `token_refresh`) must be ≤ 900 s old; else `401 {"error":{"code":"reauth_required"}}` and the UI asks the owner to sign in again |
+| Idle and absolute limits | every console function | last-seen time per `session_id` in Blobs `console-sessions`; more than 15 min idle → `401 reauth_required`. A sign-in older than 8 h (`amr`) → `401 reauth_required` |
+| Origin and content type | every state-changing console function | `Origin` must equal the site origin; `Content-Type: application/json` |
+| Kill switch | every console function | `CONSOLE_ENABLED` anything but `"true"` → 404 |
+| Rate limit | `/api/console/chat` | Free-plan code rule 2 (D-13), per IP |
+
+CSRF: console calls send the access token in a header, never an ambient cookie, so a cross-site form can't carry it. The `Origin` and JSON content-type checks remain as defence in depth (the old `X-Console-CSRF` token and `__Host-console_session` cookie are gone with the password).
+
+**Option not taken (kept for history):** a single admin password stored as an Argon2id/scrypt hash in `CONSOLE_PASSWORD_HASH`, an optional pepper, a global lockout after 10 failures, an HMAC session cookie signed with `SESSION_SECRET`, and password re-entry on Approve ([OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)). Dropped by D-40 because the build guide protects the Agents page with Supabase sign-in and the `super_admin` role. Netlify site password protection is still Pro+ only and not used.
 
 ### 5.2 Secrets
 
 | Env var | Purpose | Notes |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Claude | Secret, production context. Set in the Netlify UI, never `netlify.toml` |
-| `GITHUB_TOKEN_CONSOLE` (D-14; a GitHub App's `GH_APP_ID` + `GH_APP_PRIVATE_KEY` is the option not taken) | Commit | Secret |
-| `CONSOLE_PASSWORD_HASH`, `CONSOLE_PEPPER`, `SESSION_SECRET` | Auth | Secret |
+| `ANTHROPIC_API_KEY_CONSOLE` | Console chat (D-41) | Secret, production context. Its own Anthropic workspace with a monthly limit just above $10 (D-42) |
+| `GITHUB_TOKEN` | Commit (D-14, D-41) | Secret. Fine-grained PAT, this repo only, Contents R/W, expiry ≤ 90 days. A GitHub App (`GH_APP_ID` + `GH_APP_PRIVATE_KEY`) is the option not taken |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Token verification and the caller's own `profiles` read | Public by design |
+| `CONSOLE_DAILY_SPEND_CAP_USD` (3), `CONSOLE_MONTHLY_SPEND_CAP_USD` (10) | Console spend ledger (D-42) | Not secret |
 | `CONSOLE_ENABLED` | Kill switch | Not secret. Anything but `"true"` makes every console function return 404 |
 | `CONSOLE_REPO`, `CONSOLE_BRANCH`, `CONSOLE_DEFAULT_MODEL` | Config | Not secret |
 
-Netlify secret env vars are write-only after they are set and are scoped to explicit deploy contexts. Scoping a variable to Functions only is a paid feature, so on the Free plan (D-13) every variable is visible to builds and functions; front-end code must never read them. They cannot use the post-processing scope. Only code running on Netlify sees unmasked values. Secret scanning fails the build if a secret value (plain, base64 or URI-encoded) appears in repo or build output ([Secrets Controller](https://docs.netlify.com/build/environment-variables/secrets-controller.md)). Never prefix these vars with framework public prefixes (`VITE_`, `NEXT_PUBLIC_`), because that inlines them into the client bundle.
+The console never uses `ANTHROPIC_API_KEY` (diagnostics) or `SUPABASE_SECRET_KEY` (diagnostic run records only, D-43). `CONSOLE_PASSWORD_HASH`, `CONSOLE_PEPPER` and `SESSION_SECRET` no longer exist (D-40).
+
+Netlify secret env vars are write-only after they are set and are scoped to explicit deploy contexts (set them for **production only**, so deploy previews never hold them). Scoping a variable to Functions only is a paid feature, so on the Free plan (D-13) every variable is visible to builds and functions; front-end code must never read them. They cannot use the post-processing scope. Only code running on Netlify sees unmasked values. Secret scanning fails the build if a secret value (plain, base64 or URI-encoded) appears in repo or build output ([Secrets Controller](https://docs.netlify.com/build/environment-variables/secrets-controller.md)). Never prefix these vars with framework public prefixes (`VITE_`, `NEXT_PUBLIC_`), because that inlines them into the client bundle.
 
 ### 5.3 Output handling and prompt injection
 
@@ -468,13 +485,13 @@ Netlify secret env vars are write-only after they are set and are scoped to expl
   - Approve binds to `contentHash`.
 
   ([LLM01](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), [LLM06](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/))
-- **CSP** for `/console/*` via `_headers` (a deny-listed file, so it is human-owned): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. Add `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. The console makes no Supabase calls, so its `connect-src 'self'` is deliberately narrower than the site-wide D-18 policy (`'self'` plus the Supabase origin over `https:`/`wss:`); where both headers apply, the browser enforces both.
+- **CSP** for `/console/*` via `_headers` (a deny-listed file, so it is human-owned): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://YOUR-PROJECT-REF.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`, plus `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Since D-40 the console page uses supabase-js to hold the session and refresh the token, so its `connect-src` must allow the Supabase origin over `https:` (no `wss:` needed). Where both the site-wide and console headers apply, the browser enforces both, so the site-wide D-18 policy must keep that origin too.
 - **PWA caveat:** the service worker must **not** cache `/api/console/**` or console HTML. Use network-only for those routes.
 
 ### 5.4 Audit and operations
 
-- Append-only audit records in Blobs store `console-audit` (key `YYYY/MM/DD/<ts>-<uuid>`) for login success/failure, lockout, proposal created/rejected, approve, commit SHA and errors. Each record holds a session id and IP hash, never the password or tokens.
-- `CONSOLE_ENABLED=false` plus a redeploy disables the feature instantly. Revoking the PAT or uninstalling the App disables commits even if the code is compromised.
+- Append-only audit records in Blobs store `console-audit` (key `YYYY/MM/DD/<ts>-<uuid>`) for role denials (403), `reauth_required`, proposal created/rejected, approve, commit SHA, spend-cap refusals and errors. Each record holds the Supabase user ID, `session_id` and an IP hash, never tokens.
+- `CONSOLE_ENABLED=false` plus a redeploy disables the feature instantly. Removing `super_admin` from a `profiles` row locks that person out on their next request. Revoking the PAT or uninstalling the App disables commits even if the code is compromised.
 - Log GitHub and Anthropic errors server-side only. Return generic errors to the client.
 
 ---
@@ -499,7 +516,8 @@ Patterns:
    - The background function runs the loop for up to 15 minutes. Background functions answer `202` immediately ([background functions](https://docs.netlify.com/build/functions/background-functions.md)).
    - It writes progress and partial text to the job record after every Claude call. The client polls `GET /api/console/jobs/:id` every 2–3 s.
    - Background functions use `config.background = true` or the legacy `-background` filename suffix. They are retried after 1 and 2 minutes on error, so make each step **idempotent**: key steps by `jobId:step`. They cannot stream. They are available on credit-based plans (including Free) and Enterprise, but not on legacy non-Enterprise plans ([ibid.](https://docs.netlify.com/build/functions/background-functions.md)).
-   - The background function must verify the job record was created by an authenticated call. It has no session, so it trusts only the `jobId` lookup plus a server-generated nonce stored in the record.
+   - The background function must verify the job record was created by an authenticated `super_admin` call. It has no token of its own, so it trusts only the `jobId` lookup plus a server-generated nonce stored in the record.
+   - **Netlify retries a failed background function after 1 and 2 minutes.** Before each Claude call the job claims the step with a conditional write (`jobs/{jobId}/step-{n}/attempt`, `onlyIfNew`), checks the console spend caps, and catches every error instead of throwing, so an automatic retry never repeats a paid call (same pattern as D-35).
 3. **Chunked loop (no background functions):** the client drives N short sync calls (`/jobs/:id/step`). Each step does one bounded Claude call and persists state, the same way as the diagnostic pipeline. This is resumable after tab close because state lives in Blobs.
 4. **Bounds per job:** max steps (e.g. 8), max total output tokens, max wall time, and a per-day spend cap checked before each call.
 
@@ -509,10 +527,10 @@ Patterns:
 
 | # | Threat | Impact | Mitigation |
 |---|---|---|---|
-| T1 | Password brute force | Full console access | Argon2id/scrypt hash, per-IP `rateLimit`, global lockout, long random password, audit alerts |
-| T2 | Session theft via XSS | Approve malicious commits | Sanitized rendering, strict CSP, HttpOnly cookie, short expiry |
-| T3 | CSRF on `/approve` | Unwanted commit | SameSite=Strict, Origin check, custom CSRF header, `contentHash` binding |
-| T4 | Prompt injection makes the agent propose a backdoor (e.g. edit to the auth function) | Gate bypass, secret exfiltration | Hard deny-list (`netlify/**`, `netlify.toml`, `scripts/**`, `package.json`, lockfiles, `.github/**`), no Workflows permission, human diff review, suspicious-pattern highlighting |
+| T1 | Account takeover of the `super_admin` user (password guessing, phished Google account) | Full console access | Supabase Auth's own rate limits and leaked-password protection, a strong unique password or Google with 2-step verification, Approve needs a sign-in ≤ 15 min old (D-40), audit log of role denials and approvals, role removable at once |
+| T2 | Token theft via XSS | Approve malicious commits | Sanitized rendering, strict CSP (`script-src 'self'`), short-lived access tokens, Approve needs a fresh sign-in, `site/console/**` and `site/sw.js` not console-editable (D-32) |
+| T3 | CSRF on `/approve` | Unwanted commit | Bearer token in a header (not an ambient cookie), Origin check, JSON content type, `contentHash` binding |
+| T4 | Prompt injection makes the agent propose a backdoor (e.g. edit to the auth code, the economics, a schema, a tool config that runs at build) | Gate bypass, secret exfiltration | Enforcing code only in `netlify/functions/_lib/` (D-31), build-time import check, hard deny-list incl. tool configs and `site/sw.js` (D-32), frontmatter locked, crew settings pinned (D-33), no tests or editable code in the Netlify build (D-34), no Workflows permission, human diff review |
 | T5 | Malicious change inside allowed paths (e.g. a `<script src=evil>` in `site/`) | Client-side compromise of PWA users | Diff highlighting, CSP on the whole site (`script-src 'self'`), audit log. (PR + Deploy Preview mode is not used, D-12) |
 | T6 | Path traversal or tricks (`../`, case, unicode, symlink mode) | Writes outside the allow-list | Normalization, case-folded comparison, fixed mode `100644`, reject non-UTF-8 |
 | T7 | TOCTOU: proposal changed between review and approve | Commit differs from what was reviewed | Immutable proposal record, `contentHash` check, Blobs conditional writes |
@@ -520,7 +538,9 @@ Patterns:
 | T9 | Double-approve or replay | Duplicate commits | Status compare-and-set with `onlyIfMatch` |
 | T10 | Secret leakage (API key/PAT in bundle, logs, `agents.json`, model context) | Account abuse | Secrets only in Netlify secret env vars (no Functions-only scope on Free, so never read them in front-end code), secret scanning, secret-file deny rules (D-22), never send env or errors to the model or client |
 | T11 | System prompt disclosure | Low–medium (IP leakage) | Agents endpoint behind session. No secrets in prompts |
-| T12 | Cost blow-up (loops, huge inputs) | Bill shock | Input caps, `max_tokens`, effort, step caps, daily budget, rate limits |
+| T12 | Cost blow-up (loops, huge inputs) | Bill shock | Input caps (20 turns, 60K chars), `max_tokens`, step caps, console ledger $3/day and $10/month (D-42), separate Anthropic workspace with its own limit, rate limit on chat |
+| T17 | Base-URL redirection (`ANTHROPIC_BASE_URL` set by a platform or attacker) | Key sent to another host, or Gateway billing in credits | Explicit `baseURL: "https://api.anthropic.com"`; refuse to start if `ANTHROPIC_BASE_URL` is set (D-42) |
+| T18 | Crew or agent frontmatter edited to a costlier model or larger `max_tokens` | Cost blow-up | Body-only edits for agents/skills (D-32); crew settings pinned in `_lib/crew-steps.ts` with a build check; models outside `pricing.json` refused (D-33) |
 | T13 | PAT compromise | Repo write | Single-repo, Contents-only, expiring token, or a GitHub App with 1 h tokens. Rotation runbook |
 | T14 | Agent frontmatter claims capabilities (`mcpServers`, `tools: Bash`) | Excessive agency | Console ignores these fields. Only the server-defined tools are offered |
 | T15 | Supply chain via dependency edits | Build-time RCE with secrets | `package.json`/lockfiles deny-listed. Human-only dependency changes |
@@ -546,14 +566,16 @@ The Claude API also has an MCP connector (`mcp_servers` + `mcp_toolset`, beta he
 
 ## 9. Implementation checklist
 
-- [ ] `scripts/build-agents-manifest.ts` with duplicate/invalid-name build failure
-- [ ] `_lib/auth.ts`: scrypt/argon2 verify, HMAC session cookie, CSRF, kill switch
-- [ ] `_lib/policy.ts`: one `validateProposal()` used by both chat and approve, with unit tests for traversal, case, unicode and deny-list, including that `.claude/skills/design-tokens/SKILL.md` and `.claude/skills/secrets-least-privilege/SKILL.md` are allowed (D-22)
-- [ ] `console-chat` (streaming), `console-approve`, `console-proposals`, `console-login`, `console-jobs` (+ background)
-- [ ] Blobs stores `console-proposals`, `console-audit`, `console-jobs`, all `consistency: "strong"`
-- [ ] Fine-grained PAT (one repo, Contents RW, expiry ≤ 90 days) as `GITHUB_TOKEN_CONSOLE` (D-14). Netlify secret env vars
-- [ ] `site/_headers` CSP (D-18). Service worker treats `/api/*` as network-only (D-26)
-- [ ] Runbook: rotate PAT/App key, rotate `SESSION_SECRET`, set `CONSOLE_ENABLED=false`
+- [ ] `scripts/build-agents-manifest.mjs`: YAML-only frontmatter parsing (no `gray-matter` defaults), duplicate/invalid-name build failure, output to `netlify/functions/_generated/`
+- [ ] `scripts/check-function-imports.mjs` and `scripts/check-crew-pins.mjs` in the Netlify build and CI (D-31, D-33)
+- [ ] `_lib/auth.ts`: `getClaims`, reject anonymous, `super_admin` from `profiles`, `amr` ≤ 15 min for Approve, idle 15 min / absolute 8 h, Origin, kill switch (D-40)
+- [ ] `_lib/policy.ts`: one `validateProposal()` used by both chat and approve, with unit tests for traversal, case, unicode, the D-22 and D-32 deny rules and the frontmatter-unchanged rule; `.claude/skills/design-tokens/SKILL.md` and `.claude/skills/secrets-least-privilege/SKILL.md` stay editable (reference: `knowledge/security-engineer/examples/01-path-guard.mjs`)
+- [ ] `_lib/spend.ts`: console ledger, $3/day and $10/month (D-42)
+- [ ] `console-chat` (streaming, rate-limit rule 2), `console-approve`, `console-proposals`, `console-agents`, `console-jobs` (+ background with attempt claims)
+- [ ] Blobs stores `console-proposals`, `console-audit`, `console-jobs`, `console-sessions`, `spend`, all `consistency: "strong"`
+- [ ] Fine-grained PAT (one repo, Contents RW, expiry ≤ 90 days) as `GITHUB_TOKEN`; `ANTHROPIC_API_KEY_CONSOLE` in its own workspace (D-41)
+- [ ] `site/_headers` console block with `no-store` and the Supabase origin in `connect-src`. Service worker treats `/api/*` and `/console*` as network-only (D-26)
+- [ ] Runbook: rotate PAT/App key and `ANTHROPIC_API_KEY_CONSOLE`, remove a `super_admin` role, set `CONSOLE_ENABLED=false`
 
 ---
 

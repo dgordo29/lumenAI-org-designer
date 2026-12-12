@@ -1,5 +1,10 @@
 // 02-daily-quota.mjs - D-11 live-run quota on Netlify Blobs with conditional writes.
 //
+// SUPERSEDED 2026-12-12: D-43 moved run counts to the Supabase table diagnostic_runs and D-42
+// changed the numbers (15/day global, no monthly run cap). Kept as the option considered and as
+// the compare-and-swap pattern the Blobs spend ledgers and step-attempt claims (D-35) still use.
+// See knowledge/supabase-auth-engineer/examples/01-rls-and-run-ledger.sql for the current design.
+//
 // What: chargeQuota(store, userId) atomically increments three counters in order
 //   user daily (3)  ->  global daily (30)  ->  global monthly (MONTHLY_RUN_CAP, default 600)
 // and rolls back the earlier increments if a later one is full (D-11 charge order).

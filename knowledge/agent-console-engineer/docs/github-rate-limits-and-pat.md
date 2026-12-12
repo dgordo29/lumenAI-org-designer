@@ -35,5 +35,5 @@ Retrieved: 2026-12-11
 ## What this means for LumenAI
 - One Approve = about 2 GETs + 1 freshness GET per touched file + up to N blob POSTs + tree, commit, ref = roughly 6–45 calls. With inline tree `content` (no blob POSTs) it's ~5 + N. Far below 5,000/hour; the 80/minute content-creation limit is the only one a burst could approach, and the console's 1 admin and ≤ 20 files per proposal keep it well clear. Prefer inline `content` to cut POSTs.
 - D-14 is confirmed by the docs: **Contents: read and write** on this one repo covers every endpoint above. **Do not** grant Workflows; without it the token can't change `.github/workflows/**` even if the deny-list had a bug.
-- Env var name: decisions.md D-12/D-14 uses `GITHUB_TOKEN_CONSOLE`; doc 05 §4.2/§5.2 sketches still say `GITHUB_TOKEN`. Use `GITHUB_TOKEN_CONSOLE` (decisions win) and fix doc 05 when it's next touched.
+- Env var name: decisions.md D-12/D-14 uses `GITHUB_TOKEN`; doc 05 §4.2/§5.2 sketches still say `GITHUB_TOKEN`. Use `GITHUB_TOKEN` (decisions win) and fix doc 05 when it's next touched.
 - On 403/429 from GitHub during Approve, set the proposal back to `pending` (or `failed` with reason) and tell the admin to retry later; never loop.

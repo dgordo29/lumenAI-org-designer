@@ -26,9 +26,9 @@ export const config = {
 5 starts per IP per 3 minutes is a suggested LumenAI value (the per-user quota of 3/day does the real limiting); it mainly stops floods from one IP before they reach JWT verification and Blobs.
 
 ## What this means for LumenAI
-- D-13 uses exactly the two Free rules: `/api/diagnostic/start` and `/api/console/login`, both per IP. That matches the docs.
+- D-13 uses exactly the two Free rules: `/api/diagnostic/start` and, since D-40 dropped the console password and `/api/console/login`, `/api/console/chat`, both per IP. That matches the docs.
 - **Mismatch inside the repo docs**: `docs/06-access-and-cost-control.md` section 3.4 places the second rule on `/api/diagnostic/step`. D-13 (decisions win) puts it on `/api/console/login`. `/api/diagnostic/step` therefore needs a Blobs-based guard (e.g. one active step per run, steps only for the run owner).
-- A shared global cap ("30 per day across all users") cannot be done with Netlify rate limiting on Free (per-domain aggregation is Enterprise). It must stay a Blobs counter (D-11), which is what the decisions already say.
+- A shared global cap ("15 per day across all users", D-42) cannot be done with Netlify rate limiting on Free (per-domain aggregation is Enterprise). It must stay a Blobs counter (D-11), which is what the decisions already say.
 - Because enforcement lags up to 10 s and IPs rotate, the rate limit is a flood brake, not a budget control. The budget control is the quota code, which must fail closed.
 - Keep `path` on these functions (required for the rule) - this also removes the unthrottled `/.netlify/functions/<name>` URL.
 - Add a check to the deploy checklist: open the deploy log post-processing section and confirm both rules are listed.

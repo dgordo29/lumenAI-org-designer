@@ -32,7 +32,7 @@ from one test into the next.
   modules such as `@netlify/blobs` or `@anthropic-ai/sdk` when injection isn't possible.
 - Quota tests (D-11): use `vi.setSystemTime()` to pin 23:59:59 vs 00:00:00 **America/New_York** and DST
   transition days; call `vi.useRealTimers()` in `afterEach`, because system time is not reset for you.
-- Env-driven caps (`MONTHLY_RUN_CAP`, `MONTHLY_SPEND_CAP_USD`): set with `vi.stubEnv` and enable
+- Env-driven caps (`GLOBAL_DAILY_RUNS`, `DIAG_DAILY_SPEND_CAP_USD`, `DIAG_MONTHLY_SPEND_CAP_USD`, `CONSOLE_*_SPEND_CAP_USD`, D-42): set with `vi.stubEnv` and enable
   `unstubEnvs: true` so one test can't change another's cap.
 - HTTP to BLS/GitHub/Supabase in integration tests: the guide's "Mocking Requests" sub-guide (not
   fetched here) covers this; docs/07 plans MSW. CI never makes real upstream calls.

@@ -26,13 +26,37 @@
 // (/secret|credential|token/) is gone: it also blocked .claude/skills/design-tokens/
 // and .claude/skills/secrets-least-privilege/, which must stay editable (tests below).
 //
+// Round three (D-31, D-32, 2026-12-12): enforcing code moved to netlify/functions/_lib/
+// (already denied by the netlify/ prefix); src/lib/economics.ts and src/lib/schemas/ are
+// denied in case old copies remain; site/console/, site/sw.js, site/manifest.webmanifest and
+// auto-discovered tool config files are denied anywhere; agent and skill files may change
+// their BODY only (checkFrontmatterUnchanged). "Any file imported by netlify/functions" is
+// enforced at build time by scripts/check-function-imports.mjs, not by this function.
+//
 // Run: node --test 01-path-guard.test.mjs   (Node 22 built-ins only)
-// Verified: node --test 01-path-guard.test.mjs -> 69 passed, 0 failed (Node v22.23.5), 2026-12-11 (re-run after the D-22 deny rules)
+// Verified: see the Verified line in 01-path-guard.test.mjs
 
 export const ALLOW_PREFIXES = ["site/", "src/", "docs/", ".claude/agents/", ".claude/skills/", "crew/"];
 
 // Deny by prefix (directory trees and specific top-level files).
-export const DENY_PREFIXES = ["netlify/", "scripts/", ".github/", ".claude/hooks/", ".claude/settings"];
+export const DENY_PREFIXES = [
+  "netlify/", "scripts/", ".github/", ".claude/hooks/", ".claude/settings",
+  // D-31/D-32: enforcing code and the console's own UI
+  "src/lib/economics.ts", "src/lib/schemas/", "site/console/",
+];
+
+// D-32: exact paths the console may never write (PWA control files, Kit).
+export const DENY_PATHS = new Set(["site/sw.js", "site/manifest.webmanifest"]);
+
+// D-32: tool config files that build tools discover automatically, anywhere in the tree.
+export const CONFIG_FILE_RULES = [
+  (b) => /\.config\.(js|cjs|mjs|ts|mts|cts)$/.test(b),
+  (b) => b.startsWith(".babelrc") || b.startsWith(".postcssrc"),
+  (b) => /^tsconfig.*\.json$/.test(b) || b === "jsconfig.json" || b === ".browserslistrc",
+];
+
+// D-32: these trees may change their Markdown body only, never the frontmatter block.
+export const BODY_ONLY_PREFIXES = [".claude/agents/", ".claude/skills/"];
 
 // Deny by basename, anywhere in the tree (repo-integrity files; not secrets).
 export const DENY_BASENAMES = new Set([
@@ -89,6 +113,8 @@ export function checkPath(rawPath, mode = "100644") {
 
   // Deny-list first: deny always wins.
   if (DENY_PREFIXES.some((d) => p.startsWith(d))) return deny("denied_prefix");
+  if (DENY_PATHS.has(p)) return deny("denied_path");
+  if (CONFIG_FILE_RULES.some((t) => t(base))) return deny("denied_tool_config");
   const secretRule = secretFileRule(p);
   if (secretRule) return { ok: false, reason: "denied_secret_file", rule: secretRule };
   if (DENY_BASENAMES.has(base)) return deny("denied_basename");
@@ -117,6 +143,29 @@ export function checkChangeSet(files) {
     total += bytes;
   }
   if (total > LIMITS.maxTotalBytes) return deny("change_set_too_large");
+  return { ok: true };
+}
+
+/** Returns the leading frontmatter block ("---\n...\n---\n") or "" if the file has none. */
+export function frontmatterBlock(text) {
+  const t = String(text ?? "");
+  if (!t.startsWith("---\n") && !t.startsWith("---\r\n")) return "";
+  const end = t.search(/\r?\n---\r?\n/);
+  return end === -1 ? null : t.slice(0, t.indexOf("\n", end + 1) + 1); // null = unterminated
+}
+
+/**
+ * D-32: for .claude/agents/** and .claude/skills/**, the proposal must keep the current
+ * frontmatter byte-for-byte. New files there are refused (they would need new frontmatter).
+ * currentText is read from main at proposal time AND again at approve time.
+ */
+export function checkFrontmatterUnchanged(path, currentText, proposedText) {
+  const p = String(path).toLowerCase();
+  if (!BODY_ONLY_PREFIXES.some((x) => p.startsWith(x))) return { ok: true };
+  if (currentText == null) return deny("body_only_tree_no_new_files", path);
+  const before = frontmatterBlock(currentText);
+  const after = frontmatterBlock(proposedText);
+  if (before === null || after === null || before !== after) return deny("frontmatter_changed", path);
   return { ok: true };
 }
 

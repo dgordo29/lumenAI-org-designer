@@ -53,7 +53,7 @@ only to trusted stores, or encrypt them; share via trusted channels.
   local `webServer`; either way no job may call real Claude, BLS, GitHub or Supabase (docs/07).
   Live evals are a separate, manually triggered, spend-capped workflow.
 - Artifacts must never hold secrets: E2E needs none, so there is nothing to leak. Don't add
-  `ANTHROPIC_API_KEY` or `GITHUB_TOKEN_CONSOLE` to the E2E job's env.
+  `ANTHROPIC_API_KEY` or the console PAT (Netlify env var `GITHUB_TOKEN`, D-41; not the Actions built-in token) to the E2E job's env.
 - Keep report retention short (the example uses 30 days); fixtures only, no real business
   descriptions, since descriptions are user data.
 - Workflow files live in `.github/**`, which the Agent Console can never change (D-12 deny-list);

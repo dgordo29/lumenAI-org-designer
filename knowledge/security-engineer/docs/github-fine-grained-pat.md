@@ -31,7 +31,7 @@ The same page lists `PUT/DELETE contents/{path}` and `POST/PATCH git/refs` under
 3. **Resource owner**: the account/org that owns this repo. If the org requires approval, add a justification and wait.
 4. **Repository access**: Only select repositories -> this repo only.
 5. **Permissions**: Repository -> Contents: Read and write; Metadata: Read. Nothing else.
-6. Copy once into Netlify env var `GITHUB_TOKEN_CONSOLE` (marked secret), redeploy.
+6. Copy once into Netlify env var `GITHUB_TOKEN` (marked secret, production context; D-41), redeploy. The name matches GitHub Actions' built-in `GITHUB_TOKEN` but is unrelated: it lives only in Netlify, never as a GitHub Actions secret (GitHub reserves secret names starting `GITHUB_`).
 
 ## What this means for LumenAI
 - D-14 (this repo only, Contents R/W, Metadata R, <= 90 days, never Workflows/PRs/Admin) is consistent with GitHub's model and needs no change.

@@ -18,7 +18,7 @@
 // Run: node 01-contents-single-file.mjs
 //   The GET is real: it shells out to the preconfigured `gh` CLI (gh handles auth and
 //   the proxy). In production the same parse function runs on a `fetch` response
-//   using `Authorization: Bearer ${process.env.GITHUB_TOKEN_CONSOLE}`.
+//   using `Authorization: Bearer ${process.env.GITHUB_TOKEN}`.
 //   The PUT is NOT sent: it would commit to `main`, which triggers a production deploy.
 //
 // Docs: https://docs.github.com/en/rest/repos/contents (API version 2026-03-10)

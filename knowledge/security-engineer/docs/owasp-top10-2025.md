@@ -34,7 +34,7 @@ Key points from the A01 page (paraphrased):
 | A04 | cookies, tokens | HTTPS only (Netlify), Secure cookies, Supabase asymmetric keys |
 | A05 | prompt building, Blobs keys, GitHub paths | allow-list validation, never build Blobs keys or file paths from raw input |
 | A06 | console commits straight to `main` (D-12) | design-level guard: path deny-list, file count/size caps, kill switch |
-| A07 | Supabase sign-in, console login | Supabase Auth (not Netlify Identity), rate-limit `/api/console/login` (D-13) |
+| A07 | Supabase sign-in, console access | Supabase Auth (not Netlify Identity), rate-limit `/api/console/chat` (D-13, D-40); console = Supabase sign-in + `super_admin` role, Approve needs a sign-in within 15 min (D-40) |
 | A08 | wage snapshot, console commits | snapshot schema validation at build; commits only via validated tree with mode 100644 |
 | A09 | audit log in Blobs | log every console commit and quota refusal (no description text, no tokens) |
 | A10 | quota counter, Claude timeouts | fail closed: if Blobs or the quota check errors, refuse the run instead of allowing it |

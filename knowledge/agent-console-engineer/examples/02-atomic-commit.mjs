@@ -23,7 +23,7 @@
 // - base_tree is always set (without it every unlisted file would be deleted).
 // - PATCH uses force:false, so a concurrent commit on main makes the update fail
 //   (stale) instead of being overwritten. No retries, no force.
-// - The token comes from GITHUB_TOKEN_CONSOLE (D-14) and is only ever put in a header.
+// - The token comes from GITHUB_TOKEN (D-14) and is only ever put in a header.
 //
 // Run the tests: node --test 02-atomic-commit.test.mjs  (fetch is mocked; no network)
 // Docs: https://docs.github.com/en/rest/git/refs, /git/commits, /git/blobs, /git/trees,
@@ -48,6 +48,11 @@ const DENY_RULES = [
   { name: "lockfile", test: (p) => ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "npm-shrinkwrap.json"].includes(base(p)) },
   { name: ".claude/settings*", test: (p) => p.startsWith(".claude/settings") },
   { name: ".claude/hooks/**", test: (p) => p.startsWith(".claude/hooks/") },
+  // D-31/D-32 (2026-12-12): enforcing code, console UI, PWA control files, tool configs.
+  { name: "enforcing code", test: (p) => p.startsWith("src/lib/economics.ts") || p.startsWith("src/lib/schemas/") },
+  { name: "site/console/**", test: (p) => p.startsWith("site/console/") },
+  { name: "pwa control file", test: (p) => p === "site/sw.js" || p === "site/manifest.webmanifest" },
+  { name: "tool config", test: (p) => /\.config\.(js|cjs|mjs|ts|mts|cts)$/.test(base(p)) || /^(\.babelrc|\.postcssrc)/.test(base(p)) || /^tsconfig.*\.json$/.test(base(p)) || ["jsconfig.json", ".browserslistrc"].includes(base(p)) },
   // D-22 secret-file rules (decisions.md D-12/D-14). They apply anywhere in the tree,
   // including the allow-listed publish dir (site/_headers), and match names, not words.
   { name: "env file", test: (p) => base(p) === ".env" || base(p).startsWith(".env.") },
@@ -138,7 +143,7 @@ const encPath = (p) => p.split("/").map(encodeURIComponent).join("/");
  * baseBlobShas: { [path]: blobSha | null } captured when the proposal was created.
  */
 export async function commitAtomically({ fetchImpl = fetch, token, repo, branch = "main", proposal, baseBlobShas, message }) {
-  if (!token) throw new Error("GITHUB_TOKEN_CONSOLE is not set");
+  if (!token) throw new Error("GITHUB_TOKEN is not set");
   const v = validateProposal(proposal); // re-validate with the same function as at proposal time
   if (!v.ok) throw new PolicyError(v.reasons);
   const gh = makeClient(fetchImpl, token);
@@ -183,5 +188,6 @@ export async function commitAtomically({ fetchImpl = fetch, token, repo, branch 
   return commit.sha;
 }
 
-// Verified: node --test 02-atomic-commit.test.mjs -> 12 passed, 0 failed, 2026-12-11 (mocked fetch), re-run after the D-22 secret-file deny rules.
+// Verified: node --test 02-atomic-commit.test.mjs -> 13 passed, 0 failed, 2026-12-12 (mocked fetch), re-run after the D-31/D-32 round-three deny rules.
+// Frontmatter-unchanged checks for agent/skill files (D-32) are in knowledge/security-engineer/examples/01-path-guard.mjs.
 // Not run against GitHub: a real run would commit to main and needs a write token.

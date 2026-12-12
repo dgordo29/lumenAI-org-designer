@@ -1,16 +1,18 @@
 // Tests for 01-path-guard.mjs. Run: node --test 01-path-guard.test.mjs
-// Verified: node --test 01-path-guard.test.mjs -> 69 passed, 0 failed (Node v22.23.5), 2026-12-11 (re-run after the D-22 deny rules)
+// Verified: node --test 01-path-guard.test.mjs -> 97 passed, 0 failed (Node v22.23.5), 2026-12-12 (re-run after the D-31/D-32 round-three rules)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPath, checkChangeSet } from "./01-path-guard.mjs";
+import { checkPath, checkChangeSet, checkFrontmatterUnchanged, frontmatterBlock } from "./01-path-guard.mjs";
 
 const allowed = [
-  "site/index.html", "site/css/app.css", "src/lib/economics.ts", "docs/07-notes.md",
+  "site/index.html", "site/css/app.css", "src/ui/render-report.ts", "docs/07-notes.md",
   ".claude/agents/qa-engineer.md", ".claude/skills/netlify-blobs/SKILL.md", "crew/roles.json",
-  "site/manifest.webmanifest", "site/icons/icon.svg",
+  "site/icons/icon.svg", "site/sample/report.json", "site/js/app.js",
   // D-22: words inside a name are not a secret file
   ".claude/skills/design-tokens/SKILL.md", ".claude/skills/secrets-least-privilege/SKILL.md",
-  "docs/api-token-notes.md", "src/lib/tokenize.ts", "site/css/environment.css",
+  "docs/api-token-notes.md", "src/ui/tokenize.ts", "site/css/environment.css",
+  // D-32 config rule matches whole tool-config names only
+  "docs/config.md", "site/js/app-config.js", "site/data/config.json",
 ];
 for (const p of allowed) test(`allows ${p}`, () => assert.equal(checkPath(p).ok, true));
 
@@ -41,6 +43,26 @@ const denied = {
   ".GitHub/workflows/ci.yml": "denied_prefix",
   "scripts/fetch-wages.mjs": "denied_prefix",
   "package-lock.json": "denied_basename",
+  // D-31/D-32 round three: enforcing code, console UI, PWA control files, tool configs
+  "src/lib/economics.ts": "denied_prefix",
+  "SRC/lib/Economics.ts": "denied_prefix",
+  "src/lib/schemas/step1.ts": "denied_prefix",
+  "netlify/functions/_lib/economics.ts": "denied_prefix",
+  "netlify/functions/_lib/policy.ts": "denied_prefix",
+  "site/console/index.html": "denied_prefix",
+  "site/console/app.js": "denied_prefix",
+  "site/sw.js": "denied_path",
+  "site/manifest.webmanifest": "denied_path",
+  "site/vite.config.ts": "denied_tool_config",
+  "vite.config.mjs": "denied_tool_config",
+  "src/eslint.config.js": "denied_tool_config",
+  "site/postcss.config.cjs": "denied_tool_config",
+  "src/.babelrc.json": "denied_tool_config",
+  "site/.postcssrc.json": "denied_tool_config",
+  "tsconfig.json": "denied_tool_config",
+  "src/tsconfig.build.json": "denied_tool_config",
+  "site/jsconfig.json": "denied_tool_config",
+  "site/.browserslistrc": "denied_tool_config",
   // outside the allow-list or wrong extension
   "README.md": "not_in_allow_list",
   "CLAUDE.md": "not_in_allow_list",
@@ -107,4 +129,29 @@ test("change set caps", () => {
 test("D-22: design-tokens and secrets-least-privilege skills stay editable", () => {
   assert.deepEqual(checkPath(".claude/skills/design-tokens/SKILL.md"), { ok: true, path: ".claude/skills/design-tokens/SKILL.md" });
   assert.deepEqual(checkPath(".claude/skills/secrets-least-privilege/SKILL.md"), { ok: true, path: ".claude/skills/secrets-least-privilege/SKILL.md" });
+});
+
+// D-32: agent and skill files may change their body only.
+const agent = "---\nname: qa-engineer\ndescription: QA\nmodel: sonnet\n---\nYou own quality.\n";
+test("D-32: body-only edit of an agent file is allowed", () => {
+  assert.equal(checkFrontmatterUnchanged(".claude/agents/qa-engineer.md", agent, agent.replace("You own quality.", "You own quality and tests.")).ok, true);
+});
+test("D-32: changing an agent's model, tools or skills is refused", () => {
+  for (const changed of [agent.replace("model: sonnet", "model: opus"), agent.replace("description: QA\n", "description: QA\ntools: Bash\n")]) {
+    assert.equal(checkFrontmatterUnchanged(".claude/agents/qa-engineer.md", agent, changed).reason, "frontmatter_changed");
+  }
+});
+test("D-32: removing or unterminating the frontmatter is refused", () => {
+  assert.equal(checkFrontmatterUnchanged(".claude/agents/qa-engineer.md", agent, "You own quality.\n").reason, "frontmatter_changed");
+  assert.equal(checkFrontmatterUnchanged(".claude/agents/qa-engineer.md", agent, "---\nname: qa-engineer\nYou own quality.\n").reason, "frontmatter_changed");
+  assert.equal(frontmatterBlock("---\nname: x\n"), null);
+});
+test("D-32: skill frontmatter is protected the same way, new agent/skill files are refused", () => {
+  const skill = "---\nname: design-tokens\ndescription: Tokens\n---\nBody\n";
+  assert.equal(checkFrontmatterUnchanged(".claude/skills/design-tokens/SKILL.md", skill, skill + "More.\n").ok, true);
+  assert.equal(checkFrontmatterUnchanged(".claude/skills/design-tokens/SKILL.md", skill, skill.replace("Tokens", "Tokens; user-invocable")).reason, "frontmatter_changed");
+  assert.equal(checkFrontmatterUnchanged(".claude/agents/new-agent.md", null, agent).reason, "body_only_tree_no_new_files");
+});
+test("D-32: files outside the body-only trees are not affected", () => {
+  assert.equal(checkFrontmatterUnchanged("crew/01-process-archaeologist.md", "a", "b").ok, true);
 });

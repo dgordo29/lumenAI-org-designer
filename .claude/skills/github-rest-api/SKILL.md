@@ -5,7 +5,7 @@ user-invocable: false
 ---
 # GitHub REST API
 
-- Auth: fine-grained PAT (D-14), this repo only, **Contents: Read and write** (plus automatic Metadata: Read), expiry ≤ 90 days, stored as `GITHUB_TOKEN_CONSOLE`. Headers: `Authorization: Bearer`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`.
+- Auth: fine-grained PAT (D-14), this repo only, **Contents: Read and write** (plus automatic Metadata: Read), expiry ≤ 90 days, stored as the Netlify env var `GITHUB_TOKEN` (D-41; unrelated to the GitHub Actions built-in token of the same name). Headers: `Authorization: Bearer`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`.
 - **Atomic multi-file commit to `main` (D-12):**
   1. `GET /repos/{o}/{r}/git/ref/heads/main` → head SHA. Reject if it differs from the proposal's base SHA (stale).
   2. `GET /git/commits/{sha}` → base tree SHA.

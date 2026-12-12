@@ -35,3 +35,6 @@ Retrieved: 2026-12-11
 - Because the cookie is `SameSite=Strict` and all console mutations are `POST` with JSON bodies, also check the `Origin` header equals the site URL as cheap CSRF defense in depth.
 - For Supabase JWTs, never hand-roll verification with the legacy shared secret; use `getClaims()` (or `jose` with the project JWKS), which pins issuer and keys. See `supabase-jwt-verification.md`.
 - Never accept a user id from the request body or query string - only `claims.sub`.
+
+## Update 2026-12-12 (D-40, D-48)
+The console's own session cookie and `/api/console/login` are gone. Console requests carry the Supabase access token like every other function call; the server additionally requires `profiles.role = 'super_admin'`, a sign-in (`amr` timestamp) within 15 minutes for Approve, a 15-minute idle timeout (last-seen time in Blobs per `session_id`) and an 8-hour absolute limit. Because the token travels in an `Authorization` header (never an ambient cookie), CSRF is reduced to the `Origin` check plus `Content-Type: application/json`, which stay mandatory. The second Free-plan rate-limit rule moves to `/api/console/chat`. The table above is kept for history.
