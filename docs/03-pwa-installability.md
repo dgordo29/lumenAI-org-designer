@@ -7,7 +7,8 @@
 **Research date / sources accessed:** 2026-12-11 · **Updated:** 2026-12-12 for D-36, D-44 and D-48 (round three)
 
 > **Round three (2026-12-12).** Changes in this revision:
-> - Routes follow D-48: pages `/`, `/sample`, `/diagnostic`, `/signin`, `/crew`, `/console`; API `/api/diagnostic/*` and `/api/console/*`. The old `/sample-report/`, `/diagnose/` and `/agent-console*` paths are gone.
+> - Routes are final (orchestrator, 2026-12-12; supersede the D-48 page names): pages `/`, `/sample/`, `/diagnose/` (`/diagnostic` redirects to it), `/run/?id=`, `/report/?id=`, `/signin/`, `/crew/`, `/how-it-works/`, `/resources/`, `/guide/`, `/console/`, `/offline.html`; API `/api/diagnostic/*` and `/api/console/*`. The old `/sample-report/` and `/agent-console*` paths are gone.
+> - Implementation: `site/sw.js` (precache list and version stamped at build by `scripts/stamp-sw.mjs`), `src/web/pwa.ts`, `src/web/lib/install.ts`, `tests/e2e/pwa.spec.mjs`. Theme colors come from `tokens.css` (`#f4f5f7` light, `#0b0d11` dark).
 > - The sample report file is `site/sample/report.json`, served at `/sample/report.json` (D-48). The wage snapshot is **not** precached: it is server-only (D-36).
 > - Offline (D-44): the app shows the sample report; a live run says the user is offline. Offline `/api/*` calls get `503 {"error":{"code":"offline","message":"..."}}`.
 > - `site/sw.js` and `site/manifest.webmanifest` are on the Agent Console deny-list (D-32): only a reviewed commit changes them.
@@ -94,7 +95,7 @@
   "shortcuts": [
     { "name": "Sample report", "short_name": "Sample", "url": "/sample?source=shortcut",
       "icons": [{ "src": "/icons/shortcut-sample-96.png", "sizes": "96x96" }] },
-    { "name": "New diagnostic", "short_name": "Diagnose", "url": "/diagnostic?source=shortcut",
+    { "name": "New diagnostic", "short_name": "Diagnose", "url": "/diagnose/?source=shortcut",
       "icons": [{ "src": "/icons/shortcut-diagnose-96.png", "sizes": "96x96" }] }
   ]
 }
@@ -144,7 +145,7 @@ The meta names are from [Apple's Safari Web Content Guide][apple-wcg]. If you us
 
 | Request | Strategy | Rationale |
 |---|---|---|
-| Navigations to app shell pages (`/`, `/sample`, `/diagnostic`, `/crew`, `/signin`) | **Network-first with a 3 s timeout, then precache, then `/offline.html`** | Fresh HTML when online, and it still works offline |
+| Navigations to app shell pages (`/`, `/sample/`, `/diagnose/`, `/run/`, `/report/`, `/crew/`, `/signin/`) | **Network-first with a 3 s timeout, then precache, then `/offline.html`** | Fresh HTML when online, and it still works offline |
 | Precached at install: shell HTML, core JS/CSS, icons, `/sample/report.json`, `/offline.html` (**not** the wage snapshot, which is server-only, D-36) | **Cache-first from the versioned precache** | Sample report must work fully offline (D-44) |
 | Other same-origin static assets (`/assets/*`, fonts, images) | **Stale-while-revalidate** in `static-vN` | Fast, and updates on the next load ([MDN caching strategies][mdn-caching]) |
 | `/.netlify/functions/*`, `/api/*` (any method) | **Network-only (D-26).** Never `cache.put`. When offline, return `503 {"error":{"code":"offline","message":"You're offline. Live diagnostics need a connection."}}` (D-44). | Live diagnostics need the network, and responses may be user-specific |
@@ -161,7 +162,7 @@ const VERSION = 'v2026-12-11-1';          // bump on every deploy (inject at bui
 const PRECACHE = `precache-${VERSION}`;
 const STATIC = `static-${VERSION}`;
 const PRECACHE_URLS = [
-  '/', '/sample', '/diagnostic', '/crew', '/signin', '/offline.html',
+  '/', '/sample/', '/diagnose/', '/crew/', '/signin/', '/offline.html',
   '/assets/app.js', '/assets/app.css',
   '/sample/report.json',                  // D-48; the wage snapshot is server-only (D-36)
   '/icons/icon-192.png', '/icons/icon-512.png', '/manifest.webmanifest'

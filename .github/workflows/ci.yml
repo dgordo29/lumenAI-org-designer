@@ -1,4 +1,6 @@
-# CI checks (D-25). Runs on every push to main and on pull requests.
+# CI checks (D-25, D-34). Runs on every push to main and on pull requests.
+# Tests run HERE, never in the Netlify build (D-34). A red run here does not stop a Netlify deploy,
+# so the owner watches this page: Actions tab -> CI. Needs no secrets.
 name: CI
 on:
   push:
@@ -6,10 +8,27 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    # PostgreSQL 16 for supabase/tests/run-tests.sh (migrations, 59 SQL checks, races). A plain Postgres with
+    # stand-ins for Supabase's roles, not a real Supabase project (supabase/tests/README.md).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,13 +37,82 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # npm cache that also works before package-lock.json exists (setup-node's own `cache: npm` would fail then).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Install dependencies (npm ci)
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Typecheck
+        if: hashFiles('package-lock.json') != ''
+        run: npm run typecheck
+
       - name: Agent and skill frontmatter (no fable alias, D-10)
         run: |
           python -m pip install --quiet pyyaml
           python -I scripts/check-agent-frontmatter.py --skills-dir .claude/skills .claude/agents/*.md .claude/skills/*/SKILL.md
-      - name: Script tests (wage fetch, Netlify ignore rule)
-        run: node --test scripts/*.test.mjs
-      - name: App tests (economics golden cases, D-39; skipped until netlify/functions/_lib/economics.ts exists)
-        run: node --test tests/*.test.mjs
+
+      # `npm test` must cover tests/ and scripts/ (economics golden cases D-39, Netlify ignore rule, wage fetch,
+      # retention sweep, function unit tests). Until package.json exists, the same suites run directly.
+      - name: Unit and script tests
+        run: |
+          if [ -f package.json ]; then npm test; else node --test scripts/*.test.mjs tests/*.test.mjs; fi
       - name: Wage query budget fits BLS v1 (D-19)
         run: node scripts/fetch-oews.mjs --dry-run
+
+      # The same build the Netlify deploy runs, minus the deploy. Also bundles every function so the import check can read it (D-31).
+      - name: Build and function-import check (D-31, D-33)
+        if: hashFiles('package-lock.json') != ''
+        run: |
+          npm run build
+          node scripts/check-function-imports.mjs
+
+      - name: Supabase migrations and SQL tests (PostgreSQL 16 service)
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client
+          psql --version
+          bash supabase/tests/run-tests.sh
+
+  # Browser tests (Playwright). Separate and non-blocking: continue-on-error means a red run here never turns the
+  # workflow red or gates the `checks` job. Netlify builds don't use it at all (D-34). Mock dev servers only: no secrets, no live calls.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - name: Install dependencies (npm ci)
+        run: npm ci
+      # Every project in playwright.config.mjs (chromium, iphone, pixel) runs on Chromium.
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Playwright end-to-end tests
+        run: CI=1 npm run test:e2e
+      - name: Upload Playwright HTML report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore

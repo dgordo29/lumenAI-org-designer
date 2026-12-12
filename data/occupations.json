@@ -1,0 +1,228 @@
+{
+  "$schemaVersion": 1,
+  "generatedFrom": "docs/data/oews-series-plan.json",
+  "generatedOn": "2026-12-12",
+  "note": "Server-side copy of the 44 D-19 occupations (2018 SOC, official OEWS titles) because functions cannot read docs/. A test keeps it identical to the plan.",
+  "occupations": [
+    {
+      "soc": "11-1021",
+      "title": "General and Operations Managers",
+      "group": "management"
+    },
+    {
+      "soc": "11-2021",
+      "title": "Marketing Managers",
+      "group": "management"
+    },
+    {
+      "soc": "11-2022",
+      "title": "Sales Managers",
+      "group": "management"
+    },
+    {
+      "soc": "11-3012",
+      "title": "Administrative Services Managers",
+      "group": "management"
+    },
+    {
+      "soc": "11-3031",
+      "title": "Financial Managers",
+      "group": "management"
+    },
+    {
+      "soc": "11-9141",
+      "title": "Property, Real Estate, and Community Association Managers",
+      "group": "management"
+    },
+    {
+      "soc": "13-1071",
+      "title": "Human Resources Specialists",
+      "group": "business-financial"
+    },
+    {
+      "soc": "13-1082",
+      "title": "Project Management Specialists",
+      "group": "business-financial"
+    },
+    {
+      "soc": "13-1111",
+      "title": "Management Analysts",
+      "group": "business-financial"
+    },
+    {
+      "soc": "13-1151",
+      "title": "Training and Development Specialists",
+      "group": "business-financial"
+    },
+    {
+      "soc": "13-1161",
+      "title": "Market Research Analysts and Marketing Specialists",
+      "group": "business-financial"
+    },
+    {
+      "soc": "13-2011",
+      "title": "Accountants and Auditors",
+      "group": "business-financial"
+    },
+    {
+      "soc": "13-2082",
+      "title": "Tax Preparers",
+      "group": "business-financial"
+    },
+    {
+      "soc": "15-1232",
+      "title": "Computer User Support Specialists",
+      "group": "computer-web"
+    },
+    {
+      "soc": "15-1244",
+      "title": "Network and Computer Systems Administrators",
+      "group": "computer-web"
+    },
+    {
+      "soc": "15-1254",
+      "title": "Web Developers",
+      "group": "computer-web"
+    },
+    {
+      "soc": "15-1255",
+      "title": "Web and Digital Interface Designers",
+      "group": "computer-web"
+    },
+    {
+      "soc": "23-2011",
+      "title": "Paralegals and Legal Assistants",
+      "group": "legal"
+    },
+    {
+      "soc": "27-1024",
+      "title": "Graphic Designers",
+      "group": "arts-media-communications"
+    },
+    {
+      "soc": "27-3031",
+      "title": "Public Relations Specialists",
+      "group": "arts-media-communications"
+    },
+    {
+      "soc": "27-3043",
+      "title": "Writers and Authors",
+      "group": "arts-media-communications"
+    },
+    {
+      "soc": "41-2031",
+      "title": "Retail Salespersons",
+      "group": "sales"
+    },
+    {
+      "soc": "41-3091",
+      "title": "Sales Representatives of Services, Except Advertising, Insurance, Financial Services, and Travel",
+      "group": "sales"
+    },
+    {
+      "soc": "41-4012",
+      "title": "Sales Representatives, Wholesale and Manufacturing, Except Technical and Scientific Products",
+      "group": "sales"
+    },
+    {
+      "soc": "41-9021",
+      "title": "Real Estate Brokers",
+      "group": "sales"
+    },
+    {
+      "soc": "41-9022",
+      "title": "Real Estate Sales Agents",
+      "group": "sales"
+    },
+    {
+      "soc": "41-9041",
+      "title": "Telemarketers",
+      "group": "sales"
+    },
+    {
+      "soc": "43-1011",
+      "title": "First-Line Supervisors of Office and Administrative Support Workers",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-3011",
+      "title": "Bill and Account Collectors",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-3021",
+      "title": "Billing and Posting Clerks",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-3031",
+      "title": "Bookkeeping, Accounting, and Auditing Clerks",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-3051",
+      "title": "Payroll and Timekeeping Clerks",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-4051",
+      "title": "Customer Service Representatives",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-4161",
+      "title": "Human Resources Assistants, Except Payroll and Timekeeping",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-4171",
+      "title": "Receptionists and Information Clerks",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-5032",
+      "title": "Dispatchers, Except Police, Fire, and Ambulance",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-5071",
+      "title": "Shipping, Receiving, and Inventory Clerks",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-6011",
+      "title": "Executive Secretaries and Executive Administrative Assistants",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-6013",
+      "title": "Medical Secretaries and Administrative Assistants",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-6014",
+      "title": "Secretaries and Administrative Assistants, Except Legal, Medical, and Executive",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-9021",
+      "title": "Data Entry Keyers",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-9041",
+      "title": "Insurance Claims and Policy Processing Clerks",
+      "group": "office-admin"
+    },
+    {
+      "soc": "43-9061",
+      "title": "Office Clerks, General",
+      "group": "office-admin"
+    },
+    {
+      "soc": "49-9071",
+      "title": "Maintenance and Repair Workers, General",
+      "group": "installation-maintenance-repair"
+    }
+  ]
+}

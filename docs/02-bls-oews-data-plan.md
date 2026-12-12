@@ -263,63 +263,32 @@ A free v2 key ([registration](https://data.bls.gov/registrationEngine/)) gives 5
 7. **Fill gaps** in this order: `08` → `13` (annual-only, D-37) → mark `published: false` when BLS suppressed the cell. The **app**, not the script, falls back to Florida statewide, then national, so the snapshot stays a faithful copy of BLS. Cells the API never answered (budget, threshold, blocked IP) are different: the script fills those from the OEWS files, then PayCrunch (§8), unless run with `--no-fallbacks`.
 8. **Validate** (§6.4), **diff** against the current snapshot, then write atomically (temp file + rename).
 
-### 6.3 Snapshot schema (example record)
+### 6.3 Snapshot schema (as built; one schema for the script and the app)
+
+`scripts/fetch-oews.mjs` writes `data/wages-snapshot.json`; `netlify/functions/_lib/wages.ts` reads and validates it (`parseSnapshot`). An earlier draft of this section used a `records[]` layout with nested series IDs; the built layout is `entries[]`, one flat object per cell:
 
 ```json
 {
-  "schemaVersion": 1,
-  "source": "bls-api-v1",
-  "release": { "label": "May 2025", "dataYear": "2025", "period": "A01", "publishedOn": "2026-05-15" },
-  "fetchedAt": "2026-12-11T14:09:31Z",
-  "citation": "U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics (OEWS), May 2025, www.bls.gov/oes/, retrieved 2026-12-11. BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.",
-  "records": [
-    {
-      "soc": "43-3031",
-      "title": "Bookkeeping, Accounting, and Auditing Clerks",
-      "areaType": "M",
-      "areaCode": "0033100",
-      "areaName": "Miami-Fort Lauderdale-West Palm Beach, FL",
-      "seriesId": { "hourlyMedian": "OEUM003310000000043303108", "annualMedian": "OEUM003310000000043303113" },
-      "medianHourly": 24.18,
-      "medianAnnual": 50294,
-      "derived": true,
-      "payBasis": "hourly",
-      "topCoded": false,
-      "published": true,
-      "dataYear": "2025",
-      "period": "A01",
-      "fetchedAt": "2026-12-11T14:09:31Z",
-      "source": "bls-api-v1"
-    }
+  "$schemaVersion": 1,
+  "seed": false,
+  "generatedAt": "2026-12-11T14:09:31.000Z",
+  "release": { "label": "May 2025", "apiYear": "2025", "apiPeriod": "A01", "releasedOn": "2026-05-15" },
+  "formulas": { "medianMonthly": "medianHourly * 173.33 (derived)", "medianAnnual": "medianHourly * 2080 (derived)" },
+  "queriesUsed": 23, "sources": { "api": 528 }, "complete": true,
+  "entries": [
+    { "key": "43-3031|0033100", "seriesId": "OEUM003310000000043303108", "soc": "43-3031", "title": "Bookkeeping, Accounting, and Auditing Clerks",
+      "areaCode": "0033100", "areaType": "M", "areaName": "Miami-Fort Lauderdale-West Palm Beach, FL",
+      "source": "bls-api-v1", "fetchedAt": "2026-12-11T14:09:31.000Z", "dataYear": "2025", "published": true,
+      "medianHourly": 24.18, "medianMonthly": 4191.12, "medianAnnual": 50294.4,
+      "derivedFields": ["medianMonthly", "medianAnnual"], "topCoded": false }
   ]
 }
 ```
 
-`source` is one of `"bls-api-v1" | "bls-api-v2" | "oews-xlsx" | "paycrunch-state"`. Each record repeats `source`, `dataYear` and `fetchedAt`, because a snapshot can mix sources after a partial fallback. The `annualMedian` series ID is always included, even when not fetched, so the UI can link to it.
-
-JSON Schema (abridged; put it in `scripts/schemas/wages-snapshot.schema.json`):
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "required": ["schemaVersion", "release", "fetchedAt", "records"],
-  "properties": {
-    "records": { "type": "array", "items": {
-      "type": "object",
-      "required": ["soc", "title", "areaType", "areaCode", "areaName", "medianHourly", "medianAnnual", "derived", "dataYear", "source"],
-      "properties": {
-        "soc": { "type": "string", "pattern": "^\\d{2}-\\d{4}$" },
-        "areaType": { "enum": ["N", "S", "M"] },
-        "areaCode": { "type": "string", "pattern": "^\\d{7}$" },
-        "medianHourly": { "type": ["number", "null"], "minimum": 7.25, "maximum": 115 },
-        "medianAnnual": { "type": ["integer", "null"], "minimum": 15080, "maximum": 239200 },
-        "derived": { "type": "boolean" },
-        "source": { "enum": ["bls-api-v1", "bls-api-v2", "oews-xlsx", "paycrunch-state"] }
-      } } }
-  }
-}
-```
+- `source` is `bls-api-v1`, `oews-xlsx` or `paycrunch-state` (the last also sets `lowerFidelity: true`). An annual-only cell (D-37) has `annualOnly: true` and `derivedFields: ["medianHourly", "medianMonthly"]`. A suppressed cell has `published: false` and `unpublishedReason`; the app then falls back (metro, Florida statewide, national).
+- **Seed (shipped state).** Until the first real refresh, the committed file has `seed: true`, `complete: false` and exactly one entry: Miami 43-3031 hourly median 24.18 (series `OEUM003310000000043303108`, 2025 A01, retrieved 2026-12-11, §3.3). Every other cell is absent, and `wages.ts` returns `status: "pending"` with the note "Local median wage not loaded yet for this occupation." (the operator instruction lives only in the snapshot's `seedNote` and the README). The first complete script run writes `seed: false`. To refresh: GitHub Actions, *Refresh wage snapshot*, *Run workflow*, then merge the pull request.
+- Monthly and annual figures are always recomputed by `wages.ts` from `medianHourly` (x 173.33 and x 2,080, labeled derived), so a hand-edited derived field cannot reach the report.
+- The `13` annual median can differ from hourly x 2,080 by about $6 to $15 (§3.3); both are labeled.
 
 ### 6.4 Validation and diff gate (before replacing the snapshot)
 
@@ -444,7 +413,8 @@ Use it only when both the API and xlsx paths fail, and only for the Florida stat
 ## 9. How the app uses the snapshot
 
 - `data/wages-snapshot.json` (about 528 records: 44 occupations × 12 areas; roughly 150 KB raw and well under 30 KB gzipped) is imported by the Netlify Functions that compute costs (D-36). It is **server-only**: the browser never downloads it and the service worker does not precache it. It still needs zero calls to BLS at runtime. Offline, the app shows the bundled sample report (D-44); live runs need the network anyway.
-- Lookup: `getWage(soc, areaCode)` returns the metro record. If that is unpublished, it returns Florida statewide, then national. The fallback level is returned with the value so the UI can say "Statewide figure: Port St. Lucie not published for this occupation".
+- Lookup (as built, `netlify/functions/_lib/wages.ts`): `wage(soc, areaCode)` returns the metro cell; if that is unpublished or absent it returns Florida statewide, then national. The result always carries `{ seriesId, dataYear, period, areaName, fallbackLevel: "metro" | "florida-statewide" | "national" | "none", status: "published" | "pending" | "suppressed", source, lowerFidelity, note }`, so the UI can say "Statewide figure: Port St. Lucie not published for this occupation". A cell that was never fetched is `pending` ("Local median wage not loaded yet for this occupation."), never a guess; `suppressed` means BLS published nothing at any level. An area code outside the 12 covered areas skips straight to national, with a note. `snapshotInfo()` reports `seed: true` while the committed file is only the seed (§6.3).
+- Costs (`economics.ts`): agent monthly cost is an **estimate** (low / expected / high) from the step-5 workload times the `data/pricing.json` model prices, plus review and oversight time priced at the approver's median wage when one is available. The wage-side figure is "median wage for these task hours" (hours x median hourly) beside the derived full-time monthly figure. `scripts/apply-economics.mjs` fills the economics block of the sample report from the same code, so `npm run sample:refresh` updates the sample after a wage refresh.
 - Cost comparison in code (D-04): `humanMonthly = medianHourly × 173.33`, labeled **derived** (173.33 = 2,080 ÷ 12; never `medianAnnual / 12`, which would mix in BLS's own rounding). Compare it with the agent role's monthly cost. OEWS wages exclude employer benefit costs, overtime and nonproduction bonuses ([tech note, Concepts](https://www.bls.gov/news.release/ocwage.tn.htm)). Label the figure **"median wage (excludes benefits)"**. A loaded-cost multiplier would be a separate, clearly labeled assumption.
 - Transparency on every comparison card (expandable "Source" row):
   `Median wage, Bookkeeping, Accounting, and Auditing Clerks (SOC 43-3031), Miami-Fort Lauderdale-West Palm Beach, FL — $24.18/hr · $50,294.40/yr (derived: hourly × 2,080) · BLS OEWS May 2025 · series OEUM003310000000043303108 · retrieved 2026-12-11.`

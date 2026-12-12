@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agents · LumenAI</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4F5F7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LumenAI">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <link rel="stylesheet" href="/assets/css/print.css" media="print">
+  <script type="module" src="/assets/js/console.js"></script>
+  <script type="module" src="/assets/js/pwa.js"></script>
+</head>
+<body>
+  <!-- The app shell (skip link, header, tab bar, notifications) is mounted by src/web/lib/shell.ts. -->
+  <main id="main" class="page stack" tabindex="-1">
+    <h1 id="page-title" tabindex="-1" data-copy="console.pageTitle"></h1>
+    <p class="lead" id="page-lead" hidden></p>
+
+    <!-- Banners: session timed out, cap reached, and so on. -->
+    <div class="stack" id="console-alerts"></div>
+
+    <!-- One of these is visible at a time. All text is filled in by src/web/console.ts from copy.json. -->
+    <div id="console-state" class="state" hidden></div>
+    <section id="view-list" class="stack" aria-labelledby="page-title" hidden></section>
+    <section id="view-chat" class="chat" aria-labelledby="page-title" hidden></section>
+    <section id="view-review" class="stack" aria-labelledby="page-title" hidden></section>
+
+    <p class="sr-only" id="console-status" role="status" aria-live="polite"></p>
+  </main>
+
+  <dialog class="sheet" id="approve-dialog" role="alertdialog" aria-labelledby="approve-title" aria-describedby="approve-body">
+    <div class="sheet__grabber" aria-hidden="true"></div>
+    <div class="sheet__header"><h2 class="sheet__title" id="approve-title"></h2></div>
+    <div class="sheet__body"><p id="approve-body"></p></div>
+    <div class="sheet__footer">
+      <button class="btn btn--quiet" type="button" id="approve-cancel" autofocus></button>
+      <button class="btn btn--primary" type="button" id="approve-confirm"></button>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="reauth-dialog" aria-labelledby="reauth-title" aria-describedby="reauth-body">
+    <div class="sheet__grabber" aria-hidden="true"></div>
+    <div class="sheet__header"><h2 class="sheet__title" id="reauth-title"></h2></div>
+    <div class="sheet__body"><p id="reauth-body"></p></div>
+    <div class="sheet__footer">
+      <button class="btn btn--quiet" type="button" id="reauth-cancel" autofocus></button>
+      <button class="btn btn--primary" type="button" id="reauth-confirm"></button>
+    </div>
+  </dialog>
+</body>
+</html>

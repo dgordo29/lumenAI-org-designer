@@ -45,14 +45,24 @@ business in its name, involves legal or tax matters, hiring or discipline, contr
 commitments, disclosure of personal data, deleting records, or publishing public content or
 changing ad spend. Use the matching hardGate value.
 You may add other gates where a mistake would be costly or hard to undo.
+Any agent or hybrid role that triages requests or answers calls gets an exception_escalation
+gate: anything that mentions water, gas, fire, no heat or AC, or a safety problem, or that the
+agent is unsure about, goes to a named person at once.
 
 The approver is always a person: the owner or a human or hybrid role. Never an agent. Say what
 the approver sees (for example "draft email with tenant history"), whether approvals can be
 batched, and estimate review minutes per occurrence. Prefer batch review for high-volume,
 low-risk drafts and per-item review for anything irreversible.
 
-Then list each agent or hybrid role's main risks with a practical mitigation, and one safe first
-pilot step (for example "drafts only for two weeks, nothing sent"). Never write money amounts:
+Then list each agent or hybrid role's main risks with a practical mitigation. Give every agent
+and hybrid role one first pilot step: one imperative sentence of 25 words or fewer that names a
+safe mode (drafts only, read-only access or batch review), fits in four weeks, and names the
+approver by role, not by person. For a role that sends outside messages or publishes, say nothing
+is sent or published (for example "Draft tenant replies for four weeks; the leasing agent sends
+every one, and nothing is sent automatically."). For a role that triages requests or answers
+calls, the first pilot runs beside the person's own process (for example "Run beside the
+coordinator's own triage for two weeks; the coordinator confirms every priority."). Never write
+money amounts:
 if the owner set a dollar limit, the trigger says "above the owner-set limit" (for example
 "before any repair above the owner-set limit is approved").
 At most 20 gates, 3 risks per role. Return only JSON matching the schema.
@@ -128,6 +138,10 @@ Think the problem through before you answer.
 - Review minutes are > 0 and ≤ 120. ≤ 20 gates, ≤ 3 risks per role.
 - Review minutes × gate occurrences feed the human-review cost in `netlify/functions/_lib/economics.ts` (D-31). The model never prices them.
 - No money in the output: the currency-pattern check runs on output text only (D-45). Gates describe owner-stated thresholds as "the owner-set limit".
+- **Slack to outside parties (security review):** Slack `chat:write` is not a high-risk scope, but when an agent or hybrid role has Slack write access and a customer-facing task, code adds an `external_message` gate on that task (Slack Connect and shared channels reach people outside the business).
+- **Emergency routing (Rosa M13), enforced in code:** when an agent or hybrid role has a task about triage, intake, dispatch, maintenance or repair requests, phones or calls, and no `exception_escalation` gate whose trigger names emergencies, code adds one (trigger "Any request that mentions water, gas, fire, no heat or AC, or a safety problem, or that the agent is unsure about", approver = the role's human supervisor, else the owner, per item, hard to reverse, 2 minutes) and notes it. The offline grader `emergencyRouting` in `tests/evals/checks.ts` still scores whether the model wrote it itself.
+- **Code-added gates reuse the existing reviewer (Rosa S5):** when the coverage check adds a gate on tasks that already have a gate on the same role, it copies that gate's approver, batching and review minutes (irreversible work stays per item); otherwise the owner approves at the default minutes.
+- **First pilot steps** (docs/design/flows-and-copy.md §9.4): one per agent or hybrid role. A step that is longer than 25 words, more than one sentence, a repeat for the same role, or on a human role is dropped with a code note; the 90-day plan then uses the standard line "Run in drafts-only mode. Nothing is sent, paid or changed until a person approves it." The plan's order and phases are built by code (`assemble.ts`, §9.2 and §9.3), never by the model.
 
 ## Bounds checked in code (zod) (D-23)
 The schema above is the wire schema sent in `output_config.format`: it has no `minimum`, `maximum`, `exclusive*`, `multipleOf`, `minLength`, `maxLength`, `maxItems` or `minItems`. These bounds are enforced by zod after parsing; a violation counts as a validation failure (see Retries).
@@ -141,6 +155,9 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: emergency gate now added by code when missing (Rosa M13 re-check). Prompt and schema unchanged (v2).
+- 2026-12-12: realism review (Rosa S1, S5, D2, D3): emergency exception gate for triage and call roles; their first pilot runs beside the person's own process; code-added gates reuse the sibling gate's approver. Schema unchanged (v2). **Not yet measured on the eval set** (no API key): re-run the step-4 sweep before launch.
+- 2026-12-12: first pilot step rules from Wren's 90-day template (flows-and-copy §9.4) in the prompt and in code. Schema unchanged (v2). **Not yet measured on the eval set** (no API key in this session): the step-4 sweep must re-run before launch.
 - 2026-12-12: round three (D-45): `public_content` hard gate (doc 01 §4 hard gate 6) in the list, prompt, enum and coverage check; "the owner-set limit" wording; output-only currency check. **Schema v2** (new enum value).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).

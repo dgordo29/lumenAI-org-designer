@@ -37,6 +37,14 @@ were retrieved on 2026-12-11.
 ## Eval case (round three, 2026-12-12)
 - `tests/evals/businesses/pm-delray-14.json` (D-46): the Delray Beach property manager (owner-broker plus 14 staff, ~600 units on AppFolio, connector unverified, $500 repair limit), Rosa's 12 roles R1–R12 and her 12 crew mistakes M1–M12 as checks, with injection, vague, too-short and voice-memo variants. Test case only; Bayside Keys stays the public sample (D-15). The M2 work-order band (0.2–1.5 per unit per month) is an **unsourced assumption** for Rosa to confirm.
 
+**Review of 2026-12-12 (wave 3).** Rosa confirmed the M2 band and tightened it to 150–720 work orders a month (0.25–1.2 per unit; still an unsourced assumption, cross-checked against 8 technicians' capacity of about 330–1,040 jobs). M1 now also rejects "Portfolio/Community/Operations/Resident/Regional/Leasing Manager"; M11 also catches "replace your/our staff", "headcount reduction/cuts", "guarantee" and "cut/reduce staff". M13 (emergency routing) and M14 (vague-variant graders that do not exist yet) sit under `proposedMistakes` in the case file until the grader and test exist; the offline test expects exactly M1–M12.
+
+Lessons for reviewing property-management outputs (analyst judgment, not sourced):
+- A task that decides where a maintenance request sits (emergency or routine) is a safety task. Score errorCost 2 and regulatoryExposure 3, which gives a composite of 3.94 (agent-drafted), not 4.6. Only internal reports with no tenant or owner contact are truly agent-staffed.
+- An agent that triages requests or answers calls needs an exception gate that sends emergencies (water, gas, fire, no heat or AC, safety) to a named person at once, and the first pilot runs beside the person's own process.
+- Approval gates added by code must reuse the approver and the review step of the gate already on the same task. Three 3-minute gates on 300 inquiries is 15 hours of review the step-5 estimate does not contain.
+- Vendor bills at a property manager are paid from owners' funds, not the company's own books: say so, and keep the broker or owner as the approver.
+
 ## How examples were verified
 
 - **03** was run with `node knowledge/smb-operations-analyst/examples/03-volume-sanity-check.mjs`

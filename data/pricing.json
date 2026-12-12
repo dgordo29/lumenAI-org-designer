@@ -1,0 +1,21 @@
+{
+  "$schemaVersion": 1,
+  "version": "2026-12-12",
+  "currency": "USD",
+  "unit": "per 1,000,000 tokens (MTok)",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "retrievedOn": "2026-12-12",
+  "verified": true,
+  "verifiedNote": "Base input, output and cache-read prices copied from the official Claude pricing page on 2026-12-12 (WebFetch). Standard (non-batch, non-fast, global routing) rates. Review by PR when Anthropic changes prices.",
+  "models": {
+    "claude-opus-5-5": { "inPerM": 4.0, "outPerM": 20.0, "cacheReadPerM": 0.2, "cacheWrite5mPerM": 5.0, "note": "console model" },
+    "claude-sonnet-5-5": { "inPerM": 2.0, "outPerM": 10.0, "cacheReadPerM": 0.1, "cacheWrite5mPerM": 2.5 },
+    "claude-haiku-5-5": { "inPerM": 0.1, "outPerM": 0.5, "cacheReadPerM": 0.01, "cacheWrite5mPerM": 0.125,
+      "longContext": { "thresholdInputTokens": 100000, "inPerM": 0.5, "outPerM": 2.5, "cacheReadPerM": 0.05, "cacheWrite5mPerM": 0.625 },
+      "note": "Base rates apply to prompts up to 100,000 tokens; longContext applies to a request whose prompt is over 100,000 tokens (pricing page, Long context pricing)." }
+  },
+  "assumptions": {
+    "customerEstimate": "Customer-facing estimates use the standard rates above, no caching and no batch discount (conservative).",
+    "defaultReviewMinutes": { "low": 1, "high": 5, "note": "from docs/04 section 4.2; used only if a crew step gives none" }
+  }
+}

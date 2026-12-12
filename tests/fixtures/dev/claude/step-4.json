@@ -1,0 +1,193 @@
+{
+  "schemaVersion": "2",
+  "gates": [
+    {
+      "id": "G1",
+      "roleId": "R1",
+      "taskIds": [
+        "T1",
+        "T2"
+      ],
+      "trigger": "Before any reply or showing confirmation is sent to a prospect",
+      "gateType": "pre_send_review",
+      "hardGate": "external_message",
+      "approverRoleId": "R9",
+      "whatApproverSees": "Draft reply next to the original inquiry and unit details",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1
+    },
+    {
+      "id": "G2",
+      "roleId": "R2",
+      "taskIds": [
+        "T3"
+      ],
+      "trigger": "Before a screening summary is used for an approve or decline decision",
+      "gateType": "pre_commit_review",
+      "hardGate": "personal_data",
+      "approverRoleId": "R7",
+      "whatApproverSees": "Screening summary against the written criteria, with source documents; a property manager reviews the file before the leasing agent decides",
+      "reversibility": "hard_to_reverse",
+      "batchable": false,
+      "reviewMinutesPerOccurrence": 8
+    },
+    {
+      "id": "G3",
+      "roleId": "R3",
+      "taskIds": [
+        "T6"
+      ],
+      "trigger": "Before any vendor payment is released",
+      "gateType": "pre_payment_approval",
+      "hardGate": "money_movement",
+      "approverRoleId": "owner",
+      "whatApproverSees": "Weekly bill run with invoice images and matched work orders",
+      "reversibility": "irreversible",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1
+    },
+    {
+      "id": "G4",
+      "roleId": "R3",
+      "taskIds": [
+        "T5",
+        "T7"
+      ],
+      "trigger": "Before late notices or owner statements go out",
+      "gateType": "pre_send_review",
+      "hardGate": "external_message",
+      "approverRoleId": "R10",
+      "whatApproverSees": "Batch of drafts with each tenant or owner ledger",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1
+    },
+    {
+      "id": "G5",
+      "roleId": "R3",
+      "taskIds": [
+        "T4"
+      ],
+      "trigger": "Weekly check of posted and reconciled payments",
+      "gateType": "periodic_audit",
+      "hardGate": "money_movement",
+      "approverRoleId": "R10",
+      "whatApproverSees": "Reconciliation report with unmatched items first",
+      "reversibility": "reversible",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 10
+    },
+    {
+      "id": "G6",
+      "roleId": "R4",
+      "taskIds": [
+        "T8"
+      ],
+      "trigger": "Any request that mentions water, gas, fire, no heat or AC, or a safety problem, or that the agent is unsure about",
+      "gateType": "exception_escalation",
+      "hardGate": null,
+      "approverRoleId": "R6",
+      "whatApproverSees": "Request text and the agent's suggested priority",
+      "reversibility": "hard_to_reverse",
+      "batchable": false,
+      "reviewMinutesPerOccurrence": 2
+    },
+    {
+      "id": "G7",
+      "roleId": "R4",
+      "taskIds": [
+        "T10"
+      ],
+      "trigger": "Before any repair follow-up message goes to a tenant",
+      "gateType": "pre_send_review",
+      "hardGate": "external_message",
+      "approverRoleId": "R6",
+      "whatApproverSees": "Draft follow-up next to the closed work order",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1
+    },
+    {
+      "id": "G8",
+      "roleId": "R3",
+      "taskIds": [
+        "T5"
+      ],
+      "trigger": "Before any late-rent notice with legal effect is sent",
+      "gateType": "pre_filing_review",
+      "hardGate": "legal_tax",
+      "approverRoleId": "R7",
+      "whatApproverSees": "The notice with the tenant ledger and the dates it relies on",
+      "reversibility": "hard_to_reverse",
+      "batchable": false,
+      "reviewMinutesPerOccurrence": 2
+    }
+  ],
+  "roleRisks": [
+    {
+      "roleId": "R1",
+      "risk": "A reply steers a prospect toward or away from a unit, or answers differently depending on who asks, against fair housing rules.",
+      "mitigation": "Replies come from one approved set of templates and live listing facts only; the leasing agent approves every reply.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R1",
+      "risk": "A reply promises a unit or terms that are not available.",
+      "mitigation": "Replies quote only live listing data; property manager approves before sending.",
+      "severity": "medium"
+    },
+    {
+      "roleId": "R2",
+      "risk": "Screening summary applies criteria unevenly.",
+      "mitigation": "Same written checklist for every applicant; a person makes every decision.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R3",
+      "risk": "A duplicate or wrong vendor payment.",
+      "mitigation": "Owner approves each weekly bill run; duplicate-invoice check.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R3",
+      "risk": "A payment is posted to the wrong tenant, or a statement goes to the wrong owner.",
+      "mitigation": "Deposits that don't match one tenant stay unposted for the bookkeeper; each statement is checked against the owner list before release.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R4",
+      "risk": "An emergency is triaged as routine.",
+      "mitigation": "Emergency words and any uncertainty go to the coordinator immediately; the owner sets an after-hours emergency number that tenants are told to call, not the portal",
+      "severity": "high"
+    },
+    {
+      "roleId": "R8",
+      "risk": "The report misses a lease that is about to end.",
+      "mitigation": "During the pilot the property manager compares it with AppFolio's own lease list.",
+      "severity": "low"
+    }
+  ],
+  "pilotSuggestions": [
+    {
+      "roleId": "R1",
+      "firstStep": "Draft replies to rental inquiries for four weeks; the leasing agent reviews and sends every one, and nothing is sent by the agent."
+    },
+    {
+      "roleId": "R2",
+      "firstStep": "Prepare screening summaries read-only for four weeks; a property manager reviews the file before the leasing agent decides."
+    },
+    {
+      "roleId": "R3",
+      "firstStep": "Suggest rent reconciliations read-only for four weeks; the bookkeeper posts every entry and nothing is paid."
+    },
+    {
+      "roleId": "R4",
+      "firstStep": "Run beside the coordinator's own triage for two weeks; the coordinator confirms every priority and nothing is sent to tenants."
+    },
+    {
+      "roleId": "R8",
+      "firstStep": "Draft the weekly report read-only for four weeks while the property manager compares it with their own."
+    }
+  ]
+}

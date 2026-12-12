@@ -1,0 +1,31 @@
+{
+  // Server side: Netlify Functions (netlify/functions/*.mts), all enforcing code in netlify/functions/_lib (D-31),
+  // and the TypeScript unit tests. Typecheck only (noEmit): Netlify's esbuild bundles the functions.
+  // Relative imports may end in ".js" (NodeNext style) or ".ts" (allowImportingTsExtensions); both resolve under
+  // tsc and esbuild. Use ".ts" for any module that `node --test` imports directly (e.g. economics.ts), because
+  // Node's type stripping does not map ".js" to ".ts".
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["node"]
+  },
+  "include": [
+    "netlify/functions/**/*.ts",
+    "netlify/functions/**/*.mts",
+    "tests/**/*.ts"
+  ],
+  "exclude": ["node_modules", "tests/e2e/**", "src/**", "site/**"]
+}

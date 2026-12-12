@@ -59,6 +59,9 @@ Only create roles for work the description shows. Never invent a manager role (f
 with people: never put a licensed occupation (real estate brokers 41-9021, real estate sales
 agents 41-9022, property managers 11-9141) on an agent or hybrid role. Tenant or applicant
 screening decisions are human; an agent may only gather documents for a person to decide.
+A hybrid role holds only tasks labeled agent-staffed or agent-drafted; human-led and human-only
+tasks go to human roles. An agent never decides that something is not an emergency: a role that
+triages requests or takes calls is hybrid, and a person sees anything urgent or unclear at once.
 If the owner wrote a dollar limit, call it "the owner-set limit".
 Explain each verdict in one plain sentence. Never write any money amount, wage or cost.
 At most 12 roles. Return only JSON matching the schema.
@@ -121,6 +124,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: realism review (Rosa S1, S3): hybrid roles never hold human-led tasks; an agent never decides that something is not an emergency, so triage and call roles are hybrid. Prompt only; schema unchanged (v1). **Not yet measured on the eval set** (no API key): re-run the step-2 sweep before launch.
 - 2026-12-12: round three (D-45, D-46): no invented manager roles (Rosa's mistake 1); licensed SOCs 41-9021, 41-9022, 11-9141 only on human roles (mistake 4); screening decisions stay human (mistake 5); output-only currency check; larger-cap variant noted, not enabled (mistake 10). Schema unchanged (v1).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27), occupation list 40 → 44 (D-19). Schema unchanged (v1).

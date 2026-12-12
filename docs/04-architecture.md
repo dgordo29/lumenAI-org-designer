@@ -108,7 +108,7 @@ lumenAI-org-designer/
 [functions]
   directory    = "netlify/functions" # must sit outside publish dir
   node_bundler = "esbuild"
-  included_files = ["data/*.json"]   # if read via fs; plain `import` also bundles
+  # no included_files: no function reads from disk; JSON imports and _generated/ manifests are bundled (W3-05)
 [functions."retention-sweep"]
   schedule = "@daily"
 # Security headers (CSP etc.) live in site/_headers, not here (D-18; doc 03 §5.1).
@@ -497,3 +497,71 @@ Anthropic (checked Nov–Dec 2026):
 - Prompt caching (1.25× 5-min write; Opus 5.5 cache read $0.20/M): https://platform.claude.com/docs/en/build-with-claude/prompt-caching
 - Refusals and fallback: https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
 - TypeScript SDK: https://github.com/anthropics/anthropic-sdk-typescript
+
+---
+
+## 9. Contracts and build skeleton (final, 2026-12-12)
+
+> Owner: software-architect (Theo). This section is the integration contract for the wave-1 build. Where §3.5 sketches differ, this section and the code win. Decisions D-01 to D-48 still win over both.
+
+### 9.1 Where each contract lives
+
+| Contract | File | Notes |
+|---|---|---|
+| Shared blocks: `ApiError`, IDs (`RunId`, `P#/T#/R#/G#/A#`), `Soc`, `MetroAreaCode` (10 metros + `1200000`), `BlsSeriesId`, `StepNumber`, `CREW` (public names), `Range3` | `netlify/functions/_lib/schemas/common.ts` | `RunId` = `YYYY-MM-DD_<ULID>` (Eastern date first, for the retention sweep) |
+| Run state: `RunMeta`, `StepProgress`, `DiagnosticInputRecord`, `StepAttempts`, `initialProgress()`, `runKeys()` | `_lib/schemas/run.ts` | Blobs keys `{date}/{runId}/meta|input|step-n|report`; attempts store same date prefix (D-35) |
+| `Report` (live and sample, D-15) incl. `WageFigure`, `RoleEconomics`, `ReportEconomics`, `ninetyDayPlan`, `scopeSummary`, `sources` | `_lib/schemas/report.ts` | `superRefine` checks every cross-reference, one org-chart root, economics exactly for agent/hybrid roles, no agent approvers, sample = hypothetical with `runId: null` |
+| API: `ConfigResponse`, `MeResponse`, `DiagnosticStart*`, `DiagnosticStep*`, `DiagnosticReport*` | `_lib/schemas/api.ts` | Requests are strict objects; `description` 80–6,000 chars after stripping control characters, dollar amounts allowed (D-45, D-48) |
+| Barrel | `_lib/contracts.ts` | Server imports schemas; browser code may only `import type` from it |
+| Crew step outputs (steps 1–5) | `_lib/crew/schemas.ts` (diagnostic-crew-engineer) | Wire schemas have no bounds (D-23) |
+| Console wire formats (agents, chat SSE events, proposals, approve/reject) | `_lib/console-*.ts`, `_lib/proposals.ts` (agent-console-engineer) | Implemented first; a duplicate draft in `schemas/` was withdrawn to keep one source of truth |
+| Economics output | `_lib/economics.ts` (bls-data-engineer) | `RoleEconomics` in `report.ts` mirrors it; `tests/unit/contracts.test.ts` fails at compile time if they drift |
+
+Every error body is `{"error":{"code","message"}}`, optionally with `retryable`, `retryAfterSeconds`, `resetsAt` and `reason`. Money in the Report is USD with cents (`economics.ts` rounds); agent costs carry `label: "Estimate"` and `assumptions` (D-16); wages carry `derived: true`, series ID, data year and source, and a `pending`/`suppressed` wage has no figures at all ("wage pending").
+
+### 9.2 Diagnostic API (implemented, wave 2)
+
+Handlers: `netlify/functions/diagnostic-{start,step,report}.mts`, one line each over `_lib/diagnostic/service.ts` (`handleStart`, `handleStep`, `handleReport`, all deps injected). `_lib/diagnostic/deps.ts` is the only production wiring (Blobs, Supabase ledger, Anthropic client, bundled `data/*.json` and `_generated/crew-prompts.json`). No handler throws: every path returns a Response (D-35).
+
+| Route | Request | Success | Errors (`error.code`) |
+|---|---|---|---|
+| `POST /api/diagnostic/start` (rate limit 5 per 180 s per IP, D-13) | `{industry 2–80, headcount 1–500, metroAreaCode (code, `""` or null), description 80–6,000 after NFC + control-strip, consent: true}` | `201 {runId, progress[5], quota{usedToday, dailyLimit, resetsAt}}` | 400 `invalid_body`, 401 `unauthenticated`, 403 `bad_origin`, 405, 413 `payload_too_large`, 415, 429 `quota_exceeded` / `spend_cap_reached` (both with `reason` and `resetsAt`), 503 `bad_config` (cap env unparseable), `ledger_unavailable` (ledger refused, unreachable or misconfigured), `upstream_unavailable` (Blobs write failed; the claim is refunded) |
+| `POST /api/diagnostic/step` | `{runId, step}` | `200 {runId, step, status: done\|stopped, cached, progress[5], reportReady, counts}` | 401, 403 `bad_origin` / `forbidden` (not your run), 404 `not_found`, 409 `prior_step_missing` / `attempts_exhausted` / `run_ended`, 422 `refused` / `input_stopped`, 429 `spend_cap_reached` (+`reason`, `resetsAt`; the run ends and is refunded), 500 `internal`, 502 `step_failed` (third failure from our side; run refunded), 503 `upstream_unavailable` (`retryable: true`, `retryAfterSeconds`; call the same step again) / `bad_config` |
+| `GET /api/diagnostic/report?id=` | query `id` = runId | `200 {runId, status, progress[5], report: Report\|null}` | 400, 401, 403 `forbidden`, 404 |
+
+`error.reason` (`LimitReason` in `schemas/common.ts`) is the field clients match on, never the message: `user_daily` and `global_daily` (with `quota_exceeded`), `spend_daily` and `spend_monthly` (with `spend_cap_reached`). `resetsAt` is the next midnight America/New_York, or the first of next month for `spend_monthly`.
+
+Order of checks. `/start`: method → Origin → body (≤ 16 KB, zod) → sign-in → spend caps (read only; fail closed on bad env) → `claim_diagnostic_run` (the only place a run is counted, D-27, D-43) → write `input` and `meta` with `onlyIfNew` (refund on failure). `/step`: method → Origin → body → sign-in → `meta` + ownership (`ownerId` = JWT `sub`) → stored step? return it `cached: true` with no Claude call → run still `running`? → earlier steps stored? → spend caps → **claim the attempt by CAS on `attempts/{date}/{runId}/step-n` (≤ 3, D-35)** → reserve the step's worst case in `spend` → one Claude call (`crew/runner.ts runStep`) → settle actual cost from `usage` (a timeout keeps the whole reservation) → store the step (`onlyIfNew`) → update `meta`. After step 5: `buildEconomicsInputs` → `_lib/diagnostic/report-economics.ts` (wraps `economics.ts`) → `assembleReport` → store `report` → `finish_diagnostic_run('succeeded')`.
+
+Failure handling (D-27). Retryable error with attempts left: 503 `upstream_unavailable`, step stays `running`. Third failure from our side: run `failed`, `refund_diagnostic_run`, `refunded: true`, 502 `step_failed`. Spend cap reached mid-run, at the pre-check or at the reservation: our capacity limit, not the user's input, so it takes the same path. The run becomes `failed` and is refunded, the step's `errorCode` is `spend_cap_reached:spend_daily` or `spend_cap_reached:spend_monthly`, the response is 429 `spend_cap_reached` with `reason` and `resetsAt`, and later calls get 409 `run_ended` (D-27 clarification, orchestrator call 2026-12-12, owner to confirm). A cap hit at `/start` makes no claim, so there is nothing to refund. Refusal (never retried) or input-caused stop (`prompt_leak`, `input_invalid`, or the step's own `stopRun`): run `stopped`, `finish_diagnostic_run('failed')`, not refunded. Every Claude call is added to spend, retries and failures included.
+
+Spend ledger (Blobs `spend`, D-42): `diag/YYYY-MM-DD` and `diag/month-YYYY-MM` (Eastern), `{schemaVersion:"diag-spend/1", spentUsd, reservedUsd, calls, updatedAt}`; the console keeps its own `console/…` keys. Caps: `DIAG_DAILY_SPEND_CAP_USD` (default 5), `DIAG_MONTHLY_SPEND_CAP_USD` (default 20); any value that isn't a positive number refuses every run. A reservation is the pin's `max_tokens` of output plus 40,000 input tokens at the cache-write price (`pricing.json` `cacheWrite5mPerM`, else 1.25× input), so a single call can never cross a cap. A failure with usage books the usage; a failure before any call books $0; a timeout, network error or unexpected exception keeps the whole reservation (Rook W3-10); a known API error status books $0.
+
+`report` stays `null` until step 5 is done, so the same endpoint is the poll target if a step moves to a background function (D-09). The live view (`/run/?id=`) renders `progress[]` (crew display names Margo…Penny, a short `handoff` line and `counts` per finished step, never money).
+
+Report contract changes in wave 2: `gates` max 40 (code adds hard gates on top of up to 20 model gates); `economics.wageSnapshot.generatedAt` accepts an ISO date-time or a plain `YYYY-MM-DD` (the snapshot's format); `ninetyDayPlan` is exactly Wren's windows in order (`docs/design/flows-and-copy.md` §9.3): `days-1-14`, `days-15-42`, `days-43-70`, `days-71-90`, plus optional `after-day-90` (the old 30-day keys are removed). `DiagnosticInputRecord.metroAreaCode` may be null (D-46; step 1 infers the place), and `industry` is required.
+
+Scope-summary totals (orchestrator decision, 2026-12-12). Mixing priced and unpriced review time in one headline made the total jump whenever one approver's wage was published, so the headline now counts the same thing for every role:
+
+| Field | Shape | Meaning |
+|---|---|---|
+| `scopeSummary.agentMonthlyEstimateTotal` | `{label: "Estimate", basis: "model_usage", low, expected, high}` (USD, ordered) or null | Σ over agent/hybrid roles of `economics.roles[].agentMonthlyEstimate.breakdown.model` + `.breakdown.platform` (0 when null). Never review time. The UI shows it as "Model usage only". Null exactly when there are no agent/hybrid roles. When `basis` is present, the schema checks the sum to within 1 cent per role. |
+| `scopeSummary.reviewHoursPerMonth` | `{low, expected, high}` (hours ≥ 0, ordered) or null | Σ over agent/hybrid roles of step-5 `humanReviewMinutesPerMonth / 60 + oversightHoursPerMonth`, per scenario. No wage needed. Null exactly when the total is null. |
+
+Per-role `economics.roles[].agentMonthlyEstimate` keeps its full breakdown (model, review where the approver's wage is published, platform); only the headline changed. Rollout: `basis` and `reviewHoursPerMonth` are optional in the schema until `crew/assemble.ts` fills them; the same commit as Iris's change makes both required (remove the two `.optional()` calls in `schemas/report.ts`).
+
+### 9.3 `_lib/http.ts`
+
+`json()`, `error()`, `HttpError`, `errorResponse()` (also renders `auth.ts` `AuthError`; unknown errors become a generic 500 with nothing from upstream), `allowMethods()`, `checkOrigin()` (POST/PUT/PATCH/DELETE need an `Origin` equal to the request's own origin, `URL`, `DEPLOY_PRIME_URL` or `ALLOWED_ORIGINS`), `readJson(req, Schema, {maxBytes})` (requires `application/json`, 16 KB default cap counted while streaming, UTF-8 checked, zod-validated), `readQuery()`, `logEvent()`. Every response sets `cache-control: no-store` and `nosniff` (function responses don't get `site/_headers`).
+
+### 9.4 TypeScript, build and checks
+
+- `tsconfig.json` (functions, `_lib`, `tests/**/*.ts`): `strict`, `noUncheckedIndexedAccess`, NodeNext, `allowImportingTsExtensions`, `noEmit`. Relative imports may end in `.js` or `.ts`; modules that `node --test` imports directly (for example `economics.ts`) must use `.ts` and erasable syntax only, because Node's type stripping maps neither `.js` to `.ts` nor parameter properties. `exactOptionalPropertyTypes` is off: it cost every parallel author churn while zod already checks optional fields at each boundary. `tsconfig.web.json`: `src/web/**` with DOM libs and Bundler resolution.
+- `npm run build` (`scripts/build.mjs`, what Netlify runs after `npm run typecheck`, D-34): agent manifest → crew prompt manifest (`build-crew-manifest.mjs`) → crew pins (`check-crew-pins.mjs`: `crew/*.md` frontmatter `name`, `step`, `model`, `effort`, `thinking`, `max_tokens` must equal `_lib/crew/config.ts` `CREW_STEPS`, and every pinned model must be priced) → `check-function-imports.mjs` → `build-web.mjs` → `stamp-sw.mjs`. No tests. `npm run typecheck` also runs both manifest generators first, because `_lib` imports `_generated/*.json`.
+- `scripts/build-web.mjs`: each top-level `src/web/*.ts` is a page entry → `site/assets/js/<name>.js` (ES module, not content-hashed; shared chunks in `site/assets/js/chunks/` are hashed). Shared browser modules go in `src/web/lib/`. Fails if a bundle pulls in `netlify/functions/**` code other than contract types, anything from `data/` (D-36), or a secret-shaped value. `site/assets/js/` is gitignored build output.
+- `scripts/check-function-imports.mjs` (D-31): bundles every function entry with esbuild (metafile only) and fails on any input outside `netlify/functions/`, `data/`, `node_modules/`, printing the import chain; non-code files imported as modules (`.md`, `.yml`, …) are inputs too and fail the same way. It also fails if `netlify.toml` `included_files` would ship a code file from `site/`, `src/`, `docs/`, `.claude/` or `crew/` (Markdown read with `fs` is fine). It also scans `netlify/functions/**` for runtime disk reads (`fs`, `new URL(.., import.meta.url)`, `process.cwd()`, `__dirname`) and fails if a read path is not covered by `included_files`, a read has no literal path, or an `included_files` entry is read by nothing; today there are none, so `included_files` is absent (W3-05). Tests: `scripts/check-function-imports.test.mjs` (fixture metafiles from §7 plus one real esbuild run).
+- Tests: `npm test` = Vitest (`tests/**/*.test.ts`) + `node --test` (`scripts/*.test.mjs`, `tests/*.test.mjs`, `tests/unit/*.test.mjs`). `npm run e2e` = Playwright (`tests/e2e/`, preinstalled Chromium, `@playwright/test` pinned to 1.63.0 to match it).
+
+### 9.5 Local development (`npm run dev`)
+
+`scripts/dev-server.mjs` serves `site/` like Netlify (directory index, `netlify.toml` redirects, `404.html`) and routes `/api/*` to the real function handlers by `config.path`. Blobs is the real `@netlify/blobs` `BlobsServer` in a temp directory (conditional writes behave as in production). Supabase is mocked on the same origin (`/auth/v1/*`, `/rest/v1/*`) with ES256 tokens signed by a start-up key and published at the mock JWKS URL, so `auth.ts` verifies them through `getClaims` unchanged; three dev users sign in with any password: `owner@lumenai.test` (`super_admin`), `user@lumenai.test` and `owner-stale@lumenai.test` (a `super_admin` whose sign-in is always too old to Approve). Claude calls are intercepted in-process: crew steps return `tests/fixtures/dev/claude/step-N.json` and console chat streams a canned reply. GitHub calls go to Ezra's in-memory mock, `scripts/dev-mock-github.mjs`; `api.github.com` stays refused. For the dev users, the console trigger words, the GitHub mock and its `/__dev/github` controls, see docs/05 §0 "Local dev"; they are not repeated here. The mocked `claim_diagnostic_run` enforces the same 3-per-user and 15-per-day limits, so quota screens can be tested locally; `finish_`/`refund_diagnostic_run` are mocked too. All credential env vars are overwritten with mock values at start, and `ANTHROPIC_BASE_URL` is removed, so no real key or service is ever used. `/__dev` lists the routes.

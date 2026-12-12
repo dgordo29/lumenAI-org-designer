@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "1",
+  "ownerTitle": "Owner / Broker",
+  "roles": [
+    {
+      "id": "R1",
+      "title": "Leasing Inquiry Agent",
+      "staffing": "hybrid",
+      "taskIds": [
+        "T1",
+        "T2"
+      ],
+      "socCode": "43-4171",
+      "verdictReason": "High-volume, rule-bound replies, but they go to the public in the company's name.",
+      "reportsTo": "R9",
+      "doneTodayBy": "Leasing agent"
+    },
+    {
+      "id": "R2",
+      "title": "Screening Prep Agent",
+      "staffing": "hybrid",
+      "taskIds": [
+        "T3"
+      ],
+      "socCode": "43-9061",
+      "verdictReason": "The agent assembles the file against written criteria; fair housing exposure means a person decides.",
+      "reportsTo": "R9",
+      "doneTodayBy": "Leasing agent"
+    },
+    {
+      "id": "R3",
+      "title": "Rent and Bookkeeping Agent",
+      "staffing": "hybrid",
+      "taskIds": [
+        "T4",
+        "T5",
+        "T6",
+        "T7"
+      ],
+      "socCode": "43-3031",
+      "verdictReason": "Clear rules and good data access, but it touches money and owner communications.",
+      "reportsTo": "R10",
+      "doneTodayBy": "Bookkeeper"
+    },
+    {
+      "id": "R4",
+      "title": "Work Order Triage Agent",
+      "staffing": "hybrid",
+      "taskIds": [
+        "T8",
+        "T10"
+      ],
+      "socCode": "43-5032",
+      "verdictReason": "Sorting requests is rule-bound, but a missed emergency is costly, so the coordinator sees every urgent one at once.",
+      "reportsTo": "R6",
+      "doneTodayBy": "Maintenance coordinator"
+    },
+    {
+      "id": "R5",
+      "title": "Receptionist",
+      "staffing": "human",
+      "taskIds": [
+        "T11"
+      ],
+      "socCode": "43-4171",
+      "verdictReason": "Callers expect a person, and phone data is hard for an agent to reach.",
+      "reportsTo": "owner",
+      "doneTodayBy": "Receptionist"
+    },
+    {
+      "id": "R6",
+      "title": "Maintenance Coordinator",
+      "staffing": "human",
+      "taskIds": [
+        "T9"
+      ],
+      "socCode": "43-5032",
+      "verdictReason": "Dispatch needs judgment about techs, vendors and tenant access.",
+      "reportsTo": "owner",
+      "doneTodayBy": "Maintenance coordinator"
+    },
+    {
+      "id": "R7",
+      "title": "Property Manager",
+      "staffing": "human",
+      "taskIds": [
+        "T12",
+        "T13"
+      ],
+      "socCode": "11-9141",
+      "verdictReason": "Legal judgment and on-site inspections stay with people.",
+      "reportsTo": "owner",
+      "doneTodayBy": "Property manager"
+    },
+    {
+      "id": "R8",
+      "title": "Records and Reporting Agent",
+      "staffing": "agent",
+      "taskIds": [
+        "T17"
+      ],
+      "socCode": "43-9061",
+      "verdictReason": "Read-only, internal and rule-bound, so an agent can run it with spot checks; it is small, about 1.7 hours of work a month.",
+      "reportsTo": "R7",
+      "doneTodayBy": "Property manager"
+    },
+    {
+      "id": "R9",
+      "title": "Leasing Agent",
+      "staffing": "human",
+      "taskIds": [
+        "T14",
+        "T15"
+      ],
+      "socCode": "41-9022",
+      "verdictReason": "Showings are in person, and approve or decline decisions carry fair housing exposure; licensed work stays with a person.",
+      "reportsTo": "owner",
+      "doneTodayBy": "Leasing agent"
+    },
+    {
+      "id": "R10",
+      "title": "Bookkeeper",
+      "staffing": "human",
+      "taskIds": [
+        "T18"
+      ],
+      "socCode": "43-3031",
+      "verdictReason": "Releasing payments and owning the books stay with a person; the agent prepares the work.",
+      "reportsTo": "owner",
+      "doneTodayBy": "Bookkeeper"
+    },
+    {
+      "id": "R11",
+      "title": "Maintenance Technicians",
+      "staffing": "human",
+      "taskIds": [
+        "T16"
+      ],
+      "socCode": "49-9071",
+      "verdictReason": "Repairs are physical, on-site work.",
+      "reportsTo": "R6",
+      "doneTodayBy": "Maintenance technicians"
+    }
+  ],
+  "notes": [
+    "Agent roles draft and prepare; people keep every decision that reaches tenants, owners or bank accounts."
+  ]
+}

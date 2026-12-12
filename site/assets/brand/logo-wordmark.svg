@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64" role="img" aria-label="LumenAI Org Designer">
+  <defs>
+    <linearGradient id="g" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2f8cff"/>
+      <stop offset="1" stop-color="#6a5cf5"/>
+    </linearGradient>
+    <style>
+      .t1 { fill: #14171c; }
+      .t2 { fill: #4b5260; }
+      @media (prefers-color-scheme: dark) { .t1 { fill: #f2f4f7; } .t2 { fill: #b5bcc8; } }
+    </style>
+  </defs>
+  <circle cx="32" cy="32" r="26" fill="none" stroke="url(#g)" stroke-width="5"/>
+  <path d="M13.600 13.600A26 26 0 0 1 27.500 6.400" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 25v5.500M32 30.500H22V35M32 30.500h10V35" fill="none" stroke="url(#g)" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="21" r="4.500" fill="url(#g)"/>
+  <circle cx="22" cy="39" r="4.500" fill="url(#g)"/>
+  <circle cx="42" cy="39" r="4.500" fill="url(#g)"/>
+  <text x="76" y="31" class="t1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif" font-size="26" font-weight="700" letter-spacing="-0.4">LumenAI</text>
+  <text x="76" y="52" class="t2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif" font-size="17" font-weight="500" letter-spacing="0.3">Org Designer</text>
+</svg>

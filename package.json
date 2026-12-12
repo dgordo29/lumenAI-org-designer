@@ -1,0 +1,41 @@
+{
+  "name": "lumenai-org-designer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LumenAI Org Designer: a static PWA plus Netlify Functions that scopes an AI-staffed org chart for a small business (it never connects to customer systems, D-02).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18 <23"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:agents": "node scripts/build-agents-manifest.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "typecheck": "node scripts/build-agents-manifest.mjs && node scripts/build-crew-manifest.mjs && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run && node --test scripts/*.test.mjs tests/*.test.mjs tests/unit/*.test.mjs",
+    "test:unit": "vitest run",
+    "test:node": "node --test scripts/*.test.mjs tests/*.test.mjs tests/unit/*.test.mjs",
+    "check:imports": "node scripts/check-function-imports.mjs",
+    "sample:refresh": "node scripts/build-sample-report.mjs",
+    "dev": "node scripts/build-web.mjs --dev && node scripts/dev-server.mjs",
+    "e2e": "playwright test -c playwright.config.mjs --trace off",
+    "test:e2e": "playwright test -c playwright.config.mjs --trace off"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@netlify/blobs": "^11.1.13",
+    "@netlify/functions": "^7.0.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "diff": "^9.0.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.19.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -43,6 +43,8 @@ export const DENY_PREFIXES = [
   "netlify/", "scripts/", ".github/", ".claude/hooks/", ".claude/settings",
   // D-31/D-32: enforcing code and the console's own UI
   "src/lib/economics.ts", "src/lib/schemas/", "site/console/",
+  // 2026-12-12 (W3-03): the console page's source, bundled into site/assets/js/console.js
+  "src/web/console", "src/web/lib/console/",
 ];
 
 // D-32: exact paths the console may never write (PWA control files, Kit).

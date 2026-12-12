@@ -339,3 +339,31 @@ test('fetchFromApi skips the probe when resuming', async () => {
   await fetchFromApi({ plan, cursor, now: new Date('2026-12-12T00:00:00Z'), fetchImpl: async (u, i) => { methods.push(i.method); return allPublished()(u, i); }, delayMs: 0, sleep: noSleep });
   assert.deepEqual(methods, ['POST']);
 });
+
+// ---------- one schema for the script and the app (data/wages-snapshot.json, wages.ts) ----------
+
+test('script output is read by wages.ts: seed false, areaName on every entry, all 528 cells resolve at metro level', async () => {
+  const { createWageLookup } = await import('../netlify/functions/_lib/wages.ts');
+  const r = await run({ plan, fetchImpl: allPublished('20.00'), delayMs: 0, sleep: noSleep, log: quiet });
+  assert.equal(r.snapshot.seed, false);
+  assert.ok(r.snapshot.entries.every((e) => typeof e.areaName === 'string' && e.areaName.length > 0));
+  const lookup = createWageLookup(r.snapshot);
+  assert.equal(lookup.info().seed, false);
+  for (const area of plan.areas) for (const occ of plan.occupations.slice(0, 3)) {
+    const w = lookup.wage(occ.soc, area.areaCode);
+    assert.equal(w.hourlyMedian, 20);
+    assert.equal(w.monthlyDerived, 3466.6);   // 20 x 173.33 (derived)
+    assert.equal(w.fallbackLevel, area.areaType === 'M' ? 'metro' : area.areaType === 'S' ? 'florida-statewide' : 'national');
+  }
+});
+
+test('the shipped seed snapshot is valid, marked seed, holds only the two recorded values (Miami, Tampa), and works as "previous" in report()', async () => {
+  const { parseSnapshot } = await import('../netlify/functions/_lib/wages.ts');
+  const seed = parseSnapshot(JSON.parse(await readFile(new URL('../data/wages-snapshot.json', import.meta.url), 'utf8')));
+  assert.equal(seed.seed, true);
+  assert.equal(seed.complete, false);
+  assert.deepEqual(seed.entries.map((e) => [e.seriesId, e.medianHourly]), [['OEUM003310000000043303108', 24.18], ['OEUM004530000000043303108', 24.08]]);
+  const r = await run({ plan, previous: seed, fetchImpl: allPublished('24.18'), delayMs: 0, sleep: noSleep, log: quiet });
+  assert.ok(r.snapshot, 'a seed never blocks the first real refresh');   // mock answers 24.18 everywhere, so only Tampa (24.08) differs
+  assert.match(report(r.snapshot, seed), /Changed hourly medians vs previous snapshot: 1/);
+});

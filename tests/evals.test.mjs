@@ -43,9 +43,10 @@ for (const f of files) {
   });
 }
 
-test('pm-delray-14: all 12 of Rosa\'s mistakes are present, in order, with checks (D-46)', () => {
+test('pm-delray-14: all 13 of Rosa\'s mistakes are present, in order, with checks (D-46)', () => {
   const c = JSON.parse(readFileSync(new URL('pm-delray-14.json', dir)));
-  assert.deepEqual(c.mistakes.map((m) => m.id), Array.from({ length: 12 }, (_, i) => `M${i + 1}`));
+  assert.deepEqual(c.mistakes.map((m) => m.id), Array.from({ length: 13 }, (_, i) => `M${i + 1}`));
+  assert.ok(!(c.proposedMistakes?.items ?? []).some((m) => m.id === 'M13'), 'M13 moved out of proposedMistakes');
   for (const m of c.mistakes) assert.ok(m.check?.type, `${m.id} has no check`);
   const variantIds = new Set(c.variants.map((v) => v.id));
   for (const id of c.mistakes.find((m) => m.id === 'M12').check.ids) assert.ok(variantIds.has(id), id);

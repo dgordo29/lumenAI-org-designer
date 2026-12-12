@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "1",
+  "roleConnectors": [
+    {
+      "roleId": "R1",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read listings and inquiry threads; store draft replies.",
+          "access": "read_write",
+          "scopes": [
+            "listings:read",
+            "guest_cards:read",
+            "messages:draft"
+          ],
+          "required": true
+        },
+        {
+          "catalogId": "google-calendar",
+          "name": "Google Calendar",
+          "purpose": "Find open showing slots and hold them.",
+          "access": "read_write",
+          "scopes": [
+            "calendar.events"
+          ],
+          "required": true
+        }
+      ],
+      "dataTouched": [
+        "prospect contact details",
+        "unit availability"
+      ]
+    },
+    {
+      "roleId": "R2",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read submitted applications.",
+          "access": "read",
+          "scopes": [
+            "applications:read"
+          ],
+          "required": true
+        },
+        {
+          "catalogId": "transunion-smartmove",
+          "name": "TransUnion SmartMove",
+          "purpose": "Read completed screening reports.",
+          "access": "read",
+          "scopes": [
+            "reports:read"
+          ],
+          "required": false
+        }
+      ],
+      "dataTouched": [
+        "applicant income documents",
+        "screening reports"
+      ]
+    },
+    {
+      "roleId": "R3",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read tenant ledgers and draft reminders and owner statements.",
+          "access": "read_write",
+          "scopes": [
+            "ledgers:read",
+            "messages:draft",
+            "reports:read"
+          ],
+          "required": true
+        },
+        {
+          "catalogId": "quickbooks-online",
+          "name": "QuickBooks Online",
+          "purpose": "Match deposits and prepare vendor bills for approval.",
+          "access": "read_write",
+          "scopes": [
+            "com.intuit.quickbooks.accounting"
+          ],
+          "required": true
+        }
+      ],
+      "dataTouched": [
+        "bank transactions",
+        "tenant ledgers",
+        "vendor bills"
+      ]
+    },
+    {
+      "roleId": "R4",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Create and prioritize work orders; store draft follow-up messages.",
+          "access": "read_write",
+          "scopes": [
+            "work_orders:write",
+            "messages:draft"
+          ],
+          "required": true
+        }
+      ],
+      "dataTouched": [
+        "maintenance requests",
+        "unit addresses",
+        "tenant contact details"
+      ]
+    },
+    {
+      "roleId": "R8",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read vacancy and lease-end reports.",
+          "access": "read",
+          "scopes": [
+            "reports:read"
+          ],
+          "required": true
+        }
+      ],
+      "dataTouched": [
+        "unit vacancy status",
+        "lease end dates"
+      ]
+    }
+  ],
+  "unmatchedSystems": []
+}

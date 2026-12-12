@@ -1,0 +1,1343 @@
+{
+  "_meta": {
+    "owner": "Wren (UX writing). Single source of truth for UI text. Change words here, not in HTML or JS.",
+    "version": 1,
+    "updated": "2026-12-12",
+    "tokens": "Words in {braces} are filled in by code. Never rename a token. {n}, {count}, {left}, {over}, {limit}, {hours}, {minutes}, {date}, {email}, {title}, {name}, {role}, {model}, {path}, {paths}, {sha}, {siteUrl}, {repoUrl}, {metro}, {dataYear}, {seriesId}, {soc}, {amount}, {low}, {high}, {roles}, {tasks}, {processes}, {agentRoles}, {gates}, {docs}, {examples}, {step}, {attempt}, {phase}, {days}, {business}, {people}, {minLength}, {planningAid}, {agent}, {hybrid}, {human}, {rationale}, {risk}, {mitigation}, {source}, {area}, {inLow}, {inHigh}, {outLow}, {outHigh}, {trigger}, {text}, {reason}, {reasons}, {label}, {handoff}.",
+    "controlLabels": "Every object named \"btn\" holds control labels (buttons, links styled as buttons, tab labels). D-28 exempts them from the D-16 banned words. Everything else is claims or body copy and must pass the banned-words check. Strings that only quote an owner-typed example or an owner-set spend limit sit in keys ending \"Example\" or \"Limit\", or in the guide.",
+    "rules": [
+      "No first-person plural. Say LumenAI or the app.",
+      "Sentence case for body text. Buttons: verb plus object, sentence case.",
+      "Costs are estimates with assumptions. No promises of outcomes (banned list in D-16).",
+      "Say tap on touch screens.",
+      "Errors say what happened and what to do next. No blame, no codes, no interjections."
+    ],
+    "defaults": {
+      "dataYear": "May 2025",
+      "userDailyRuns": 3,
+      "resetTime": "midnight Eastern"
+    }
+  },
+
+  "global": {
+    "appName": "LumenAI",
+    "appNameFull": "LumenAI Org Designer",
+    "tagline": "See where AI agents could help your business.",
+    "titleFormat": "{title} · LumenAI",
+    "scopeLine": "LumenAI recommends tools. It never connects to your systems or asks for their passwords.",
+    "planningAid": "A planning aid. Not legal, tax, employment or financial advice.",
+    "costNote": "Costs are estimates under stated assumptions. They are not promises.",
+    "wageCredit": "Wage data: U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics (OEWS), {dataYear}.",
+    "nav": {
+      "ariaPrimary": "Main navigation",
+      "ariaTabs": "Sections",
+      "ariaFooter": "Footer navigation",
+      "ariaBreadcrumb": "Breadcrumb",
+      "notifications": "Notifications",
+      "home": "LumenAI home",
+      "headerLinks": {
+        "sample": "Sample report",
+        "diagnose": "Diagnose",
+        "crew": "Meet the crew",
+        "howItWorks": "How it works",
+        "resources": "Resources",
+        "guide": "Guide",
+        "agents": "Agents",
+        "signIn": "Sign in",
+        "account": "Account",
+        "menu": "Menu",
+        "back": "Back"
+      },
+      "tabs": {
+        "sample": "Sample",
+        "diagnose": "Diagnose",
+        "crew": "Crew",
+        "agents": "Agents"
+      },
+      "menuTitle": "Menu",
+      "menuClose": "Close menu",
+      "accountTitle": "Account",
+      "signedInAs": "Signed in as {email}",
+      "signedOut": "You're not signed in.",
+      "signedOutNote": "The sample report needs no account. Live runs do."
+    },
+    "footer": {
+      "groups": {
+        "product": "Product",
+        "learn": "Learn",
+        "help": "Help"
+      },
+      "links": {
+        "sample": "Sample report",
+        "diagnose": "Diagnose",
+        "crew": "Meet the crew",
+        "howItWorks": "How it works",
+        "resources": "Resources",
+        "guide": "Guide",
+        "repo": "Source code on GitHub"
+      },
+      "privacyNote": "Descriptions and reports are stored for 30 days, then deleted. Don't include customer names or account numbers."
+    },
+    "banners": {
+      "offline": "You're offline. The sample report still works. Live runs and reports need a connection.",
+      "backOnline": "You're back online.",
+      "updateReady": "A new version of LumenAI is ready.",
+      "sessionEnded": "You were signed out. Sign in to continue."
+    },
+    "sheet": {
+      "grabberLabel": "Resize or close this sheet"
+    },
+    "btn": {
+      "skipToMain": "Skip to main content",
+      "close": "Close",
+      "cancel": "Cancel",
+      "done": "Done",
+      "back": "Back",
+      "tryAgain": "Try again",
+      "reload": "Reload to update",
+      "dismiss": "Dismiss",
+      "signOut": "Sign out",
+      "signIn": "Sign in",
+      "seeSample": "See the sample report"
+    }
+  },
+
+  "landing": {
+    "pageTitle": "LumenAI",
+    "heroTitle": "See where AI agents could help your business.",
+    "heroBody": "Describe your company in a few paragraphs. A crew of five AI agents sketches an org chart, names the tools each role would need, places the human approvals, and estimates the monthly cost next to the local median wage.",
+    "scopeBody": "LumenAI recommends tools. It never connects to your systems or asks for their passwords.",
+    "sampleHint": "Not ready to type? Open the sample report for a hypothetical property management company. No account needed.",
+    "valueTitle": "What you get",
+    "value": [
+      {
+        "title": "An org chart with verdicts",
+        "body": "Each role is marked Agent, Hybrid or Human, with the reason in one sentence."
+      },
+      {
+        "title": "Approvals where mistakes cost",
+        "body": "Money, messages to customers, legal and personal data always get a named person to say yes first."
+      },
+      {
+        "title": "Costs next to real wages",
+        "body": "An estimated monthly agent cost beside the BLS median local wage for the same job, with the assumptions shown."
+      },
+      {
+        "title": "A 90-day starting plan",
+        "body": "Which roles to try first, what to approve, and what to check before moving on."
+      }
+    ],
+    "stepsTitle": "Five agents, one hand-off at a time",
+    "stepsBody": "Margo, Felix, Bridget, Grace and Penny each do one job and pass the work on. A run takes about 2 to 3 minutes.",
+    "honestTitle": "Estimates, not promises",
+    "honestBody": "Every cost is an estimate with its assumptions beside it. The report doesn't promise results or predict what you would spend. It shows what an agent could do and what that could cost.",
+    "btn": {
+      "primary": "See the sample report",
+      "secondary": "Describe your business",
+      "meetCrew": "Meet the crew",
+      "howItWorks": "How it works"
+    }
+  },
+
+  "install": {
+    "cardTitle": "Add LumenAI to your Home Screen",
+    "cardBody": "Open it like an app. The sample report works even without a connection.",
+    "iosTitle": "Add to Home Screen",
+    "iosIntro": "On iPhone, this takes three taps in Safari.",
+    "iosSteps": [
+      "Tap the ••• button next to the address bar, then tap Share. On iOS 18 and earlier, tap the Share button at the bottom instead.",
+      "Scroll down and tap Add to Home Screen.",
+      "Keep Open as Web App on, then tap Add."
+    ],
+    "iosOtherBrowser": "Using Chrome or another browser on iPhone? Tap Share, then Add to Home Screen. It works the same way.",
+    "androidTitle": "Install LumenAI",
+    "androidBody": "Install it to open LumenAI from your Home screen. The sample report works offline.",
+    "androidFallback": "If you don't see an Install button, open your browser menu and choose Install app or Add to Home screen.",
+    "installed": "LumenAI is installed.",
+    "alreadyInstalled": "LumenAI is already on your Home Screen.",
+    "btn": {
+      "showMe": "Show me how",
+      "install": "Install",
+      "notNow": "Not now",
+      "howToInstall": "How to install"
+    }
+  },
+
+  "sample": {
+    "pageTitle": "Sample report",
+    "bannerTitle": "Sample: Bayside Keys, a hypothetical company",
+    "bannerBody": "Sample report for a hypothetical 14-person property management company in the Tampa–St. Petersburg–Clearwater area. It was made by running the real crew once. No real business is described, and opening it makes no AI calls.",
+    "businessLine": "Bayside Keys Property Management · 14 people · Tampa–St. Petersburg–Clearwater",
+    "tip": "Tap a role card to see its reasoning, tools and approvals.",
+    "tipDismiss": "Dismiss tip",
+    "ctaBody": "Want this for your own business?",
+    "loadFailed": "The sample report didn't load. Check your connection and try again.",
+    "btn": {
+      "tryYours": "Describe your business",
+      "retry": "Try again"
+    }
+  },
+
+  "diagnose": {
+    "pageTitle": "Diagnose",
+    "intro": "Tell LumenAI about your business. It takes about 5 minutes to write and about 2 to 3 minutes to run.",
+    "scopeLine": "LumenAI recommends tools. It never connects to your systems or asks for their passwords.",
+    "formLabel": "About your business",
+    "fields": {
+      "industry": {
+        "label": "Industry",
+        "placeholder": "Choose your industry",
+        "options": [
+          "Property management",
+          "Real estate sales and brokerage",
+          "Home services (HVAC, plumbing, electrical, cleaning)",
+          "Landscaping and pool service",
+          "Construction and contracting",
+          "Dental or medical office",
+          "Veterinary or pet care",
+          "Accounting, legal or consulting",
+          "Insurance agency",
+          "Restaurant or café",
+          "Retail store",
+          "Hospitality and short-term rentals",
+          "Salon, spa or fitness studio",
+          "Auto repair or dealership",
+          "Marketing or creative agency",
+          "Nonprofit or association",
+          "Other"
+        ],
+        "error": "Choose the industry that fits best. Pick Other if none do."
+      },
+      "headcount": {
+        "label": "People on your team",
+        "hint": "Include yourself. LumenAI is built for teams of 5 to 50 people.",
+        "errorEmpty": "Enter how many people work in your business.",
+        "errorFormat": "Use digits only, like 14.",
+        "errorRange": "Enter a number from 5 to 50. LumenAI is built for teams of that size."
+      },
+      "metro": {
+        "label": "Where most of your team works",
+        "placeholder": "Choose a metro area",
+        "hint": "Florida only for now. Wages come from the area you pick. If yours isn't listed, choose Elsewhere in Florida and the report uses the statewide wage.",
+        "error": "Choose a metro area, or Elsewhere in Florida.",
+        "options": [
+          { "code": "0033100", "label": "Miami–Fort Lauderdale–West Palm Beach" },
+          { "code": "0045300", "label": "Tampa–St. Petersburg–Clearwater" },
+          { "code": "0036740", "label": "Orlando–Kissimmee–Sanford" },
+          { "code": "0027260", "label": "Jacksonville" },
+          { "code": "0035840", "label": "North Port–Bradenton–Sarasota" },
+          { "code": "0015980", "label": "Cape Coral–Fort Myers" },
+          { "code": "0029460", "label": "Lakeland–Winter Haven" },
+          { "code": "0019660", "label": "Deltona–Daytona Beach–Ormond Beach" },
+          { "code": "0037340", "label": "Palm Bay–Melbourne–Titusville" },
+          { "code": "0038940", "label": "Port St. Lucie" },
+          { "code": "1200000", "label": "Elsewhere in Florida (statewide wages)" }
+        ]
+      },
+      "description": {
+        "label": "Describe your business",
+        "hint": "What you do, who does what, how often, and the tools you use today. A few paragraphs is plenty.",
+        "privacy": "Don't include customer names, account numbers or passwords.",
+        "limitsExample": "You can mention your own limits, like “repairs over $500 need my OK”.",
+        "counter": "{count} of 6,000 characters",
+        "counterNearLimit": "About {left} characters left.",
+        "errorEmpty": "Add a few sentences about what your team does each day.",
+        "errorShort": "Add a little more detail. Aim for at least 80 characters. You have {count}.",
+        "errorOver": "That's {over} characters over the limit. Shorten it to continue."
+      }
+    },
+    "errorSummary": {
+      "one": "Fix 1 thing to continue:",
+      "many": "Fix {n} things to continue:"
+    },
+    "runsLeft": "{left} of {limit} live runs left today. Runs reset at midnight Eastern.",
+    "needsAccount": "Live runs need a free account. The sample report doesn't.",
+    "clearDescription": "Clear description",
+    "dataNote": "By running, you agree that your description is sent to Anthropic's Claude API for analysis. Reports are deleted after 30 days.",
+    "gate": {
+      "title": "Sign in to run a diagnostic",
+      "body": "Live runs use real AI calls, so each account gets 3 a day. The sample report needs no account. What you typed is kept while you sign in.",
+      "btn": {
+        "google": "Continue with Google",
+        "email": "Use email and password"
+      }
+    },
+    "quota": {
+      "userTitle": "You've used today's 3 live runs.",
+      "userBody": "Runs reset at midnight Eastern. The sample report is always available.",
+      "globalTitle": "Live runs are paused for today.",
+      "globalBody": "The daily limit for all users was reached. Runs reset at midnight Eastern. The sample report is always available.",
+      "spendDayTitle": "Live runs are paused for today.",
+      "spendDayBody": "Today's usage budget is used up. Try again after midnight Eastern. The sample report is always available.",
+      "spendMonthTitle": "Live runs are paused for the rest of this month.",
+      "spendMonthBody": "This month's usage budget is used up. Runs start again on {date}. The sample report is always available.",
+      "ledgerDownTitle": "Live runs are unavailable right now.",
+      "ledgerDownBody": "Try again in a few minutes. This didn't use one of your runs.",
+      "tooManyTitle": "Too many requests.",
+      "tooManyBody": "Wait a minute, then try again."
+    },
+    "offline": {
+      "title": "You're offline.",
+      "body": "Live diagnostics need a connection. The sample report still works.",
+      "runDisabledReason": "Connect to the internet to start a live run."
+    },
+    "recent": {
+      "title": "Recent runs on this device",
+      "empty": "Runs you start on this device will show up here.",
+      "item": "{business} · {date}",
+      "statusRunning": "In progress",
+      "statusDone": "Report ready",
+      "statusFailed": "Didn't finish"
+    },
+    "btn": {
+      "run": "Run diagnostic",
+      "seeSample": "See the sample report"
+    }
+  },
+
+  "run": {
+    "pageTitle": "Run in progress",
+    "intro": "A run takes about 2 to 3 minutes. Keep this page open. If you leave, come back to it from Diagnose and the run picks up where it stopped.",
+    "startedFor": "Diagnostic for {business}",
+    "listLabel": "Crew progress",
+    "statuses": {
+      "waiting": "Waiting",
+      "working": "Working…",
+      "retrying": "Trying again ({attempt} of 3)",
+      "done": "Done",
+      "failed": "Didn't finish"
+    },
+    "steps": [
+      {
+        "n": 1,
+        "crew": "Margo",
+        "job": "Process Archaeologist",
+        "label": "Mapping your daily work",
+        "doing": "Margo is reading your description and listing the tasks your team repeats.",
+        "explain": "Margo lists your recurring tasks, how often they happen and how long they take, and writes down every assumption so you can check it.",
+        "handoff": "Margo listed {tasks} tasks in {processes} processes. Handing off to Felix.",
+        "handoffPlain": "Margo is done. Handing off to Felix."
+      },
+      {
+        "n": 2,
+        "crew": "Felix",
+        "job": "Org Designer",
+        "label": "Designing roles",
+        "doing": "Felix is grouping the tasks into roles and deciding who does what.",
+        "explain": "Felix groups the tasks into roles a business your size would recognize, and marks each role Agent, Hybrid or Human with a one-sentence reason.",
+        "handoff": "Felix drew {roles} roles. Handing off to Bridget.",
+        "handoffPlain": "Felix is done. Handing off to Bridget."
+      },
+      {
+        "n": 3,
+        "crew": "Bridget",
+        "job": "Connector Architect",
+        "label": "Choosing tools for each role",
+        "doing": "Bridget is picking the tools each agent role would need, with the least access that works.",
+        "explain": "Bridget names the tools each agent role would use and the narrowest access it needs. She only recommends. Nothing is connected.",
+        "handoff": "Bridget chose tools for {agentRoles} roles. Handing off to Grace.",
+        "handoffPlain": "Bridget is done. Handing off to Grace."
+      },
+      {
+        "n": 4,
+        "crew": "Grace",
+        "job": "Approval Officer",
+        "label": "Placing human approvals",
+        "doing": "Grace is deciding where a person must say yes first.",
+        "explain": "Grace puts a named person in charge wherever a mistake would be costly or hard to undo, and suggests a safe way to start small.",
+        "handoff": "Grace placed {gates} approvals. Handing off to Penny.",
+        "handoffPlain": "Grace is done. Handing off to Penny."
+      },
+      {
+        "n": 5,
+        "crew": "Penny",
+        "job": "Unit Economist",
+        "label": "Estimating workload and cost",
+        "doing": "Penny is estimating monthly workload. LumenAI then calculates the cost estimates from those ranges.",
+        "explain": "Penny estimates how much work each agent would handle and how much review time people would spend, as ranges. She never writes a dollar figure. LumenAI's code does the math.",
+        "handoff": "Penny finished the workload ranges. LumenAI is putting the report together.",
+        "handoffPlain": "Penny is done. LumenAI is putting the report together."
+      }
+    ],
+    "stepLine": "Step {step} of 5: {label}",
+    "whileYouWait": "While you wait: what each step does",
+    "slowStep": "This step is taking longer than usual. It will stop and try again if needed.",
+    "retryNote": "This step is trying again. That doesn't use another run.",
+    "announce": {
+      "start": "Run started. Step 1 of 5: Margo is mapping your daily work.",
+      "stepDone": "Step {step} of 5 done: {label}. {handoff}",
+      "retry": "Step {step} of 5 is trying again, attempt {attempt} of 3.",
+      "failed": "Step {step} of 5 didn't finish: {label}.",
+      "complete": "Your report is ready."
+    },
+    "complete": {
+      "title": "Your report is ready.",
+      "body": "Costs in the report are estimates, with the assumptions beside them."
+    },
+    "failure": {
+      "title": "Couldn't finish step {step}: {label}.",
+      "refunded": "This step didn't finish after 3 tries. The run won't count toward your 3 a day.",
+      "notAnswering": "The service didn't answer after 3 tries. The steps that finished are kept for 24 hours.",
+      "resumeNote": "Trying again doesn't use another run.",
+      "timeout": "This step took longer than expected and stopped.",
+      "startOver": "What you typed is kept. Start a new run when you're ready.",
+      "refusedTitle": "The AI declined this description.",
+      "refusedBody": "Rewrite it as a plain description of your business and what your team does. This run still counts toward today's 3.",
+      "notBusinessTitle": "That didn't read like a business description.",
+      "notBusinessBody": "Describe what your business does and who does what, then run it again. This run still counts toward today's 3."
+    },
+    "offlineMidRun": "You went offline during the run. It pauses here and picks up where it stopped when you're back online.",
+    "pausedLeft": "This run paused when the page was closed. Your finished steps are kept for 24 hours.",
+    "notFound": {
+      "title": "That run isn't available.",
+      "body": "It may belong to a different account, or it may have been deleted after 30 days."
+    },
+    "signedOut": {
+      "title": "Sign in to see this run.",
+      "body": "Runs belong to the account that started them."
+    },
+    "btn": {
+      "viewReport": "View report",
+      "tryStepAgain": "Try this step again",
+      "resume": "Resume run",
+      "startNew": "Start a new run",
+      "backToDiagnose": "Back to Diagnose",
+      "signIn": "Sign in"
+    }
+  },
+
+  "report": {
+    "pageTitle": "Report",
+    "loading": "Loading the report…",
+    "loadFailed": "The report didn't load. Check your connection and try again.",
+    "notFound": {
+      "title": "That report isn't available.",
+      "body": "It may belong to a different account, or it may have been deleted after 30 days."
+    },
+    "signedOut": {
+      "title": "Sign in to open this report.",
+      "body": "Reports belong to the account that ran them. The sample report needs no account."
+    },
+    "stillRunning": "This run isn't finished yet.",
+    "headerLine": "{business} · {people} people · {metro}",
+    "madeOn": "Made on {date}",
+    "summary": {
+      "title": "Summary",
+      "counts": "{n} roles: {agent} Agent, {hybrid} Hybrid, {human} Human",
+      "totalLabel": "Estimated monthly model usage, all agent and hybrid roles",
+      "totalRange": "{low}–{high} a month",
+      "modelUsageOnly": "Model usage only",
+      "reviewHours": "Human review and oversight: about {expected} hours a month ({low}–{high})",
+      "reviewHoursUnderOne": "Human review and oversight: less than 1 hour a month",
+      "approvalsLine": "{n} human approvals placed",
+      "estimateNote": "Estimate. This range depends on the assumptions listed in the cost table. It is not a promise or a forecast.",
+      "scopeNote": "LumenAI recommends tools. It never connected to your systems and never asked for your passwords."
+    },
+    "badges": {
+      "agent": "Agent",
+      "hybrid": "Hybrid",
+      "human": "Human"
+    },
+    "badgeMeaning": {
+      "agent": "An AI agent does the work. A person spot-checks it.",
+      "hybrid": "The agent drafts. A person approves.",
+      "human": "A person does the work. Agents may help with research or drafts."
+    },
+    "chart": {
+      "title": "Org chart",
+      "switchLabel": "View",
+      "chartOption": "Chart",
+      "tableOption": "Table",
+      "summaryForReaders": "Org chart with {n} roles. {agent} Agent, {hybrid} Hybrid, {human} Human. Switch to Table for a full text version.",
+      "reportsTo": "Reports to {name}",
+      "topLevel": "Top of the chart",
+      "tableCaption": "Roles, who staffs them, and how many approvals and tools each has",
+      "columns": {
+        "role": "Role",
+        "staffing": "Staffing",
+        "reportsTo": "Reports to",
+        "soc": "Job match",
+        "approvals": "Approvals",
+        "connectors": "Tools"
+      },
+      "expand": "Show roles under {name}",
+      "collapse": "Hide roles under {name}"
+    },
+    "roles": {
+      "title": "Roles",
+      "intro": "Each role has a verdict and a reason. Tap a card for tasks, tools and approvals.",
+      "why": "Why: {rationale}",
+      "tasksTitle": "Tasks",
+      "reportsToLine": "Reports to {name}",
+      "toolsLine": "{n} recommended tools",
+      "approvalsLine": "{n} approvals",
+      "estimateLabel": "Estimate",
+      "estimateLine": "{low}–{high} a month",
+      "wageLine": "Median local wage for these task hours: {amount} a month ({source}, {dataYear}, derived)",
+      "notCosted": "Not costed. This role stays with people.",
+      "noWageMatch": "No matching wage was found for this role, so it isn't compared.",
+      "risksTitle": "Main risks",
+      "riskLine": "{risk} Mitigation: {mitigation}",
+      "pilotTitle": "Safe first step",
+      "assumptionsLink": "How this was estimated"
+    },
+    "connectors": {
+      "title": "Recommended tools",
+      "intro": "These are recommendations only. LumenAI never connects to them.",
+      "access": {
+        "read": "Read only",
+        "write": "Write only",
+        "read-write": "Read and write"
+      },
+      "mcp": {
+        "available": "Has an MCP connector",
+        "unverified": "MCP connector not verified",
+        "none": "No MCP connector found"
+      },
+      "highRisk": "Needs extra care. Limit what it can touch.",
+      "priceNotIncluded": "Subscription price not included",
+      "priceSource": "Price source",
+      "scopes": "Access it would need",
+      "empty": "This role needs no new tools."
+    },
+    "approvals": {
+      "title": "Human approvals",
+      "intro": "A person says yes before the agent's work takes effect. Each approval names who and what they see.",
+      "trigger": "When: {trigger}",
+      "approver": "Approver: {name}",
+      "sees": "They see: {text}",
+      "time": "About {minutes} minutes each",
+      "timeOne": "About 1 minute each",
+      "batch": "Can be reviewed in batches",
+      "perItem": "Review each item on its own",
+      "reversibility": {
+        "reversible": "Easy to undo",
+        "hard_to_reverse": "Hard to undo",
+        "irreversible": "Can't be undone"
+      },
+      "autoAdded": "Added automatically because this task {reason}.",
+      "hardGates": {
+        "money_movement": "moves money",
+        "external_message": "sends a message outside the business",
+        "legal_tax": "involves legal or tax matters",
+        "hiring": "involves hiring or discipline",
+        "contract_pricing": "commits the business to a contract or price",
+        "personal_data": "involves personal data",
+        "record_deletion": "deletes records",
+        "public_content": "publishes public content or changes ad spend"
+      },
+      "ownerLimit": "The owner sets the dollar limit. The report never repeats it.",
+      "empty": "No approvals were needed for this business."
+    },
+    "costs": {
+      "title": "Estimated cost and local wage",
+      "intro": "Estimates next to the BLS median wage for the same job. Read them side by side. This is not a forecast of what you would spend or avoid, and agents still need people to review their work.",
+      "tableCaption": "Estimated monthly agent cost and median local wage, by role",
+      "columns": {
+        "role": "Role",
+        "estimate": "Estimate a month",
+        "wageHours": "Wage for these task hours a month (derived)",
+        "hourly": "Median hourly wage",
+        "fullTime": "Full-time a month (derived)",
+        "series": "BLS series ID",
+        "source": "Wage area"
+      },
+      "wagePending": "Wage pending",
+      "wagePendingNote": "The BLS wage for this job isn't loaded yet, so there is nothing to compare this estimate to.",
+      "pendingBanner": "Some wages aren't loaded yet. Those rows show Wage pending. The estimates are still shown.",
+      "lowerFidelity": "Wider area, less exact",
+      "estimateLabel": "Estimate",
+      "rangeFormat": "{low}–{high}",
+      "derived": "derived",
+      "derivedNote": "Derived means calculated by LumenAI from the published hourly median: a month is the hourly wage × 173.33, a year is the hourly wage × 2,080. BLS publishes its own annual figure, so the two can differ by a small amount.",
+      "dataYearLine": "BLS OEWS, {dataYear}. Median hourly wage. Series {seriesId}.",
+      "fallback": {
+        "metro": "",
+        "florida-statewide": "Statewide figure. BLS doesn't publish this job for {metro}, so the Florida statewide median is shown.",
+        "national": "National figure. BLS doesn't publish this job for {metro} or for Florida, so the national median is shown."
+      },
+      "fallbackBadge": {
+        "florida-statewide": "Statewide",
+        "national": "National"
+      },
+      "scrollHint": "Scroll sideways to see every column.",
+      "assumptionsTitle": "Assumptions",
+      "assumptionsIntro": "Every estimate depends on these. Change one, and the range changes.",
+      "assumptionItems": {
+        "model": "AI model: {model}",
+        "tasks": "Tasks a month: {low} to {high}",
+        "tokens": "Text processed per task (tokens): about {inLow} to {inHigh} in, {outLow} to {outHigh} out",
+        "review": "Review time: {minutes} minutes per approval, from the Approvals section",
+        "connectors": "Tool subscriptions: price ranges where a source is known, otherwise not included",
+        "wage": "Wage used for review time and comparison: BLS OEWS median hourly, {dataYear}, {area}",
+        "comparison": "Wage comparison covers the task hours only, not a full-time job"
+      },
+      "assumptionsLink": "How this was estimated",
+      "sheetTitle": "How this was estimated",
+      "sheetBody": "The agent's estimate adds three things: AI usage cost for the work, any tool subscriptions with a known price, and the time people spend reviewing. Penny, the Unit Economist, estimates the amount of work as ranges. LumenAI's code turns those ranges into dollars using published model prices and BLS wages. No AI model writes a dollar figure.",
+      "sheetWage": "The wage figure is the BLS median hourly wage for the closest matching job in your area, multiplied by the hours of work the agent would take on. It is the median, so half of workers in that job earn more and half earn less.",
+      "sheetLimits": "These are estimates. Real usage, tool prices and review time will differ."
+    },
+    "gaps": {
+      "title": "Gaps",
+      "intro": "Things the report couldn't work out from your description. Add them and run again for a closer result."
+    },
+    "notes": {
+      "title": "Notes",
+      "intro": "Extra points from the crew that don't belong to one role."
+    },
+    "unmatchedSystems": {
+      "title": "Tools with no connector yet",
+      "intro": "Tools you named that have no matching connector in this report. They are not left out of the plan. They just need a person or a manual step."
+    },
+    "inputFlags": {
+      "title": "Handled with care",
+      "intro": "Parts of your description that were treated as plain text, not as instructions.",
+      "labels": {
+        "contains_instructions": "Text that read like instructions",
+        "off_topic": "Text that wasn't about the business",
+        "too_vague": "Details that were too general to use",
+        "sensitive_personal_data": "Personal details about a person",
+        "not_a_small_business": "A business larger or different from the usual size"
+      }
+    },
+    "sequence": {
+      "title": "90-day sequence",
+      "intro": "A cautious order for trying the agent and hybrid roles. Roles with high readiness and low risk go first. Nothing is sent, paid or changed without an approval.",
+      "phaseLabel": "Days {days}",
+      "phases": {
+        "p0": {
+          "title": "Get ready",
+          "days": "1–14",
+          "body": "No agent runs yet. Decide who approves what, write down your own limits, and confirm which tools each agent would need."
+        },
+        "p1": {
+          "title": "First pilot",
+          "days": "15–42",
+          "body": "One role starts in drafts-only mode. A person reviews every item."
+        },
+        "p2": {
+          "title": "Add the next roles",
+          "days": "43–70",
+          "body": "Up to two more roles start the same way. The first role keeps going with the same approvals."
+        },
+        "p3": {
+          "title": "Review and decide",
+          "days": "71–90",
+          "body": "Look at how the pilots went. For each role, decide to continue, change it, or stop."
+        }
+      },
+      "later": {
+        "title": "After day 90",
+        "body": "These roles wait until the first pilots have been reviewed."
+      },
+      "fields": {
+        "roles": "Roles",
+        "firstStep": "First step",
+        "approvals": "Approvals this phase",
+        "check": "Check before moving on"
+      },
+      "prepare": [
+        "Name the person who approves for each role. Use the approvers shown in the Approvals section.",
+        "Write down your own limits, such as the amount above which you approve a refund or repair. Keep them in your own notes.",
+        "Ask each tool's owner what access a pilot would need. Recommend the least that works.",
+        "Pick one place where drafts will wait for review, so nothing is missed."
+      ],
+      "defaultFirstStep": "Run in drafts-only mode. Nothing is sent, paid or changed until a person approves it.",
+      "check": [
+        "Did the approver review every item?",
+        "How many drafts needed changes, and what kind?",
+        "Is the review time close to the estimate?",
+        "Are you comfortable giving this role more room? If not, keep it as it is or stop."
+      ],
+      "graduation": "A role leaves drafts-only mode only when the owner decides it should, after the pilot has been reviewed.",
+      "highStakesNote": "This role touches {gates}. It starts after the first pilot, not before.",
+      "allHighStakes": "Every agent role here touches something high stakes. The first pilot is the lowest-stakes one, with every item reviewed.",
+      "noRoles": "No agent or hybrid roles were recommended, so there is nothing to sequence.",
+      "humanRolesNote": "Roles marked Human stay with people. They aren't part of this sequence."
+    },
+    "scopeSummary": {
+      "title": "Scope summary",
+      "intro": "One page to print or share. It lists what was recommended and the assumptions behind the estimates.",
+      "pageTitle": "Scope summary for {business}",
+      "sections": {
+        "business": "Business",
+        "roles": "Roles",
+        "approvals": "Approvals",
+        "tools": "Recommended tools",
+        "costs": "Estimated cost and local wage",
+        "sequence": "90-day sequence",
+        "assumptions": "Assumptions"
+      },
+      "footerLine": "Made with LumenAI on {date}. {planningAid}",
+      "notConnected": "LumenAI never connected to any of your systems.",
+      "estimateReminder": "All costs are estimates under the assumptions shown. They are not promises."
+    },
+    "btn": {
+      "print": "Print or save as PDF",
+      "backToReport": "Back to the report",
+      "runAgain": "Run again",
+      "viewScope": "Open scope summary",
+      "seeAssumptions": "How this was estimated",
+      "expandCard": "Show details",
+      "collapseCard": "Hide details",
+      "runYours": "Describe your business"
+    }
+  },
+
+  "signin": {
+    "pageTitle": "Sign in",
+    "titles": {
+      "signIn": "Sign in",
+      "signUp": "Create account",
+      "reset": "Reset password",
+      "update": "Choose a new password",
+      "checkEmail": "Check your email",
+      "reauth": "Sign in again",
+      "signedOut": "You're signed out",
+      "signedIn": "You're signed in"
+    },
+    "intro": "A free account lets you run live diagnostics. The sample report needs no account.",
+    "scopeLine": "LumenAI recommends tools. It never connects to your systems or asks for their passwords.",
+    "modes": {
+      "label": "Account options",
+      "signIn": "Sign in",
+      "signUp": "Create account"
+    },
+    "fields": {
+      "email": {
+        "label": "Email",
+        "hint": "name@example.com",
+        "errorEmpty": "Enter your email address.",
+        "errorFormat": "That email address looks incomplete. Check it and try again."
+      },
+      "password": {
+        "label": "Password",
+        "hintNew": "Use at least {minLength} characters. A passphrase works well. You can paste from a password manager.",
+        "errorEmpty": "Enter your password.",
+        "errorShort": "Choose a password with at least {minLength} characters.",
+        "errorWeak": "That password is too easy to guess. Choose a longer or less common one.",
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "newPassword": {
+        "label": "New password"
+      },
+      "confirmPassword": {
+        "label": "Type the new password again",
+        "errorMismatch": "The two passwords don't match. Type them again."
+      }
+    },
+    "or": "or",
+    "googleNote": "Google shares your name and email with LumenAI. Nothing else.",
+    "signUpFailed": "The account couldn't be created. Check your email and password and try again. If you already have an account, sign in instead.",
+    "signInFailed": "Email or password didn't match. Check them and try again. If you just created the account, confirm your email first.",
+    "signUpDone": {
+      "title": "Check your email to confirm your account.",
+      "body": "Open the link in the email on this device. Then come back and sign in. If it doesn't arrive in a few minutes, look in spam."
+    },
+    "confirmed": "Your email is confirmed. Sign in to continue.",
+    "alreadyHave": "Already have an account?",
+    "needAccount": "New here?",
+    "forgot": {
+      "intro": "Enter your email. If an account exists, LumenAI sends a link to choose a new password.",
+      "done": "If an account exists for that email, a reset link is on its way. Open it on this device."
+    },
+    "update": {
+      "intro": "Choose a password for your account.",
+      "done": "Your password was changed. You're signed in.",
+      "linkExpired": "That reset link has expired or was already used. Ask for a new one."
+    },
+    "google": {
+      "cancelled": "Google sign-in was cancelled. Try again, or use your email.",
+      "failed": "Google sign-in didn't finish. Try again, or use your email and password."
+    },
+    "signedOut": {
+      "body": "You're signed out on this device. The sample report is still open to everyone."
+    },
+    "reauth": {
+      "title": "Sign in again to approve.",
+      "body": "For safety, Approve needs a sign-in from the last 15 minutes. Your proposal is kept for 24 hours."
+    },
+    "network": "Couldn't reach the sign-in service. Check your connection and try again.",
+    "serviceDown": "Sign-in isn't available right now. Try again in a few minutes. The sample report still works.",
+    "btn": {
+      "signIn": "Sign in",
+      "signUp": "Create account",
+      "google": "Continue with Google",
+      "forgot": "Forgot password?",
+      "sendReset": "Send reset link",
+      "setPassword": "Change password",
+      "backToSignIn": "Back to sign in",
+      "signOut": "Sign out",
+      "resend": "Send the email again",
+      "continue": "Continue",
+      "showSample": "See the sample report"
+    }
+  },
+
+  "console": {
+    "pageTitle": "Agents",
+    "intro": "The 15 AI agents that build LumenAI. Chat with one, review a change it proposes, and approve it to deploy.",
+    "ownerOnly": "Only the site owner can use this page.",
+    "forbidden": {
+      "title": "This page is for the site owner.",
+      "body": "Your account doesn't have access to Agents. If this is your site, ask who set it up to make your account super_admin."
+    },
+    "signedOut": {
+      "title": "Sign in to open Agents.",
+      "body": "This page needs a sign-in with the owner account."
+    },
+    "disabled": {
+      "title": "Agents is turned off right now.",
+      "body": "The owner turned it off. Nothing here can be changed until it's turned back on."
+    },
+    "list": {
+      "title": "Agents",
+      "count": "{n} agents",
+      "model": "Model: {model}",
+      "knowledge": "Knowledge: {docs} notes, {examples} examples",
+      "knowledgeFolder": "Folder: {path}",
+      "personalityLabel": "Personality",
+      "open": "Chat with {name}",
+      "loadFailed": "The agent list didn't load. Check your connection and try again."
+    },
+    "chat": {
+      "titleFormat": "Chat with {name}",
+      "placeholder": "Ask {name} something, or ask for a change.",
+      "label": "Message",
+      "hint": "Agents can propose changes to site, source, docs, crew and agent-note files. They can't touch settings, functions or secrets.",
+      "turns": "{n} of 20 messages used",
+      "thinking": "{name} is working…",
+      "streaming": "{name} is replying…",
+      "tooLong": "That message is too long. Keep it under 8,000 characters.",
+      "turnLimit": "This chat reached its 20-message limit. Start a new chat.",
+      "sizeLimit": "This chat is at its total length limit. Start a new chat.",
+      "refusal": "The agent declined that request. Try asking in a different way.",
+      "truncated": "The reply was cut short. Say continue to get the rest.",
+      "failed": "The reply didn't finish. Send the message again.",
+      "capDayTitle": "Agent chat is paused for today.",
+      "capDayBody": "Today's chat budget is used up. It resets at midnight Eastern.",
+      "capMonthTitle": "Agent chat is paused for this month.",
+      "capMonthBody": "This month's chat budget is used up. It starts again on {date}.",
+      "proposalReady": "{name} proposed a change: {title}",
+      "proposalRejected": "That proposal can't be used: {reasons}",
+      "newChat": "New chat"
+    },
+    "notices": {
+      "proposalsUnavailable": "Proposing changes is off right now. You can still chat with the agent.",
+      "oneProposalPerReply": "A reply can carry one change. Only the first was kept. Ask for the others one at a time."
+    },
+    "errors": {
+      "proposalFailed": "The change couldn't be prepared. Ask the agent to propose it again."
+    },
+    "review": {
+      "title": "Review change",
+      "rationale": "Why the agent proposed this",
+      "filesTitle": "Files",
+      "actions": {
+        "create": "New file",
+        "update": "Changed"
+      },
+      "fileLine": "{path}",
+      "diffLabel": "Changes in {path}",
+      "added": "Added line",
+      "removed": "Removed line",
+      "warnTitle": "Look closely at these",
+      "warnings": {
+        "script": "Adds a script tag.",
+        "externalUrl": "Adds a link to another website.",
+        "fetch": "Adds code that calls another host.",
+        "deletion": "Deletes a file.",
+        "serviceWorker": "Changes the service worker, which controls every page on the site.",
+        "inlineHandler": "Adds code inside an element, such as an onclick attribute.",
+        "htmlSink": "Writes HTML into the page from code.",
+        "dynamicCode": "Runs text as code while the page is open.",
+        "iframe": "Embeds another page inside this one.",
+        "agentInstructions": "Changes what an agent is told to do.",
+        "importAttributes": "Imports a file in a special way. Check it doesn't read anything outside the site.",
+        "other": "Something here is unusual. Read the diff before you approve."
+      },
+      "deployNote": "Approving commits these files to main. If they include site or source files, Netlify starts a live deploy. Changes only to docs, knowledge, .claude or crew files don't start one.",
+      "creditNote": "Each deploy uses 15 of the plan's 300 monthly credits. About 20 fit in a month.",
+      "stale": "The site changed after this proposal was made. Ask the agent to propose it again.",
+      "refusedPaths": "This change touches files agents can't edit: {paths}. Nothing was committed.",
+      "expired": "This proposal expired. Proposals are kept for 24 hours. Ask the agent to propose it again.",
+      "alreadyDone": "This proposal was already handled.",
+      "approveSheet": {
+        "title": "Approve and deploy?",
+        "message": "This commits the change to main and may start a live deploy. Files changed: {n}.",
+        "titleNoDeploy": "Approve and commit?",
+        "messageNoDeploy": "This commits the change to main. No deploy runs. Files changed: {n}."
+      },
+      "committed": "Committed {sha}. Netlify should start a live deploy.",
+      "committedNoDeploy": "Committed {sha}. It is not live yet.",
+      "commitLink": "View commit {sha} on GitHub",
+      "hashMismatch": "This proposal changed after it was shown. Reload to review it again. Nothing was committed.",
+      "rejected": "Proposal rejected. Nothing was committed.",
+      "approveFailed": "The commit didn't go through. Nothing was changed. Try again, or ask the agent to propose it again.",
+      "reauth": {
+        "title": "Sign in again to approve.",
+        "body": "For safety, Approve needs a sign-in from the last 15 minutes. Your proposal is kept for 24 hours."
+      },
+      "idle": {
+        "title": "Your session timed out.",
+        "body": "Agents signs you out after 15 minutes without activity, or 8 hours after sign-in. Sign in again to continue. Your proposal is kept for 24 hours."
+      }
+    },
+    "btn": {
+      "open": "Open chat",
+      "send": "Send",
+      "newChat": "New chat",
+      "reviewChange": "Review change",
+      "approve": "Approve and deploy",
+      "approveNoDeploy": "Approve and commit",
+      "reject": "Reject",
+      "cancel": "Cancel",
+      "signInAgain": "Sign in again",
+      "backToList": "All agents",
+      "backToChat": "Back to chat",
+      "signIn": "Sign in",
+      "goHome": "Go to the sample report"
+    }
+  },
+
+  "crew": {
+    "pageTitle": "Meet the crew",
+    "intro": "Five AI agents run every diagnostic, one after another. They are AI agents, not people. Each does one job and hands the work to the next.",
+    "honesty": "They recommend and estimate. They never connect to your systems, and none of them writes a dollar figure. LumenAI's own code does the math.",
+    "crewTitle": "The diagnostic crew",
+    "stepLabel": "Step {n} of 5",
+    "modelLabel": "Runs on {model}",
+    "members": [
+      {
+        "id": "margo",
+        "n": 1,
+        "name": "Margo",
+        "job": "Process Archaeologist",
+        "model": "Claude Sonnet 5.5",
+        "tagline": "Digs up how your business really runs.",
+        "personality": "Patient and curious, Margo reads your description the way an archaeologist reads a dig site: carefully, layer by layer, without guessing. She lists every recurring task, notes how often it happens and how long it takes, and writes down each assumption so you can correct it."
+      },
+      {
+        "id": "felix",
+        "n": 2,
+        "name": "Felix",
+        "job": "Org Designer",
+        "model": "Claude Sonnet 5.5",
+        "tagline": "Sketches the org chart and says who does what.",
+        "personality": "Felix is a tidy, fair-minded planner. He groups tasks into roles a business your size would recognize, decides whether each one suits an AI agent, a person, or both working together, and explains every verdict in one plain sentence."
+      },
+      {
+        "id": "bridget",
+        "n": 3,
+        "name": "Bridget",
+        "job": "Connector Architect",
+        "model": "Claude Haiku 5.5",
+        "tagline": "Names the tools each agent would need, and no more.",
+        "personality": "Bridget is practical and a little frugal. For each agent role she picks the tools it would need from LumenAI's catalog, asks for the least access that works, and lists what data it would touch. She recommends; she never connects anything."
+      },
+      {
+        "id": "grace",
+        "n": 4,
+        "name": "Grace",
+        "job": "Approval Officer",
+        "model": "Claude Sonnet 5.5",
+        "tagline": "Decides where a person must say yes first.",
+        "personality": "Grace is calm, careful and protective. Wherever an agent's mistake would be costly or hard to undo (money, messages to customers, legal matters, personal data) she puts a person in charge of saying yes, names who it is, and suggests a safe way to start small."
+      },
+      {
+        "id": "penny",
+        "n": 5,
+        "name": "Penny",
+        "job": "Unit Economist",
+        "model": "Claude Haiku 5.5",
+        "tagline": "Counts the work so the math can be done honestly.",
+        "personality": "Penny is precise and modest. She estimates how much work each agent would handle each month and how much review time people would spend, always as low, expected and high ranges. She never writes a dollar figure: LumenAI's code does the math and labels every cost an estimate."
+      }
+    ],
+    "buildTitle": "The build team",
+    "buildIntro": "Fifteen more AI agents helped design and write this app. They work inside Claude Code and don't run when you use LumenAI. The site owner can chat with them on the Agents page.",
+    "buildModelNote": "Opus is used where a mistake is costly. Sonnet is used for everyday engineering and design.",
+    "build": [
+      { "id": "orchestrator", "name": "Marlow", "role": "Orchestrator", "model": "Opus", "personality": "Calm, decisive project lead. Speaks in short status lines: done, running, blocked, needs the owner." },
+      { "id": "meta-agent", "name": "Quill", "role": "Meta-agent", "model": "Sonnet", "personality": "Thoughtful toolsmith. Edits with a scalpel and runs the frontmatter check before saying done." },
+      { "id": "software-architect", "name": "Theo", "role": "Software architect", "model": "Opus", "personality": "Pragmatic and exacting. Contracts before code; explains trade-offs in a sentence." },
+      { "id": "bls-data-engineer", "name": "Dana", "role": "BLS data engineer", "model": "Sonnet", "personality": "Meticulous data steward. Every number has a series ID, a year and a source; “not available” beats a guess." },
+      { "id": "pwa-mobile-engineer", "name": "Kit", "role": "PWA and mobile engineer", "model": "Sonnet", "personality": "Device-obsessed and practical. Asks “what happens on a train with one bar?”" },
+      { "id": "frontend-engineer", "name": "Juno", "role": "Frontend engineer", "model": "Sonnet", "personality": "Craftsperson with an accessibility conscience. Tabs through every page before calling it done." },
+      { "id": "security-engineer", "name": "Rook", "role": "Security engineer", "model": "Opus", "personality": "Skeptical, specific and fair. Every finding names the attack, the fix and the test." },
+      { "id": "agent-console-engineer", "name": "Ezra", "role": "Agent console engineer", "model": "Opus", "personality": "Careful builder of sharp tools. Makes the dangerous path impossible and shows exactly what Approve will change." },
+      { "id": "diagnostic-crew-engineer", "name": "Iris", "role": "Diagnostic crew engineer", "model": "Opus", "personality": "Rigorous experimenter. One variable at a time; trusts the eval set over intuition." },
+      { "id": "smb-operations-analyst", "name": "Rosa", "role": "Small-business operations analyst", "model": "Sonnet", "personality": "Seasoned small-business operator turned analyst. Plain-spoken, protective of owners' time, allergic to hype." },
+      { "id": "ui-designer-apple-liquid-glass", "name": "Sable", "role": "UI designer", "model": "Sonnet", "personality": "Elegant, opinionated and warm. Trades a beautiful blur for legible text every time." },
+      { "id": "ux-designer-apple-hig", "name": "Wren", "role": "UX designer", "model": "Sonnet", "personality": "Quietly curious and empathetic. Writes words a tired person understands the first time." },
+      { "id": "qa-engineer", "name": "Piper", "role": "QA engineer", "model": "Sonnet", "personality": "Friendly but unbudgeable. Cheerful bearer of bad news, always with steps to reproduce." },
+      { "id": "netlify-engineer", "name": "Nico", "role": "Netlify engineer", "model": "Sonnet", "personality": "Steady platform keeper. Watches the credit meter like a fuel gauge and makes deploys boring." },
+      { "id": "supabase-auth-engineer", "name": "Hollis", "role": "Supabase auth engineer", "model": "Sonnet", "personality": "Careful, literal and quietly stubborn about access. Trusts a policy only after watching it refuse the wrong user." }
+    ],
+    "btn": {
+      "seeSample": "See the sample report",
+      "howItWorks": "How it works"
+    }
+  },
+
+  "howItWorks": {
+    "pageTitle": "How it works",
+    "intro": "LumenAI helps the owner of a 5 to 50 person business see where AI agents could help, what they would need, and what they could cost.",
+    "scopeTitle": "What LumenAI does and doesn't do",
+    "scope": [
+      "It scopes and recommends. It reads the description you write and returns a plan.",
+      "It never connects to your systems. It never asks for your logins, API keys or passwords.",
+      "It doesn't run any agent for your business. The agents in the report are recommendations."
+    ],
+    "stepsTitle": "From description to report",
+    "steps": [
+      {
+        "title": "You describe your business",
+        "body": "Pick your industry, team size and Florida area, then write a few paragraphs about who does what."
+      },
+      {
+        "title": "Five AI agents work in turn",
+        "body": "Margo maps your tasks. Felix designs roles. Bridget picks tools. Grace places approvals. Penny estimates the workload. A run takes about 2 to 3 minutes."
+      },
+      {
+        "title": "Code does the math",
+        "body": "LumenAI's own code turns Penny's workload ranges into cost estimates, using published AI prices and BLS wages. No AI model writes a dollar figure."
+      },
+      {
+        "title": "You get a report",
+        "body": "An org chart, a card for each role, recommended tools, human approvals, costs next to local wages, a 90-day sequence, and a one-page scope summary you can print."
+      }
+    ],
+    "numbersTitle": "How to read the numbers",
+    "numbers": [
+      "Every cost is an estimate. It shows a range, with the assumptions beside it.",
+      "The wage is the BLS median hourly wage for the closest job in your area. Monthly and yearly wages are derived: hourly × 173.33 and hourly × 2,080.",
+      "When BLS doesn't publish a job for your metro area, the report says so and shows the statewide or national figure instead.",
+      "The cost of an agent and the wage for the same work are shown side by side. They are not a forecast. Agents still need people to review their work."
+    ],
+    "limitsTitle": "Limits on live runs",
+    "limits": [
+      "Each signed-in account can start 3 live runs a day.",
+      "All users together can start 15 live runs a day.",
+      "Counts reset at midnight Eastern.",
+      "A run counts once, when it starts. A step that tries again doesn't use another run.",
+      "If a run fails because of a problem on LumenAI's side, it doesn't count against your 3.",
+      "A usage budget also applies to all runs. A live run costs roughly $0.11 to $0.28 in AI usage. That is an estimate, and LumenAI pays it, not you."
+    ],
+    "sampleTitle": "The sample report",
+    "sampleBody": "Anyone can open the sample report for Bayside Keys, a hypothetical property management company. It was made by running the real crew once, and opening it makes no AI calls. It also works offline.",
+    "dataTitle": "Your data",
+    "data": [
+      "Your description is sent to Anthropic's Claude API so the crew can read it.",
+      "Descriptions and reports are stored for 30 days, then deleted.",
+      "Don't include customer names, account numbers or passwords.",
+      "Signing in uses an email address and password, or your Google account."
+    ],
+    "btn": {
+      "seeSample": "See the sample report",
+      "diagnose": "Describe your business",
+      "meetCrew": "Meet the crew"
+    }
+  },
+
+  "resources": {
+    "pageTitle": "Resources",
+    "intro": "Where the numbers and tools in LumenAI come from, and where to learn more.",
+    "groups": [
+      {
+        "title": "Inside LumenAI",
+        "links": [
+          { "label": "Setup guide", "href": "/guide/", "body": "Step-by-step setup and deploy guide for the site owner." },
+          { "label": "How it works", "href": "/how-it-works/", "body": "What LumenAI does, how to read the numbers, and the daily limits." },
+          { "label": "Meet the crew", "href": "/crew/", "body": "The five AI agents in every diagnostic and the 15 that built the app." },
+          { "label": "Sample report", "href": "/sample/", "body": "A finished report for a hypothetical property management company." },
+          { "label": "Source code on GitHub", "href": "{repoUrl}", "body": "The full repository: app, crew instructions, decisions and docs." }
+        ]
+      },
+      {
+        "title": "Wage data",
+        "links": [
+          { "label": "BLS Public Data API", "href": "https://www.bls.gov/developers/", "body": "The free interface LumenAI reads median wages from." },
+          { "label": "BLS Occupational Employment and Wage Statistics", "href": "https://www.bls.gov/oes/", "body": "The wage survey behind every wage in the report." },
+          { "label": "BLS API FAQs", "href": "https://www.bls.gov/developers/api_faqs.htm", "body": "How the free API works, including its limits." },
+          { "label": "OEWS data tables", "href": "https://www.bls.gov/oes/tables.htm", "body": "Downloadable national, state and metro wage files. The backup source if the API is unavailable." },
+          { "label": "PayCrunch API", "href": "https://paycrunch.co/api.html", "body": "A last-resort backup for state wage figures." }
+        ]
+      },
+      {
+        "title": "Tools and services",
+        "links": [
+          { "label": "Claude API documentation", "href": "https://platform.claude.com/docs", "body": "Official docs for the AI models the crew runs on." },
+          { "label": "Claude API pricing", "href": "https://platform.claude.com/docs/en/about-claude/pricing", "body": "Published model prices used in the cost estimates." },
+          { "label": "Netlify documentation", "href": "https://docs.netlify.com/", "body": "Hosting, functions and deploys for the site." },
+          { "label": "Netlify Blobs", "href": "https://docs.netlify.com/build/data-and-storage/netlify-blobs/", "body": "Where run progress and reports are stored for 30 days." },
+          { "label": "Supabase documentation", "href": "https://supabase.com/docs", "body": "Sign-in and the run-limit database." },
+          { "label": "Supabase Auth", "href": "https://supabase.com/docs/guides/auth", "body": "How email and password and Continue with Google sign-in work." },
+          { "label": "GitHub Actions schedules", "href": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule", "body": "How the monthly wage refresh runs." },
+          { "label": "Claude Code subagents", "href": "https://code.claude.com/docs/en/sub-agents", "body": "How the 15 agents behind the Agents page are defined." },
+          { "label": "GitHub fine-grained tokens", "href": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens", "body": "How to create and manage the token the Agents page uses." }
+        ]
+      },
+      {
+        "title": "Connectors",
+        "links": [
+          { "label": "MCP API directory", "href": "https://mcp-api.netlify.app/", "body": "A directory of APIs and connectors for AI agents." },
+          { "label": "Model Context Protocol", "href": "https://modelcontextprotocol.io/", "body": "The open standard many connectors follow." }
+        ]
+      },
+      {
+        "title": "Design and access",
+        "links": [
+          { "label": "Apple Human Interface Guidelines", "href": "https://developer.apple.com/design/human-interface-guidelines", "body": "The design guidance this app follows." },
+          { "label": "WCAG 2.2", "href": "https://www.w3.org/TR/WCAG22/", "body": "The accessibility standard the app is built to meet." }
+        ]
+      }
+    ],
+    "externalNote": "Opens in a new tab.",
+    "externalLabel": "{label} (opens in a new tab)"
+  },
+
+  "guide": {
+    "pageTitle": "Guide",
+    "intro": "A step-by-step guide for the site owner to set up and deploy LumenAI. Set aside about 90 minutes. Do the steps in order and tick each check before moving on.",
+    "audience": "This page is for the person who owns the site. Visitors don't need it.",
+    "readmeLink": "Open the README",
+    "yes": "Yes",
+    "no": "No",
+    "beforeTitle": "Before you start",
+    "before": [
+      "You need accounts on GitHub, Netlify (Free plan), Supabase (Free plan) and the Anthropic Console. Google Cloud is needed only for Continue with Google.",
+      "Keep a private notes file for the keys you create. Never paste a key into the repository, a chat or an email.",
+      "Menu names in these dashboards change from time to time. If you can't find one, use the dashboard's search."
+    ],
+    "checkLabel": "Check",
+    "timeLabel": "About {minutes} minutes",
+    "steps": [
+      {
+        "id": "supabase-project",
+        "title": "Create the Supabase project",
+        "minutes": 10,
+        "why": "Supabase handles sign-in and counts live runs.",
+        "do": [
+          "In Supabase, choose New project. Pick a name, a strong database password and a region near you.",
+          "Open Project Settings, then API Keys. Copy the Project URL, the publishable key (starts with sb_publishable_) and the secret key (starts with sb_secret_) into your notes.",
+          "Open Project Settings, then JWT Signing Keys. Switch to an asymmetric key (ES256) if it isn't already.",
+          "Open Authentication, then Sign In / Providers. Turn on Email and keep Confirm email on. Keep anonymous sign-ins and phone sign-in off, and don't use magic links.",
+          "Choose a minimum password length of at least 8. Turn on leaked-password protection if your plan offers it."
+        ],
+        "check": "You have a Project URL, a publishable key and a secret key in your notes, and Confirm email is on.",
+        "tip": "Free Supabase projects pause after about 7 days of low activity. If sign-in stops working, open the dashboard and restore the project."
+      },
+      {
+        "id": "supabase-migrations",
+        "title": "Create the database tables",
+        "minutes": 10,
+        "why": "The tables hold account roles and the count of live runs per day.",
+        "do": [
+          "In Supabase, open SQL Editor and choose New query.",
+          "Open the first file from the repository's supabase/migrations folder, 20261212120000_profiles.sql. Paste it into the editor and choose Run.",
+          "Repeat with the next three files, one at a time, in this order: 20261212120100_profiles_signup_trigger.sql, 20261212120200_diagnostic_runs.sql, then 20261212120300_run_ledger_functions.sql.",
+          "Each file can be run again safely. If one stops with a message, read it and fix that file before going on."
+        ],
+        "check": "All four files ran without an error. In Table Editor you can see profiles and diagnostic_runs.",
+        "tip": "Don't run supabase/manual/promote-super-admin.sql yet. That comes after your first sign-up."
+      },
+      {
+        "id": "supabase-urls",
+        "title": "Set the site address in Supabase",
+        "minutes": 5,
+        "why": "Sign-in emails and Google sign-in send people back to your site. Supabase only does that for addresses you list.",
+        "do": [
+          "Decide your site address. Netlify gives you one like https://your-site-name.netlify.app. Use your own domain if you have one.",
+          "In Supabase, open Authentication, then URL Configuration. Set Site URL to your site address.",
+          "Add these Redirect URLs, with your own address in place of {siteUrl}: {siteUrl}/signin/, {siteUrl}/signin/?confirmed=1 and {siteUrl}/signin/?mode=reset. If Supabase rejects a return address that carries a ?next= part, also add {siteUrl}/signin/**. Add http://localhost:8888/** only if you test on your own computer.",
+          "Don't add wildcard addresses for Netlify previews."
+        ],
+        "check": "Site URL and the three redirect URLs show in the list."
+      },
+      {
+        "id": "google",
+        "title": "Turn on Continue with Google (optional)",
+        "minutes": 15,
+        "why": "People can sign in with a Google account instead of a password.",
+        "do": [
+          "In Google Cloud, open APIs and Services, then OAuth consent screen. Set it up for an external app and add your support email.",
+          "Open Credentials and create an OAuth client ID of type Web application.",
+          "Under Authorized JavaScript origins add your site address. Under Authorized redirect URIs add your Supabase address ending in /auth/v1/callback, for example https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback.",
+          "Copy the client ID and client secret. In Supabase, open Authentication, then Sign In / Providers, then Google. Turn it on and paste both values. They stay in Supabase and never go to Netlify or the repository."
+        ],
+        "check": "Google shows as enabled in Supabase. You'll test it in the first-sign-in step.",
+        "tip": "Google's screens change often. If a step looks different, follow Supabase's Google guide and check the redirect address matches exactly."
+      },
+      {
+        "id": "anthropic",
+        "title": "Create the Anthropic workspaces and keys",
+        "minutes": 10,
+        "why": "Live runs and Agents chat each get their own key and their own spending limit, so one can't use up the other's budget.",
+        "do": [
+          "In the Anthropic Console, create a workspace for diagnostics, for example LumenAI diagnostics. Create an API key in it and copy it to your notes.",
+          "Set that workspace's monthly spend limit to $21, just above the app's own $20 monthly cap.",
+          "Create a second workspace for Agents chat, for example LumenAI agents. Create a key in it and set its monthly spend limit to $11, just above the app's $10 cap.",
+          "Add credit to the account if the Console asks."
+        ],
+        "check": "You have two different keys, one per workspace, and each workspace shows its monthly limit.",
+        "tip": "A live run costs roughly $0.11 to $0.28 in AI usage. That figure is an estimate. Watch real usage in the Console during the first week."
+      },
+      {
+        "id": "github",
+        "title": "Create the GitHub token and settings",
+        "minutes": 10,
+        "why": "The token lets the Agents page commit an approved change. The settings let the wage refresh open a pull request.",
+        "do": [
+          "In GitHub, open Settings, then Developer settings, then Personal access tokens, then Fine-grained tokens. Choose Generate new token.",
+          "Set Repository access to Only select repositories and pick this one repository.",
+          "Under Permissions, set Contents to Read and write. Metadata is read-only and added for you. Don't give Workflows, Pull requests or Administration.",
+          "Set an expiry of 90 days or less and add a reminder to make a new token before it ends. Copy the token to your notes.",
+          "In the repository, open Settings, then Actions, then General. Turn on Allow GitHub Actions to create and approve pull requests.",
+          "Make sure the main branch doesn't require pull requests before merging. The Agents page commits straight to main."
+        ],
+        "check": "You have a token limited to one repository with Contents set to Read and write, and the Actions setting is on."
+      },
+      {
+        "id": "netlify",
+        "title": "Create the Netlify site and add settings",
+        "minutes": 20,
+        "why": "Netlify hosts the site and runs the functions that call the AI.",
+        "do": [
+          "In the repository on GitHub, open site/_headers and replace YOUR-PROJECT-REF with your Supabase project reference (the part before .supabase.co in your Project URL). Commit the change.",
+          "In Netlify, choose Add new project, then Import an existing project, and pick your GitHub repository. Leave the build settings alone. netlify.toml sets them.",
+          "Open Project configuration, then Environment variables. Add each variable in the table below. For the ones marked secret, turn on Contains secret values and choose the Production context only.",
+          "Don't add ANTHROPIC_BASE_URL. Don't turn on Netlify's AI Gateway. The app must call Anthropic with your own keys.",
+          "Choose Deploy to start the first build."
+        ],
+        "envTitle": "Environment variables",
+        "envColumns": { "name": "Name", "value": "Value", "secret": "Secret" },
+        "env": [
+          { "name": "ANTHROPIC_API_KEY", "value": "The key from the diagnostics workspace", "secret": true },
+          { "name": "ANTHROPIC_API_KEY_CONSOLE", "value": "The key from the agents workspace", "secret": true },
+          { "name": "GITHUB_TOKEN", "value": "The fine-grained token", "secret": true },
+          { "name": "SUPABASE_SECRET_KEY", "value": "The sb_secret_ key", "secret": true },
+          { "name": "SUPABASE_URL", "value": "Your Supabase Project URL", "secret": false },
+          { "name": "SUPABASE_PUBLISHABLE_KEY", "value": "The sb_publishable_ key", "secret": false },
+          { "name": "USER_DAILY_RUNS", "value": "3", "secret": false },
+          { "name": "GLOBAL_DAILY_RUNS", "value": "15", "secret": false },
+          { "name": "DIAG_DAILY_SPEND_CAP_USD", "value": "5", "secret": false },
+          { "name": "DIAG_MONTHLY_SPEND_CAP_USD", "value": "20", "secret": false },
+          { "name": "CONSOLE_DAILY_SPEND_CAP_USD", "value": "3", "secret": false },
+          { "name": "CONSOLE_MONTHLY_SPEND_CAP_USD", "value": "10", "secret": false },
+          { "name": "CONSOLE_ENABLED", "value": "true", "secret": false },
+          { "name": "CONSOLE_REPO", "value": "your-github-name/your-repository", "secret": false },
+          { "name": "CONSOLE_BRANCH", "value": "main", "secret": false }
+        ],
+        "check": "The deploy finished with a green Published label, and your site address opens the home page.",
+        "tip": "The Free plan has 300 credits a month and each deploy uses 15, so about 20 deploys fit. Commits that only change docs, knowledge, .claude or crew files don't start a deploy."
+      },
+      {
+        "id": "wages",
+        "title": "Fetch the real wage data",
+        "minutes": 10,
+        "why": "Reports compare agent cost with BLS wages. The first wage file has to be fetched from GitHub.",
+        "do": [
+          "In the repository, open the Actions tab, choose Refresh wage snapshot, then Run workflow.",
+          "When it finishes, open the pull request it created. Read the report in the description. It lists any wages BLS didn't publish.",
+          "If the report says some cells are still missing, run the workflow again the next day. BLS limits how many requests it accepts a day.",
+          "Merge the pull request. The merge starts a deploy."
+        ],
+        "check": "The pull request is merged and the new deploy is published. The workflow also runs on the 3rd of each month and opens a new pull request for you to review."
+      },
+      {
+        "id": "first-signin",
+        "title": "Create your account and make it the owner",
+        "minutes": 10,
+        "why": "Only an account marked super_admin can open the Agents page.",
+        "do": [
+          "Open your site and go to Sign in, then Create account. Use your own email. Open the confirmation email and tap its link.",
+          "Sign in. Open the sample report to make sure the site loads, and try Continue with Google if you set it up.",
+          "In the repository, open supabase/manual/promote-super-admin.sql. Replace owner@example.com with your email in all three places. Don't commit that change.",
+          "In Supabase, open SQL Editor, paste the file and choose Run. The last result should show your account with the role super_admin.",
+          "Open your site's Agents page. It should list 15 agents."
+        ],
+        "check": "The Agents tab shows for your account only, and a second test account sees This page is for the site owner.",
+        "tip": "To remove the role later, run the same update with role set to user."
+      },
+      {
+        "id": "iphone",
+        "title": "Add the app to your iPhone",
+        "minutes": 5,
+        "why": "An installed app opens full screen and keeps the sample report available offline.",
+        "do": [
+          "Open your site in Safari on your iPhone.",
+          "Tap the ••• button next to the address bar, then tap Share. On iOS 18 and earlier, tap the Share button at the bottom.",
+          "Scroll down and tap Add to Home Screen. Keep Open as Web App on, then tap Add.",
+          "Open LumenAI from the Home Screen. Turn on Airplane Mode and check that the sample report still opens."
+        ],
+        "check": "The icon is on your Home Screen, the app opens without browser bars, and the sample works in Airplane Mode.",
+        "tip": "On Android, open the site in Chrome and tap Install when it appears, or choose Install app from the menu."
+      },
+      {
+        "id": "routine",
+        "title": "Keep it running",
+        "minutes": 5,
+        "why": "A few small habits keep costs and access under control.",
+        "do": [
+          "Watch the Netlify credit meter and the Anthropic Console usage in the first week.",
+          "Make a new GitHub token before the old one expires, then update GITHUB_TOKEN in Netlify and deploy again.",
+          "Review and merge the monthly wage pull request.",
+          "To switch off the Agents page quickly, set CONSOLE_ENABLED to anything other than true and deploy again."
+        ],
+        "check": "You have reminders for the token expiry and the monthly wage pull request."
+      }
+    ],
+    "afterTitle": "When something doesn't work",
+    "after": [
+      "Can't sign in: check the Site URL and Redirect URLs in Supabase, and that the project isn't paused.",
+      "Live run says it's unavailable: check the Netlify environment variables and the Supabase tables.",
+      "Agents says forbidden: check your account has the super_admin role and that you're signed in with it.",
+      "The deploy didn't start after an approval: check whether the change only touched docs, knowledge, .claude or crew files."
+    ],
+    "btn": {
+      "copy": "Copy",
+      "copied": "Copied",
+      "backToTop": "Back to top"
+    },
+    "toc": "On this page"
+  },
+
+  "offlinePage": {
+    "title": "You're offline",
+    "body": "LumenAI can't reach the internet. The sample report still works. Live runs and reports need a connection.",
+    "btn": {
+      "sample": "Open the sample report",
+      "retry": "Try again"
+    }
+  },
+
+  "notFound": {
+    "title": "That page isn't here.",
+    "body": "The link may be old or mistyped.",
+    "btn": {
+      "home": "Go to the home page",
+      "sample": "See the sample report"
+    }
+  },
+
+  "apiErrors": {
+    "unauthenticated": "Sign in to continue.",
+    "forbidden": "Your account doesn't have access to this.",
+    "reauth_required": "Sign in again to continue.",
+    "session_expired": "Your session timed out. Sign in again to continue.",
+    "offline": "You're offline. Live diagnostics need a connection.",
+    "rate_limited": "Too many requests. Wait a minute, then try again.",
+    "user_daily_limit": "You've used today's 3 live runs. Runs reset at midnight Eastern.",
+    "global_daily_limit": "Live runs are paused for today. Runs reset at midnight Eastern.",
+    "spend_cap_day": "Live runs are paused for today. Try again after midnight Eastern.",
+    "spend_cap_month": "Live runs are paused for the rest of this month.",
+    "too_long": "That's too long. Shorten it and try again.",
+    "not_found": "That item isn't available.",
+    "unavailable": "This isn't available right now. Try again in a few minutes.",
+    "server": "A problem on LumenAI's side stopped this. Try again in a minute.",
+    "network": "Couldn't reach LumenAI. Check your connection and try again."
+  }
+}

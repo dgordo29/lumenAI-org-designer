@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>LumenAI</title>
+  <meta name="theme-color" content="#F4F5F7">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0D11">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LumenAI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <link rel="stylesheet" href="/assets/css/print.css" media="print">
+  <script type="module" src="/assets/js/diagnose.js"></script>
+  <script type="module" src="/assets/js/pwa.js"></script>
+</head>
+<body data-page="diagnose">
+  <a class="skip-link" href="#main"></a>
+  <header class="topbar"><div class="topbar__inner"></div></header>
+  <main id="main" class="page page--narrow" tabindex="-1">
+    <div class="hero">
+      <h1 id="page-title" tabindex="-1" data-copy="diagnose.pageTitle"></h1>
+      <p class="lead" data-copy="diagnose.intro"></p>
+      <p class="muted small" data-copy="diagnose.scopeLine"></p>
+    </div>
+    <div id="state-host"></div>
+    <div id="error-summary" class="banner banner--error" role="alert" tabindex="-1" hidden></div>
+    <form class="form" id="intake" novalidate aria-labelledby="form-h">
+      <h2 class="sr-only" id="form-h" data-copy="diagnose.formLabel"></h2>
+      <div class="field" id="f-industry">
+        <label class="field__label" for="industry" data-copy="diagnose.fields.industry.label"></label>
+        <select class="select" id="industry" name="industry" required aria-describedby="industry-err"></select>
+        <p class="field__error" id="industry-err" hidden></p>
+      </div>
+      <div class="field" id="f-headcount">
+        <label class="field__label" for="headcount" data-copy="diagnose.fields.headcount.label"></label>
+        <p class="field__hint" id="headcount-hint" data-copy="diagnose.fields.headcount.hint"></p>
+        <input class="input" id="headcount" name="headcount" type="text" inputmode="numeric" autocomplete="off" required aria-describedby="headcount-hint headcount-err">
+        <p class="field__error" id="headcount-err" hidden></p>
+      </div>
+      <div class="field" id="f-metro">
+        <label class="field__label" for="metro" data-copy="diagnose.fields.metro.label"></label>
+        <p class="field__hint" id="metro-hint" data-copy="diagnose.fields.metro.hint"></p>
+        <select class="select" id="metro" name="metro" required aria-describedby="metro-hint metro-err"></select>
+        <p class="field__error" id="metro-err" hidden></p>
+      </div>
+      <div class="field" id="f-description">
+        <label class="field__label" for="description" data-copy="diagnose.fields.description.label"></label>
+        <p class="field__hint" id="description-hint" data-copy="diagnose.fields.description.hint"></p>
+        <p class="field__hint" id="description-privacy" data-copy="diagnose.fields.description.privacy"></p>
+        <p class="field__hint" id="description-limits" data-copy="diagnose.fields.description.limitsExample"></p>
+        <textarea class="textarea" id="description" name="description" rows="8" autocomplete="off" spellcheck="true" autocapitalize="sentences" required aria-describedby="description-hint description-privacy description-limits description-count description-err"></textarea>
+        <div class="cluster cluster--between"><button class="btn btn--quiet btn--sm" type="button" id="clear-desc" data-copy="diagnose.clearDescription"></button><p class="field__count" id="description-count"></p></div>
+        <p class="field__error" id="description-err" hidden></p>
+        <p class="sr-only" id="description-live" role="status" aria-live="polite"></p>
+      </div>
+      <div class="stack stack--sm run-area">
+        <div id="run-reason" class="muted small" hidden></div>
+        <p id="data-note" data-copy="diagnose.dataNote"></p>
+        <button class="btn btn--primary btn--block" id="run-btn" type="submit" aria-describedby="data-note" data-copy="diagnose.btn.run"></button>
+        <p class="muted small" id="runs-left" role="status"></p>
+        <a class="btn btn--quiet" href="/sample/" data-copy="diagnose.btn.seeSample"></a>
+      </div>
+    </form>
+    <section class="section" aria-labelledby="recent-h">
+      <div class="section__head"><h2 id="recent-h" data-copy="diagnose.recent.title"></h2></div>
+      <ul class="list-plain stack stack--sm" id="recent-list" role="list"></ul>
+      <p class="muted" id="recent-empty" data-copy="diagnose.recent.empty"></p>
+    </section>
+  </main>
+  <footer class="site-footer"></footer>
+  <nav class="tabbar"></nav>
+  <div class="toast-region" role="region" data-copy-aria-label="global.nav.notifications" aria-live="polite"></div>
+</body>
+</html>

@@ -45,4 +45,4 @@ export async function requireUser(req) {
 - Netlify functions are ephemeral, so expect a JWKS fetch on cold starts; create the Supabase client at module scope so warm invocations reuse the cache.
 - Revocation lag: because of the ~20 min JWKS caching, revoking a compromised signing key does not take effect instantly in our functions. For an emergency, combine key revocation with the app-level kill switch (stop `/api/diagnostic/start`).
 - Do not send the access token in a query string (it lands in logs); use the `Authorization` header.
-- The publishable key is public and safe in the browser; there is no service-role key in LumenAI and there should not be one.
+- The publishable key is public and safe in the browser. Superseded by D-43 (2026-12-12): a server-only `SUPABASE_SECRET_KEY` now exists, used only by `netlify/functions/_lib/runs-ledger.ts` to call the three `service_role`-only run-ledger functions; it never reaches the browser.

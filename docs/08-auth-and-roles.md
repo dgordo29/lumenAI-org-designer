@@ -41,7 +41,7 @@ Browser client: `createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { 
 - **Sign up:** `signUp({ email, password, options: { emailRedirectTo: <site>/signin?confirmed=1 } })`. Email confirmation is **on**. The page always says "Check your email to confirm your account".
 - **Sign in:** `signInWithPassword`. Every failure shows one message, so the page can't be used to test which emails have accounts.
 - **Sign out:** `signOut({ scope: 'local' })`. The console also offers "Sign out everywhere" (`scope: 'global'`).
-- **Forgot password:** `resetPasswordForEmail(email, { redirectTo: <site>/signin?mode=update-password })`, then `updateUser({ password })`. The answer is the same whether or not the account exists (Supabase does the same).
+- **Forgot password:** `resetPasswordForEmail(email, { redirectTo: <site>/signin/?mode=reset })`, then `updateUser({ password })`. The answer is the same whether or not the account exists (Supabase does the same).
 - Password strength and leaked-password settings are configured in the dashboard (Auth > Providers > Email); the owner picks them (open item 4).
 
 ### 3.2 Redirect URLs (Auth > URL Configuration)
@@ -125,6 +125,21 @@ Reference code: `examples/02-function-auth-checks.mjs` (18 tests).
 
 ### 5.4 Diagnostic start (`/api/diagnostic/start`)
 8. After 5.1, call `claim_diagnostic_run` through `_lib/runs-ledger.ts` with `SUPABASE_SECRET_KEY`. If `allowed` is false, return `429` with the reason and the reset time (midnight America/New_York). Spend caps are checked in Blobs as before (D-42).
+
+### 5.5 Implementation (built 2026-12-12; verified against stand-ins only, no live project)
+| File | What it does |
+|---|---|
+| `netlify/functions/_lib/auth.ts` | `requireUser(req)`, `requireSuperAdmin(req)`, `requireRecentSignIn(claims)`, `checkConsoleSession`, `AuthError` (401 `unauthenticated` / `reauth_required` / `session_expired`, 403 `forbidden`), `authErrorResponse(err)`. Deps (`getClaims`, `readOwnRole`, `nowS`) are injectable for tests. |
+| `netlify/functions/_lib/supabase-admin.ts` | `publicClient()`, `clientForUser(token)`, `adminClient()` (secret key, no session persistence, used only by `runs-ledger.ts`). |
+| `netlify/functions/_lib/runs-ledger.ts` | `claimRun`, `finishRun`, `refundRun`; limits parsed as plain non-negative integers from `USER_DAILY_RUNS` (default 3) and `GLOBAL_DAILY_RUNS` (default 15), else `bad_config` and no database call. `23505` = `already_claimed`; `22023`, `55000` = `ledger_refused`; any other error or odd answer = refusal. Never throws. The result carries `userRuns`, `globalRuns`, `limits`, `runDay` and `resetsAt` (next America/New_York midnight, DST-safe). |
+| `netlify/functions/config.mts` | `GET /api/config` returns `{ supabaseUrl, supabasePublishableKey }` only (refuses a key not starting `sb_publishable_`); `cache-control: public, max-age=300`. |
+| `netlify/functions/me.mts` | `GET /api/me` returns `{ id, email, role, runs: { used, limit, remaining, globalLimit, resetsAt } }`; `used` is read with the caller's own token (RLS). |
+| `src/web/auth.ts` | Browser wrapper: PKCE client built from `/api/config` (awaits `getSession()` so a `?code=` is exchanged first), `signUp`, `signInWithPassword`, `continueWithGoogle`, `signOut` (local), `requestPasswordReset` (redirect `/signin/?mode=reset`), `setNewPassword`, `onAuthChange`, `getAccessToken`, `authFetch` (adds Bearer; one refresh and retry on 401), `safeNext` (same-origin paths only). Google redirects to `/signin/?next=<path>`. |
+
+- **Role read:** `profiles.role` is read with the **caller's own token** (RLS), not the secret key, because `service_role` has no grant on `profiles` on purpose (§4.1). A missing row, error or any value other than `super_admin` is `403`.
+- **Recent sign-in source:** only `amr`. Supabase tokens carry no `auth_time` claim (none appears in the claims notes), so there is no second source; missing or unreadable `amr` fails closed with `reauth_required`. The boundary is inclusive (900 s passes, 901 s fails) with 60 s of clock skew allowed. Fallback if open item 1 fails on a real project: call `reauthenticate()` and require a nonce, then note it on D-40.
+- **Routes:** the sign-in page lives at `/signin/` (trailing slash). Modes: `?confirmed=1`, `?mode=reset` (replaces `update-password` in §3.1), `?next=<path>`. Add these exact URLs to Auth > URL Configuration.
+- Tests: `tests/unit/auth.test.ts`, `runs-ledger.test.ts`, `web-auth.test.ts` (65 checks, Vitest, mocked claims, RPC and client).
 
 ## 6. Threats and controls (for Rook's review)
 

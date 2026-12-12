@@ -27,6 +27,8 @@ Research date: 2026-12-11; round-three updates 2026-12-12 (D-31 to D-48). Every 
 | — | [Agent brains](agent-brains.md) | Every build and crew agent's model, Claude API model ID, first name, personality and knowledge folder (D-30). |
 | 7 | [Testing and accessibility](07-testing-and-accessibility.md) | Test pyramid, LLM fixtures and evals, prompt-injection cases, Playwright mobile and offline tests, a WCAG 2.2 AA checklist, CI pipeline and definition of done. |
 | 8 | [Auth and roles](08-auth-and-roles.md) | Supabase Auth: email and password plus Google sign-in, `profiles` and `diagnostic_runs` with row level security, the run-ledger functions, and the token, role and recent-sign-in checks in every function (D-40, D-43). |
+| — | [Flows and copy](design/flows-and-copy.md) | Wren's screen flows and UX copy: where each string appears and what happens next. `site/content/copy.json` holds the words. |
+| — | [Visual system](design/visual-system.md) | Sable's visual spec: Liquid Glass materials, color, type, motion and the design tokens in `site/assets/css/tokens.css`. |
 | — | [Build plan](build-plan.md) | The order the team builds the app in, wave by wave, with owners, done-when checks and reviewers. |
 | — | [Expert roster](expert-roster.md) | The build team (15 Claude Code subagents) and the five-agent diagnostic crew, kept separate. Gives each role a one-line job and a skill matrix showing which agents share each skill. |
 

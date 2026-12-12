@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- App icon master for the PWA engineer to rasterize (192, 512, maskable 512, 180 apple-touch).
+       Full-bleed square, no rounded corners: the OS applies the mask.
+       Maskable safe zone = circle of radius 410 centered at 512,512 (80%). The mark's outer radius is 285. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#14306e"/>
+      <stop offset="1" stop-color="#2a1f7a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="330" cy="260" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7fb4ff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7fb4ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mk" x1="200" y1="170" x2="830" y2="860" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9d8ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g transform="translate(512 512) scale(10) translate(-32 -32)">
+    <circle cx="32" cy="32" r="26" fill="none" stroke="url(#mk)" stroke-width="5"/>
+    <path d="M13.600 13.600A26 26 0 0 1 27.500 6.400" fill="none" stroke="#9cc3ff" stroke-width="3" stroke-linecap="round"/>
+    <path d="M32 25v5.500M32 30.500H22V35M32 30.500h10V35" fill="none" stroke="url(#mk)" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="21" r="4.500" fill="url(#mk)"/>
+    <circle cx="22" cy="39" r="4.500" fill="url(#mk)"/>
+    <circle cx="42" cy="39" r="4.500" fill="url(#mk)"/>
+  </g>
+</svg>

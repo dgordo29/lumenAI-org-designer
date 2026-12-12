@@ -1,0 +1,24 @@
+{
+  // Browser code: src/web/*.ts, bundled by scripts/build-web.mjs (esbuild) into site/assets/js/.
+  // contracts.ts is included so the browser can `import type` the API and Report shapes (types only:
+  // never import zod schemas into the browser bundle). No secrets and no enforcing code here (D-31).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker.ImportScripts"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": []
+  },
+  "include": ["src/web/**/*.ts", "netlify/functions/_lib/contracts.ts"],
+  "exclude": ["node_modules"]
+}

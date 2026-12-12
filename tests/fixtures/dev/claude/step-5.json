@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "1",
+  "roleEstimates": [
+    {
+      "roleId": "R1",
+      "runtimeModel": "claude-haiku-5-5",
+      "agentTasksPerMonth": {
+        "low": 340,
+        "expected": 420,
+        "high": 500
+      },
+      "inputTokensPerTask": {
+        "low": 2000,
+        "expected": 4000,
+        "high": 8000
+      },
+      "outputTokensPerTask": {
+        "low": 400,
+        "expected": 800,
+        "high": 1500
+      },
+      "humanReviewMinutesPerMonth": {
+        "low": 300,
+        "expected": 420,
+        "high": 600
+      },
+      "oversightHoursPerMonth": {
+        "low": 2,
+        "expected": 4,
+        "high": 6
+      },
+      "assumptions": [
+        "Each inquiry or showing is one task.",
+        "Review is about one minute per batched draft."
+      ]
+    },
+    {
+      "roleId": "R2",
+      "runtimeModel": "claude-sonnet-5-5",
+      "agentTasksPerMonth": {
+        "low": 30,
+        "expected": 40,
+        "high": 55
+      },
+      "inputTokensPerTask": {
+        "low": 8000,
+        "expected": 15000,
+        "high": 25000
+      },
+      "outputTokensPerTask": {
+        "low": 1000,
+        "expected": 2000,
+        "high": 3500
+      },
+      "humanReviewMinutesPerMonth": {
+        "low": 240,
+        "expected": 320,
+        "high": 440
+      },
+      "oversightHoursPerMonth": {
+        "low": 1,
+        "expected": 2,
+        "high": 4
+      },
+      "assumptions": [
+        "Application packets include several documents.",
+        "Per-item review of about 8 minutes."
+      ]
+    },
+    {
+      "roleId": "R3",
+      "runtimeModel": "claude-sonnet-5-5",
+      "agentTasksPerMonth": {
+        "low": 200,
+        "expected": 252,
+        "high": 300
+      },
+      "inputTokensPerTask": {
+        "low": 3000,
+        "expected": 6000,
+        "high": 12000
+      },
+      "outputTokensPerTask": {
+        "low": 500,
+        "expected": 1200,
+        "high": 2500
+      },
+      "humanReviewMinutesPerMonth": {
+        "low": 280,
+        "expected": 390,
+        "high": 520
+      },
+      "oversightHoursPerMonth": {
+        "low": 3,
+        "expected": 5,
+        "high": 8
+      },
+      "assumptions": [
+        "Bill runs, reminders and statements are reviewed in batches at about one minute each.",
+        "Each late-rent notice with legal effect is reviewed on its own, about 2 minutes.",
+        "About 90 owner statements a month reuse the same template."
+      ]
+    },
+    {
+      "roleId": "R4",
+      "runtimeModel": "claude-haiku-5-5",
+      "agentTasksPerMonth": {
+        "low": 360,
+        "expected": 450,
+        "high": 540
+      },
+      "inputTokensPerTask": {
+        "low": 1500,
+        "expected": 2500,
+        "high": 4000
+      },
+      "outputTokensPerTask": {
+        "low": 200,
+        "expected": 400,
+        "high": 800
+      },
+      "humanReviewMinutesPerMonth": {
+        "low": 180,
+        "expected": 260,
+        "high": 380
+      },
+      "oversightHoursPerMonth": {
+        "low": 2,
+        "expected": 3,
+        "high": 5
+      },
+      "assumptions": [
+        "Each request is triaged once and each finished repair gets one follow-up draft.",
+        "About 1 in 10 requests is urgent or unclear and goes to the coordinator at once, about 2 minutes each (assumed).",
+        "Follow-up drafts are reviewed in daily batches at about one minute each."
+      ]
+    },
+    {
+      "roleId": "R8",
+      "runtimeModel": "claude-haiku-5-5",
+      "agentTasksPerMonth": {
+        "low": 4,
+        "expected": 4,
+        "high": 5
+      },
+      "inputTokensPerTask": {
+        "low": 10000,
+        "expected": 20000,
+        "high": 40000
+      },
+      "outputTokensPerTask": {
+        "low": 1500,
+        "expected": 3000,
+        "high": 5000
+      },
+      "humanReviewMinutesPerMonth": {
+        "low": 40,
+        "expected": 60,
+        "high": 100
+      },
+      "oversightHoursPerMonth": {
+        "low": 0.5,
+        "expected": 1,
+        "high": 2
+      },
+      "assumptions": [
+        "One report a week.",
+        "The property manager reads each report, about 15 minutes."
+      ]
+    }
+  ],
+  "globalAssumptions": [
+    "Counts come from step 1 occurrences.",
+    "Token ranges include reading the relevant records."
+  ]
+}

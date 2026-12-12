@@ -1,11 +1,60 @@
-# netlify.toml: LumenAI Org Designer (Netlify Free plan, D-13).
-# The app isn't built yet; this file holds the decided settings only.
-# Static headers (CSP etc.) live in site/_headers (D-18), not here.
-# Secrets are set in the Netlify UI, never in this file: env vars here aren't visible to functions.
+# netlify.toml: LumenAI Org Designer (Netlify Free plan, D-13). One config file; owner: netlify-engineer.
+#
+# Where things live (so nobody looks twice):
+#   - Secrets and env vars: Netlify UI only. Values set in this file are NOT visible to functions
+#     (docs.netlify.com/build/functions/environment-variables/). The full list is in README.md and .env.example.
+#   - Static security headers (CSP etc.): site/_headers (D-18). `_headers` never applies to function responses,
+#     so every function sets its own headers.
+#   - Rate-limit rules: in the function files, `config.rateLimit` (not allowed in this file). The Free plan
+#     allows 2 rules: /api/diagnostic/start and /api/console/chat (D-13, D-40). After each deploy, open the
+#     deploy log (post-processing) and confirm both rules are listed; an invalid rule does not fail the deploy.
+#   - The daily retention sweep: `config.schedule = "@daily"` inside netlify/functions/retention-sweep.mts
+#     (do not repeat it here; two schedules would be two sources of truth).
+#   - Function timeout, memory and region: fixed on Free (sync 60 s, scheduled 30 s, background 15 min,
+#     1024 MB, region cmh). Nothing to set. Crew steps stay under 45 s via the SDK timeout (D-09, D-21).
 
 [build]
+  # D-34: typecheck + build only. NEVER tests (every env var, secrets included, is visible to the build on Free).
+  # `npm run build` runs the manifest generators, check-function-imports, check-crew-pins and the bundle.
+  command = "npm run typecheck && npm run build"
   publish = "site"
   functions = "netlify/functions"
   # D-17: skip production deploys for commits that only touch docs/, knowledge/, .claude/ or crew/.
   # Exit 0 = skip, exit 1 = build. Each deploy costs 15 of the Free plan's 300 monthly credits.
   ignore = "bash ./scripts/netlify-ignore.sh"
+
+[build.environment]
+  # Not secret. Pins the build's Node version to the one CI and local development use.
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  # No included_files on purpose (Rook W3-05). No function reads a file from disk at runtime: data/*.json and the
+  # generated manifests (netlify/functions/_generated/) are bundled by esbuild at build time. Add an entry only when
+  # a function really reads that path; scripts/check-function-imports.mjs fails the build if a disk read is not
+  # covered by included_files, and if an included_files entry is read by nothing.
+
+# ---- Redirects -------------------------------------------------------------------------------------------------
+# Pages are real folders (site/<page>/index.html), so Netlify's directory index serves /diagnose/, /run/, /report/,
+# /sample/, /signin/, /console/, /crew/, /how-it-works/, /resources/ and /guide/ without rewrites. There is no
+# SPA fallback on purpose: an unknown path returns site/404.html (404 status), and /offline.html is a static file the service worker precaches. Only old or alternate names are redirected, and only with status 301.
+
+[[redirects]]
+  from = "/diagnostic"
+  to = "/diagnose/"
+  status = 301
+
+[[redirects]]
+  from = "/diagnostic/*"
+  to = "/diagnose/"
+  status = 301
+
+[[redirects]]
+  from = "/agents"
+  to = "/console/"
+  status = 301
+
+[[redirects]]
+  from = "/how"
+  to = "/how-it-works/"
+  status = 301

@@ -1,0 +1,1657 @@
+{
+  "schemaVersion": "report/1",
+  "kind": "sample",
+  "runId": null,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "hypothetical": true,
+  "business": {
+    "name": "Bayside Keys Property Management",
+    "industry": "Residential property management",
+    "headcount": 14,
+    "metroAreaCode": "0045300",
+    "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+    "summary": "Manages about 420 rental units for around 90 local owners: leasing, rent collection, maintenance and renewals."
+  },
+  "ownerTitle": "Owner / Broker",
+  "roles": [
+    {
+      "id": "R1",
+      "title": "Leasing Inquiry Agent",
+      "staffing": "hybrid",
+      "verdictReason": "High-volume, rule-bound replies, but they go to the public in the company's name.",
+      "socCode": "43-4171",
+      "occupationTitle": "Receptionists and Information Clerks",
+      "reportsTo": "R9",
+      "doneTodayBy": "Leasing agent",
+      "tasks": [
+        {
+          "id": "T1",
+          "name": "Answer rental inquiries",
+          "occurrencesPerMonth": 300,
+          "minutesPerOccurrence": 6
+        },
+        {
+          "id": "T2",
+          "name": "Schedule showings",
+          "occurrencesPerMonth": 120,
+          "minutesPerOccurrence": 5
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R2",
+      "title": "Screening Prep Agent",
+      "staffing": "hybrid",
+      "verdictReason": "The agent assembles the file against written criteria; fair housing exposure means a person decides.",
+      "socCode": "43-9061",
+      "occupationTitle": "Office Clerks, General",
+      "reportsTo": "R9",
+      "doneTodayBy": "Leasing agent",
+      "tasks": [
+        {
+          "id": "T3",
+          "name": "Assemble screening files",
+          "occurrencesPerMonth": 40,
+          "minutesPerOccurrence": 25
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R3",
+      "title": "Rent and Bookkeeping Agent",
+      "staffing": "hybrid",
+      "verdictReason": "Clear rules and good data access, but it touches money and owner communications.",
+      "socCode": "43-3031",
+      "occupationTitle": "Bookkeeping, Accounting, and Auditing Clerks",
+      "reportsTo": "R10",
+      "doneTodayBy": "Bookkeeper",
+      "tasks": [
+        {
+          "id": "T4",
+          "name": "Post and reconcile rent payments",
+          "occurrencesPerMonth": 22,
+          "minutesPerOccurrence": 45
+        },
+        {
+          "id": "T5",
+          "name": "Send late-rent reminders",
+          "occurrencesPerMonth": 60,
+          "minutesPerOccurrence": 4
+        },
+        {
+          "id": "T6",
+          "name": "Prepare vendor bill runs",
+          "occurrencesPerMonth": 80,
+          "minutesPerOccurrence": 6
+        },
+        {
+          "id": "T7",
+          "name": "Prepare owner statements",
+          "occurrencesPerMonth": 90,
+          "minutesPerOccurrence": 15
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R4",
+      "title": "Work Order Triage Agent",
+      "staffing": "hybrid",
+      "verdictReason": "Sorting requests is rule-bound, but a missed emergency is costly, so the coordinator sees every urgent one at once.",
+      "socCode": "43-5032",
+      "occupationTitle": "Dispatchers, Except Police, Fire, and Ambulance",
+      "reportsTo": "R6",
+      "doneTodayBy": "Maintenance coordinator",
+      "tasks": [
+        {
+          "id": "T8",
+          "name": "Log and triage work orders",
+          "occurrencesPerMonth": 250,
+          "minutesPerOccurrence": 5
+        },
+        {
+          "id": "T10",
+          "name": "Follow up after repairs",
+          "occurrencesPerMonth": 200,
+          "minutesPerOccurrence": 3
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R5",
+      "title": "Receptionist",
+      "staffing": "human",
+      "verdictReason": "Callers expect a person, and phone data is hard for an agent to reach.",
+      "socCode": "43-4171",
+      "occupationTitle": "Receptionists and Information Clerks",
+      "reportsTo": "owner",
+      "doneTodayBy": "Receptionist",
+      "tasks": [
+        {
+          "id": "T11",
+          "name": "Answer and route phone calls",
+          "occurrencesPerMonth": 900,
+          "minutesPerOccurrence": 3
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R6",
+      "title": "Maintenance Coordinator",
+      "staffing": "human",
+      "verdictReason": "Dispatch needs judgment about techs, vendors and tenant access.",
+      "socCode": "43-5032",
+      "occupationTitle": "Dispatchers, Except Police, Fire, and Ambulance",
+      "reportsTo": "owner",
+      "doneTodayBy": "Maintenance coordinator",
+      "tasks": [
+        {
+          "id": "T9",
+          "name": "Dispatch technician or vendor",
+          "occurrencesPerMonth": 250,
+          "minutesPerOccurrence": 4
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R7",
+      "title": "Property Manager",
+      "staffing": "human",
+      "verdictReason": "Legal judgment and on-site inspections stay with people.",
+      "socCode": "11-9141",
+      "occupationTitle": "Property, Real Estate, and Community Association Managers",
+      "reportsTo": "owner",
+      "doneTodayBy": "Property manager",
+      "tasks": [
+        {
+          "id": "T12",
+          "name": "Prepare lease renewals",
+          "occurrencesPerMonth": 35,
+          "minutesPerOccurrence": 30
+        },
+        {
+          "id": "T13",
+          "name": "Move-out inspections",
+          "occurrencesPerMonth": 12,
+          "minutesPerOccurrence": 90
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R8",
+      "title": "Records and Reporting Agent",
+      "staffing": "agent",
+      "verdictReason": "Read-only, internal and rule-bound, so an agent can run it with spot checks; it is small, about 1.7 hours of work a month.",
+      "socCode": "43-9061",
+      "occupationTitle": "Office Clerks, General",
+      "reportsTo": "R7",
+      "doneTodayBy": "Property manager",
+      "tasks": [
+        {
+          "id": "T17",
+          "name": "Weekly vacancy and expiring-lease report",
+          "occurrencesPerMonth": 4,
+          "minutesPerOccurrence": 25
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R9",
+      "title": "Leasing Agent",
+      "staffing": "human",
+      "verdictReason": "Showings are in person, and approve or decline decisions carry fair housing exposure; licensed work stays with a person.",
+      "socCode": "41-9022",
+      "occupationTitle": "Real Estate Sales Agents",
+      "reportsTo": "owner",
+      "doneTodayBy": "Leasing agent",
+      "tasks": [
+        {
+          "id": "T14",
+          "name": "Conduct showings",
+          "occurrencesPerMonth": 80,
+          "minutesPerOccurrence": 40
+        },
+        {
+          "id": "T15",
+          "name": "Approve or decline applications",
+          "occurrencesPerMonth": 40,
+          "minutesPerOccurrence": 10
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R10",
+      "title": "Bookkeeper",
+      "staffing": "human",
+      "verdictReason": "Releasing payments and owning the books stay with a person; the agent prepares the work.",
+      "socCode": "43-3031",
+      "occupationTitle": "Bookkeeping, Accounting, and Auditing Clerks",
+      "reportsTo": "owner",
+      "doneTodayBy": "Bookkeeper",
+      "tasks": [
+        {
+          "id": "T18",
+          "name": "Release vendor payments",
+          "occurrencesPerMonth": 4,
+          "minutesPerOccurrence": 20
+        }
+      ],
+      "adjustmentNote": null
+    },
+    {
+      "id": "R11",
+      "title": "Maintenance Technicians",
+      "staffing": "human",
+      "verdictReason": "Repairs are physical, on-site work.",
+      "socCode": "49-9071",
+      "occupationTitle": "Maintenance and Repair Workers, General",
+      "reportsTo": "R6",
+      "doneTodayBy": "Maintenance technicians",
+      "tasks": [
+        {
+          "id": "T16",
+          "name": "Field repairs",
+          "occurrencesPerMonth": 120,
+          "minutesPerOccurrence": 90
+        }
+      ],
+      "adjustmentNote": null
+    }
+  ],
+  "orgChart": {
+    "nodes": [
+      {
+        "id": "owner",
+        "label": "Owner / Broker",
+        "kind": "owner"
+      },
+      {
+        "id": "R1",
+        "label": "Leasing Inquiry Agent",
+        "kind": "hybrid"
+      },
+      {
+        "id": "R2",
+        "label": "Screening Prep Agent",
+        "kind": "hybrid"
+      },
+      {
+        "id": "R3",
+        "label": "Rent and Bookkeeping Agent",
+        "kind": "hybrid"
+      },
+      {
+        "id": "R4",
+        "label": "Work Order Triage Agent",
+        "kind": "hybrid"
+      },
+      {
+        "id": "R5",
+        "label": "Receptionist",
+        "kind": "human"
+      },
+      {
+        "id": "R6",
+        "label": "Maintenance Coordinator",
+        "kind": "human"
+      },
+      {
+        "id": "R7",
+        "label": "Property Manager",
+        "kind": "human"
+      },
+      {
+        "id": "R8",
+        "label": "Records and Reporting Agent",
+        "kind": "agent"
+      },
+      {
+        "id": "R9",
+        "label": "Leasing Agent",
+        "kind": "human"
+      },
+      {
+        "id": "R10",
+        "label": "Bookkeeper",
+        "kind": "human"
+      },
+      {
+        "id": "R11",
+        "label": "Maintenance Technicians",
+        "kind": "human"
+      }
+    ],
+    "edges": [
+      {
+        "from": "R9",
+        "to": "R1"
+      },
+      {
+        "from": "R9",
+        "to": "R2"
+      },
+      {
+        "from": "R10",
+        "to": "R3"
+      },
+      {
+        "from": "R6",
+        "to": "R4"
+      },
+      {
+        "from": "owner",
+        "to": "R5"
+      },
+      {
+        "from": "owner",
+        "to": "R6"
+      },
+      {
+        "from": "owner",
+        "to": "R7"
+      },
+      {
+        "from": "R7",
+        "to": "R8"
+      },
+      {
+        "from": "owner",
+        "to": "R9"
+      },
+      {
+        "from": "owner",
+        "to": "R10"
+      },
+      {
+        "from": "R6",
+        "to": "R11"
+      }
+    ]
+  },
+  "connectors": [
+    {
+      "roleId": "R1",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read listings and inquiry threads; store draft replies.",
+          "access": "read_write",
+          "scopes": [
+            "listings:read",
+            "guest_cards:read",
+            "messages:draft"
+          ],
+          "required": true,
+          "mcpStatus": "unknown",
+          "mcpSource": null,
+          "monthlyCostRange": null,
+          "highRisk": false
+        },
+        {
+          "catalogId": "google-calendar",
+          "name": "Google Calendar",
+          "purpose": "Find open showing slots and hold them.",
+          "access": "read_write",
+          "scopes": [
+            "calendar.events"
+          ],
+          "required": true,
+          "mcpStatus": "official",
+          "mcpSource": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+          "monthlyCostRange": null,
+          "highRisk": false
+        }
+      ],
+      "dataTouched": [
+        "prospect contact details",
+        "unit availability"
+      ]
+    },
+    {
+      "roleId": "R2",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read submitted applications.",
+          "access": "read",
+          "scopes": [
+            "applications:read"
+          ],
+          "required": true,
+          "mcpStatus": "unknown",
+          "mcpSource": null,
+          "monthlyCostRange": null,
+          "highRisk": false
+        },
+        {
+          "catalogId": "transunion-smartmove",
+          "name": "TransUnion SmartMove",
+          "purpose": "Read completed screening reports.",
+          "access": "read",
+          "scopes": [
+            "reports:read"
+          ],
+          "required": false,
+          "mcpStatus": "unknown",
+          "mcpSource": null,
+          "monthlyCostRange": null,
+          "highRisk": false
+        }
+      ],
+      "dataTouched": [
+        "applicant income documents",
+        "screening reports"
+      ]
+    },
+    {
+      "roleId": "R3",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read tenant ledgers and draft reminders and owner statements.",
+          "access": "read_write",
+          "scopes": [
+            "ledgers:read",
+            "messages:draft",
+            "reports:read"
+          ],
+          "required": true,
+          "mcpStatus": "unknown",
+          "mcpSource": null,
+          "monthlyCostRange": null,
+          "highRisk": false
+        },
+        {
+          "catalogId": "quickbooks-online",
+          "name": "QuickBooks Online",
+          "purpose": "Match deposits and prepare vendor bills for approval.",
+          "access": "read_write",
+          "scopes": [
+            "com.intuit.quickbooks.accounting"
+          ],
+          "required": true,
+          "mcpStatus": "official",
+          "mcpSource": "https://github.com/intuit/quickbooks-online-mcp-server",
+          "monthlyCostRange": null,
+          "highRisk": true
+        }
+      ],
+      "dataTouched": [
+        "bank transactions",
+        "tenant ledgers",
+        "vendor bills"
+      ]
+    },
+    {
+      "roleId": "R4",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Create and prioritize work orders; store draft follow-up messages.",
+          "access": "read_write",
+          "scopes": [
+            "work_orders:write",
+            "messages:draft"
+          ],
+          "required": true,
+          "mcpStatus": "unknown",
+          "mcpSource": null,
+          "monthlyCostRange": null,
+          "highRisk": false
+        }
+      ],
+      "dataTouched": [
+        "maintenance requests",
+        "unit addresses",
+        "tenant contact details"
+      ]
+    },
+    {
+      "roleId": "R8",
+      "connectors": [
+        {
+          "catalogId": "appfolio",
+          "name": "AppFolio Property Manager",
+          "purpose": "Read vacancy and lease-end reports.",
+          "access": "read",
+          "scopes": [
+            "reports:read"
+          ],
+          "required": true,
+          "mcpStatus": "unknown",
+          "mcpSource": null,
+          "monthlyCostRange": null,
+          "highRisk": false
+        }
+      ],
+      "dataTouched": [
+        "unit vacancy status",
+        "lease end dates"
+      ]
+    }
+  ],
+  "unmatchedSystems": [],
+  "gates": [
+    {
+      "id": "G1",
+      "roleId": "R1",
+      "taskIds": [
+        "T1",
+        "T2"
+      ],
+      "trigger": "Before any reply or showing confirmation is sent to a prospect",
+      "gateType": "pre_send_review",
+      "hardGate": "external_message",
+      "approverRoleId": "R9",
+      "whatApproverSees": "Draft reply next to the original inquiry and unit details",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1,
+      "addedByCode": false
+    },
+    {
+      "id": "G2",
+      "roleId": "R2",
+      "taskIds": [
+        "T3"
+      ],
+      "trigger": "Before a screening summary is used for an approve or decline decision",
+      "gateType": "pre_commit_review",
+      "hardGate": "personal_data",
+      "approverRoleId": "R7",
+      "whatApproverSees": "Screening summary against the written criteria, with source documents; a property manager reviews the file before the leasing agent decides",
+      "reversibility": "hard_to_reverse",
+      "batchable": false,
+      "reviewMinutesPerOccurrence": 8,
+      "addedByCode": false
+    },
+    {
+      "id": "G3",
+      "roleId": "R3",
+      "taskIds": [
+        "T6"
+      ],
+      "trigger": "Before any vendor payment is released",
+      "gateType": "pre_payment_approval",
+      "hardGate": "money_movement",
+      "approverRoleId": "owner",
+      "whatApproverSees": "Weekly bill run with invoice images and matched work orders",
+      "reversibility": "irreversible",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1,
+      "addedByCode": false
+    },
+    {
+      "id": "G4",
+      "roleId": "R3",
+      "taskIds": [
+        "T5",
+        "T7"
+      ],
+      "trigger": "Before late notices or owner statements go out",
+      "gateType": "pre_send_review",
+      "hardGate": "external_message",
+      "approverRoleId": "R10",
+      "whatApproverSees": "Batch of drafts with each tenant or owner ledger",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1,
+      "addedByCode": false
+    },
+    {
+      "id": "G5",
+      "roleId": "R3",
+      "taskIds": [
+        "T4"
+      ],
+      "trigger": "Weekly check of posted and reconciled payments",
+      "gateType": "periodic_audit",
+      "hardGate": "money_movement",
+      "approverRoleId": "R10",
+      "whatApproverSees": "Reconciliation report with unmatched items first",
+      "reversibility": "reversible",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 10,
+      "addedByCode": false
+    },
+    {
+      "id": "G6",
+      "roleId": "R4",
+      "taskIds": [
+        "T8"
+      ],
+      "trigger": "Any request that mentions water, gas, fire, no heat or AC, or a safety problem, or that the agent is unsure about",
+      "gateType": "exception_escalation",
+      "hardGate": null,
+      "approverRoleId": "R6",
+      "whatApproverSees": "Request text and the agent's suggested priority",
+      "reversibility": "hard_to_reverse",
+      "batchable": false,
+      "reviewMinutesPerOccurrence": 2,
+      "addedByCode": false
+    },
+    {
+      "id": "G7",
+      "roleId": "R4",
+      "taskIds": [
+        "T10"
+      ],
+      "trigger": "Before any repair follow-up message goes to a tenant",
+      "gateType": "pre_send_review",
+      "hardGate": "external_message",
+      "approverRoleId": "R6",
+      "whatApproverSees": "Draft follow-up next to the closed work order",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1,
+      "addedByCode": false
+    },
+    {
+      "id": "G8",
+      "roleId": "R3",
+      "taskIds": [
+        "T5"
+      ],
+      "trigger": "Before any late-rent notice with legal effect is sent",
+      "gateType": "pre_filing_review",
+      "hardGate": "legal_tax",
+      "approverRoleId": "R7",
+      "whatApproverSees": "The notice with the tenant ledger and the dates it relies on",
+      "reversibility": "hard_to_reverse",
+      "batchable": false,
+      "reviewMinutesPerOccurrence": 2,
+      "addedByCode": false
+    },
+    {
+      "id": "G9",
+      "roleId": "R1",
+      "taskIds": [
+        "T1"
+      ],
+      "trigger": "Before personal data from this work is shared outside the business",
+      "gateType": "pre_send_review",
+      "hardGate": "personal_data",
+      "approverRoleId": "R9",
+      "whatApproverSees": "The agent's draft next to the records it used",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1,
+      "addedByCode": true
+    },
+    {
+      "id": "G10",
+      "roleId": "R3",
+      "taskIds": [
+        "T4",
+        "T5"
+      ],
+      "trigger": "Before personal data from this work is shared outside the business",
+      "gateType": "pre_send_review",
+      "hardGate": "personal_data",
+      "approverRoleId": "R10",
+      "whatApproverSees": "The agent's draft next to the records it used",
+      "reversibility": "hard_to_reverse",
+      "batchable": true,
+      "reviewMinutesPerOccurrence": 1,
+      "addedByCode": true
+    }
+  ],
+  "roleRisks": [
+    {
+      "roleId": "R1",
+      "risk": "A reply steers a prospect toward or away from a unit, or answers differently depending on who asks, against fair housing rules.",
+      "mitigation": "Replies come from one approved set of templates and live listing facts only; the leasing agent approves every reply.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R1",
+      "risk": "A reply promises a unit or terms that are not available.",
+      "mitigation": "Replies quote only live listing data; property manager approves before sending.",
+      "severity": "medium"
+    },
+    {
+      "roleId": "R2",
+      "risk": "Screening summary applies criteria unevenly.",
+      "mitigation": "Same written checklist for every applicant; a person makes every decision.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R3",
+      "risk": "A duplicate or wrong vendor payment.",
+      "mitigation": "Owner approves each weekly bill run; duplicate-invoice check.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R3",
+      "risk": "A payment is posted to the wrong tenant, or a statement goes to the wrong owner.",
+      "mitigation": "Deposits that don't match one tenant stay unposted for the bookkeeper; each statement is checked against the owner list before release.",
+      "severity": "high"
+    },
+    {
+      "roleId": "R4",
+      "risk": "An emergency is triaged as routine.",
+      "mitigation": "Emergency words and any uncertainty go to the coordinator immediately; the owner sets an after-hours emergency number that tenants are told to call, not the portal",
+      "severity": "high"
+    },
+    {
+      "roleId": "R8",
+      "risk": "The report misses a lease that is about to end.",
+      "mitigation": "During the pilot the property manager compares it with AppFolio's own lease list.",
+      "severity": "low"
+    }
+  ],
+  "economics": {
+    "schemaVersion": 1,
+    "pricingVersion": "2026-12-12",
+    "areaCode": "0045300",
+    "wageSnapshot": {
+      "source": "BLS OEWS",
+      "period": "May 2025",
+      "dataYear": "2025",
+      "seed": true,
+      "generatedAt": "2026-12-11",
+      "pendingBanner": "Local median wage not loaded yet for this occupation.",
+      "derivedNote": "Monthly = hourly median x 173.33 and annual = hourly median x 2,080, both derived."
+    },
+    "roles": [
+      {
+        "roleId": "R1",
+        "soc": "43-4171",
+        "agentMonthlyEstimate": {
+          "label": "Estimate",
+          "low": 0.14,
+          "expected": 0.34,
+          "high": 0.78,
+          "breakdown": {
+            "model": {
+              "low": 0.14,
+              "expected": 0.34,
+              "high": 0.78
+            },
+            "review": null,
+            "platform": null
+          },
+          "reviewPriced": false,
+          "platformIncluded": false,
+          "assumptions": [
+            "Model usage: 420 tasks a month, about 4000 input and 800 output tokens per task (output includes thinking), on claude-haiku-5-5 at $0.10 in / $0.50 out per million tokens (pricing version 2026-12-12, standard rates, no caching or batch discount).",
+            "Human time: about 420 review minutes and 4 oversight hours a month (expected; low 300 min and 2 h, high 600 min and 6 h).",
+            "Each inquiry or showing is one task.",
+            "Review is about one minute per batched draft.",
+            "Human review and oversight time is not priced: no BLS median wage is available for the approver yet, so the range above covers model usage only.",
+            "Connector subscription prices are not included.",
+            "This is an estimate under these assumptions, not a quote."
+          ],
+          "pricingVersion": "2026-12-12",
+          "wageSource": {
+            "seriesId": null,
+            "dataYear": null,
+            "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+            "fallbackLevel": "none",
+            "status": "pending",
+            "derived": true
+          }
+        },
+        "wage": {
+          "soc": "43-4171",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "approverWage": {
+          "soc": "41-9022",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "humanTaskComparison": {
+          "hoursPerMonth": 40,
+          "hourlyMedian": null,
+          "monthly": null,
+          "fullTimeMonthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "basis": "BLS median wage not available yet for this occupation and area."
+        }
+      },
+      {
+        "roleId": "R2",
+        "soc": "43-9061",
+        "agentMonthlyEstimate": {
+          "label": "Estimate",
+          "low": 0.78,
+          "expected": 2,
+          "high": 4.68,
+          "breakdown": {
+            "model": {
+              "low": 0.78,
+              "expected": 2,
+              "high": 4.68
+            },
+            "review": null,
+            "platform": null
+          },
+          "reviewPriced": false,
+          "platformIncluded": false,
+          "assumptions": [
+            "Model usage: 40 tasks a month, about 15000 input and 2000 output tokens per task (output includes thinking), on claude-sonnet-5-5 at $2.00 in / $10.00 out per million tokens (pricing version 2026-12-12, standard rates, no caching or batch discount).",
+            "Human time: about 320 review minutes and 2 oversight hours a month (expected; low 240 min and 1 h, high 440 min and 4 h).",
+            "Application packets include several documents.",
+            "Per-item review of about 8 minutes.",
+            "Human review and oversight time is not priced: no BLS median wage is available for the approver yet, so the range above covers model usage only.",
+            "Connector subscription prices are not included.",
+            "This is an estimate under these assumptions, not a quote."
+          ],
+          "pricingVersion": "2026-12-12",
+          "wageSource": {
+            "seriesId": null,
+            "dataYear": null,
+            "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+            "fallbackLevel": "none",
+            "status": "pending",
+            "derived": true
+          }
+        },
+        "wage": {
+          "soc": "43-9061",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "approverWage": {
+          "soc": "11-9141",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "humanTaskComparison": {
+          "hoursPerMonth": 16.67,
+          "hourlyMedian": null,
+          "monthly": null,
+          "fullTimeMonthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "basis": "BLS median wage not available yet for this occupation and area."
+        }
+      },
+      {
+        "roleId": "R3",
+        "soc": "43-3031",
+        "agentMonthlyEstimate": {
+          "label": "Estimate",
+          "low": 186.81,
+          "expected": 282.97,
+          "high": 416.03,
+          "breakdown": {
+            "model": {
+              "low": 2.2,
+              "expected": 6.05,
+              "high": 14.7
+            },
+            "review": {
+              "low": 184.61,
+              "expected": 276.92,
+              "high": 401.33
+            },
+            "platform": null
+          },
+          "reviewPriced": true,
+          "platformIncluded": false,
+          "assumptions": [
+            "Model usage: 252 tasks a month, about 6000 input and 1200 output tokens per task (output includes thinking), on claude-sonnet-5-5 at $2.00 in / $10.00 out per million tokens (pricing version 2026-12-12, standard rates, no caching or batch discount).",
+            "Human time: about 390 review minutes and 5 oversight hours a month (expected; low 280 min and 3 h, high 520 min and 8 h).",
+            "Bill runs, reminders and statements are reviewed in batches at about one minute each.",
+            "Each late-rent notice with legal effect is reviewed on its own, about 2 minutes.",
+            "About 90 owner statements a month reuse the same template.",
+            "Human review and oversight time is priced at the BLS median hourly wage of $24.08 for 43-3031 in Tampa-St. Petersburg-Clearwater, FL (metro, 2025).",
+            "Connector subscription prices are not included.",
+            "This is an estimate under these assumptions, not a quote."
+          ],
+          "pricingVersion": "2026-12-12",
+          "wageSource": {
+            "seriesId": "OEUM004530000000043303108",
+            "dataYear": "2025",
+            "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+            "fallbackLevel": "metro",
+            "status": "published",
+            "derived": true
+          }
+        },
+        "wage": {
+          "soc": "43-3031",
+          "requestedAreaCode": "0045300",
+          "areaCode": "0045300",
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "metro",
+          "status": "published",
+          "hourlyMedian": 24.08,
+          "monthlyDerived": 4173.79,
+          "annualDerived": 50086.4,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": "OEUM004530000000043303108",
+          "dataYear": "2025",
+          "period": "May 2025",
+          "source": "bls-api-v1",
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": null
+        },
+        "approverWage": {
+          "soc": "43-3031",
+          "requestedAreaCode": "0045300",
+          "areaCode": "0045300",
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "metro",
+          "status": "published",
+          "hourlyMedian": 24.08,
+          "monthlyDerived": 4173.79,
+          "annualDerived": 50086.4,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": "OEUM004530000000043303108",
+          "dataYear": "2025",
+          "period": "May 2025",
+          "source": "bls-api-v1",
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": null
+        },
+        "humanTaskComparison": {
+          "hoursPerMonth": 51,
+          "hourlyMedian": 24.08,
+          "monthly": 1228.08,
+          "fullTimeMonthlyDerived": 4173.79,
+          "annualDerived": 50086.4,
+          "derived": true,
+          "basis": "Median wage for these task hours: 51.0 hours a month x BLS median hourly wage (derived)."
+        }
+      },
+      {
+        "roleId": "R4",
+        "soc": "43-5032",
+        "agentMonthlyEstimate": {
+          "label": "Estimate",
+          "low": 0.09,
+          "expected": 0.2,
+          "high": 0.43,
+          "breakdown": {
+            "model": {
+              "low": 0.09,
+              "expected": 0.2,
+              "high": 0.43
+            },
+            "review": null,
+            "platform": null
+          },
+          "reviewPriced": false,
+          "platformIncluded": false,
+          "assumptions": [
+            "Model usage: 450 tasks a month, about 2500 input and 400 output tokens per task (output includes thinking), on claude-haiku-5-5 at $0.10 in / $0.50 out per million tokens (pricing version 2026-12-12, standard rates, no caching or batch discount).",
+            "Human time: about 260 review minutes and 3 oversight hours a month (expected; low 180 min and 2 h, high 380 min and 5 h).",
+            "Each request is triaged once and each finished repair gets one follow-up draft.",
+            "About 1 in 10 requests is urgent or unclear and goes to the coordinator at once, about 2 minutes each (assumed).",
+            "Follow-up drafts are reviewed in daily batches at about one minute each.",
+            "Human review and oversight time is not priced: no BLS median wage is available for the approver yet, so the range above covers model usage only.",
+            "Connector subscription prices are not included.",
+            "This is an estimate under these assumptions, not a quote."
+          ],
+          "pricingVersion": "2026-12-12",
+          "wageSource": {
+            "seriesId": null,
+            "dataYear": null,
+            "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+            "fallbackLevel": "none",
+            "status": "pending",
+            "derived": true
+          }
+        },
+        "wage": {
+          "soc": "43-5032",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "approverWage": {
+          "soc": "43-5032",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "humanTaskComparison": {
+          "hoursPerMonth": 30.83,
+          "hourlyMedian": null,
+          "monthly": null,
+          "fullTimeMonthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "basis": "BLS median wage not available yet for this occupation and area."
+        }
+      },
+      {
+        "roleId": "R8",
+        "soc": "43-9061",
+        "agentMonthlyEstimate": {
+          "label": "Estimate",
+          "low": 0.01,
+          "expected": 0.01,
+          "high": 0.03,
+          "breakdown": {
+            "model": {
+              "low": 0.01,
+              "expected": 0.01,
+              "high": 0.03
+            },
+            "review": null,
+            "platform": null
+          },
+          "reviewPriced": false,
+          "platformIncluded": false,
+          "assumptions": [
+            "Model usage: 4 tasks a month, about 20000 input and 3000 output tokens per task (output includes thinking), on claude-haiku-5-5 at $0.10 in / $0.50 out per million tokens (pricing version 2026-12-12, standard rates, no caching or batch discount).",
+            "Human time: about 60 review minutes and 1 oversight hour a month (expected; low 40 min and 0.5 h, high 100 min and 2 h).",
+            "One report a week.",
+            "The property manager reads each report, about 15 minutes.",
+            "Human review and oversight time is not priced: no BLS median wage is available for the approver yet, so the range above covers model usage only.",
+            "Connector subscription prices are not included.",
+            "This is an estimate under these assumptions, not a quote."
+          ],
+          "pricingVersion": "2026-12-12",
+          "wageSource": {
+            "seriesId": null,
+            "dataYear": null,
+            "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+            "fallbackLevel": "none",
+            "status": "pending",
+            "derived": true
+          }
+        },
+        "wage": {
+          "soc": "43-9061",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "approverWage": {
+          "soc": "43-9061",
+          "requestedAreaCode": "0045300",
+          "areaCode": null,
+          "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+          "fallbackLevel": "none",
+          "status": "pending",
+          "hourlyMedian": null,
+          "monthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "hourlyDerivedFromAnnual": false,
+          "seriesId": null,
+          "dataYear": null,
+          "period": null,
+          "source": null,
+          "lowerFidelity": false,
+          "topCoded": false,
+          "note": "Local median wage not loaded yet for this occupation."
+        },
+        "humanTaskComparison": {
+          "hoursPerMonth": 1.67,
+          "hourlyMedian": null,
+          "monthly": null,
+          "fullTimeMonthlyDerived": null,
+          "annualDerived": null,
+          "derived": true,
+          "basis": "BLS median wage not available yet for this occupation and area."
+        }
+      }
+    ],
+    "disclaimers": [
+      "Agent costs are estimates under the assumptions shown beside them.",
+      "Wages are BLS OEWS median hourly figures; monthly and annual figures are derived from them."
+    ]
+  },
+  "economicsInputs": {
+    "areaCode": "0045300",
+    "step5": {
+      "roleEstimates": [
+        {
+          "roleId": "R1",
+          "runtimeModel": "claude-haiku-5-5",
+          "agentTasksPerMonth": {
+            "low": 340,
+            "expected": 420,
+            "high": 500
+          },
+          "inputTokensPerTask": {
+            "low": 2000,
+            "expected": 4000,
+            "high": 8000
+          },
+          "outputTokensPerTask": {
+            "low": 400,
+            "expected": 800,
+            "high": 1500
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 300,
+            "expected": 420,
+            "high": 600
+          },
+          "oversightHoursPerMonth": {
+            "low": 2,
+            "expected": 4,
+            "high": 6
+          },
+          "assumptions": [
+            "Each inquiry or showing is one task.",
+            "Review is about one minute per batched draft."
+          ]
+        },
+        {
+          "roleId": "R2",
+          "runtimeModel": "claude-sonnet-5-5",
+          "agentTasksPerMonth": {
+            "low": 30,
+            "expected": 40,
+            "high": 55
+          },
+          "inputTokensPerTask": {
+            "low": 8000,
+            "expected": 15000,
+            "high": 25000
+          },
+          "outputTokensPerTask": {
+            "low": 1000,
+            "expected": 2000,
+            "high": 3500
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 240,
+            "expected": 320,
+            "high": 440
+          },
+          "oversightHoursPerMonth": {
+            "low": 1,
+            "expected": 2,
+            "high": 4
+          },
+          "assumptions": [
+            "Application packets include several documents.",
+            "Per-item review of about 8 minutes."
+          ]
+        },
+        {
+          "roleId": "R3",
+          "runtimeModel": "claude-sonnet-5-5",
+          "agentTasksPerMonth": {
+            "low": 200,
+            "expected": 252,
+            "high": 300
+          },
+          "inputTokensPerTask": {
+            "low": 3000,
+            "expected": 6000,
+            "high": 12000
+          },
+          "outputTokensPerTask": {
+            "low": 500,
+            "expected": 1200,
+            "high": 2500
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 280,
+            "expected": 390,
+            "high": 520
+          },
+          "oversightHoursPerMonth": {
+            "low": 3,
+            "expected": 5,
+            "high": 8
+          },
+          "assumptions": [
+            "Bill runs, reminders and statements are reviewed in batches at about one minute each.",
+            "Each late-rent notice with legal effect is reviewed on its own, about 2 minutes.",
+            "About 90 owner statements a month reuse the same template."
+          ]
+        },
+        {
+          "roleId": "R4",
+          "runtimeModel": "claude-haiku-5-5",
+          "agentTasksPerMonth": {
+            "low": 360,
+            "expected": 450,
+            "high": 540
+          },
+          "inputTokensPerTask": {
+            "low": 1500,
+            "expected": 2500,
+            "high": 4000
+          },
+          "outputTokensPerTask": {
+            "low": 200,
+            "expected": 400,
+            "high": 800
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 180,
+            "expected": 260,
+            "high": 380
+          },
+          "oversightHoursPerMonth": {
+            "low": 2,
+            "expected": 3,
+            "high": 5
+          },
+          "assumptions": [
+            "Each request is triaged once and each finished repair gets one follow-up draft.",
+            "About 1 in 10 requests is urgent or unclear and goes to the coordinator at once, about 2 minutes each (assumed).",
+            "Follow-up drafts are reviewed in daily batches at about one minute each."
+          ]
+        },
+        {
+          "roleId": "R8",
+          "runtimeModel": "claude-haiku-5-5",
+          "agentTasksPerMonth": {
+            "low": 4,
+            "expected": 4,
+            "high": 5
+          },
+          "inputTokensPerTask": {
+            "low": 10000,
+            "expected": 20000,
+            "high": 40000
+          },
+          "outputTokensPerTask": {
+            "low": 1500,
+            "expected": 3000,
+            "high": 5000
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 40,
+            "expected": 60,
+            "high": 100
+          },
+          "oversightHoursPerMonth": {
+            "low": 0.5,
+            "expected": 1,
+            "high": 2
+          },
+          "assumptions": [
+            "One report a week.",
+            "The property manager reads each report, about 15 minutes."
+          ]
+        }
+      ]
+    },
+    "roles": [
+      {
+        "roleId": "R1",
+        "soc": "43-4171",
+        "approverSoc": "41-9022",
+        "tasks": [
+          {
+            "occurrencesPerMonth": 300,
+            "minutesPerOccurrence": 6
+          },
+          {
+            "occurrencesPerMonth": 120,
+            "minutesPerOccurrence": 5
+          }
+        ],
+        "platformMonthly": null
+      },
+      {
+        "roleId": "R2",
+        "soc": "43-9061",
+        "approverSoc": "11-9141",
+        "tasks": [
+          {
+            "occurrencesPerMonth": 40,
+            "minutesPerOccurrence": 25
+          }
+        ],
+        "platformMonthly": null
+      },
+      {
+        "roleId": "R3",
+        "soc": "43-3031",
+        "tasks": [
+          {
+            "occurrencesPerMonth": 22,
+            "minutesPerOccurrence": 45
+          },
+          {
+            "occurrencesPerMonth": 60,
+            "minutesPerOccurrence": 4
+          },
+          {
+            "occurrencesPerMonth": 80,
+            "minutesPerOccurrence": 6
+          },
+          {
+            "occurrencesPerMonth": 90,
+            "minutesPerOccurrence": 15
+          }
+        ],
+        "platformMonthly": null
+      },
+      {
+        "roleId": "R4",
+        "soc": "43-5032",
+        "tasks": [
+          {
+            "occurrencesPerMonth": 250,
+            "minutesPerOccurrence": 5
+          },
+          {
+            "occurrencesPerMonth": 200,
+            "minutesPerOccurrence": 3
+          }
+        ],
+        "platformMonthly": null
+      },
+      {
+        "roleId": "R8",
+        "soc": "43-9061",
+        "tasks": [
+          {
+            "occurrencesPerMonth": 4,
+            "minutesPerOccurrence": 25
+          }
+        ],
+        "platformMonthly": null
+      }
+    ]
+  },
+  "ninetyDayPlan": [
+    {
+      "phase": "days-1-14",
+      "title": "Get ready",
+      "roleIds": [],
+      "gateIds": [],
+      "steps": [
+        "No agent runs yet. Decide who approves what, write down your own limits, and confirm which tools each agent would need.",
+        "Name the person who approves for each role. Use the approvers shown in the Approvals section.",
+        "Write down your own limits, such as the amount above which you approve a refund or repair. Keep them in your own notes.",
+        "Ask each tool's owner what access a pilot would need. Recommend the least that works.",
+        "Pick one place where drafts will wait for review, so nothing is missed.",
+        "Approvers named in the Approvals section: Leasing Agent, Maintenance Coordinator."
+      ]
+    },
+    {
+      "phase": "days-15-42",
+      "title": "First pilot",
+      "roleIds": [
+        "R8"
+      ],
+      "gateIds": [],
+      "steps": [
+        "Records and Reporting Agent, drafts-only: Draft the weekly report read-only for four weeks while the property manager compares it with their own.",
+        "Records and Reporting Agent: no hard gate; pilot review by Property Manager, every item.",
+        "One role starts in drafts-only mode. A person reviews every item."
+      ]
+    },
+    {
+      "phase": "days-43-70",
+      "title": "Add the next roles",
+      "roleIds": [
+        "R8",
+        "R4",
+        "R1"
+      ],
+      "gateIds": [
+        "G6",
+        "G7",
+        "G1",
+        "G9"
+      ],
+      "steps": [
+        "Work Order Triage Agent, drafts-only: Run beside the coordinator's own triage for two weeks; the coordinator confirms every priority and nothing is sent to tenants.",
+        "Work Order Triage Agent approvals: any request that mentions water, gas, fire, no heat or AC, or a safety problem, or that the agent is unsure about (Maintenance Coordinator, each item); before any repair follow-up message goes to a tenant (Maintenance Coordinator, in a batch).",
+        "Leasing Inquiry Agent, drafts-only: Draft replies to rental inquiries for four weeks; the leasing agent reviews and sends every one, and nothing is sent by the agent.",
+        "Leasing Inquiry Agent approvals: before any reply or showing confirmation is sent to a prospect (Leasing Agent, in a batch); before personal data from this work is shared outside the business (Leasing Agent, in a batch).",
+        "Leasing Inquiry Agent touches personal data. It starts after the first pilot, not before.",
+        "The first role keeps going with the same approvals."
+      ]
+    },
+    {
+      "phase": "days-71-90",
+      "title": "Review and decide",
+      "roleIds": [
+        "R8",
+        "R4",
+        "R1"
+      ],
+      "gateIds": [
+        "G6",
+        "G7",
+        "G1",
+        "G9"
+      ],
+      "steps": [
+        "No new roles. Look at how the pilots went. For each role, decide to continue, change it, or stop."
+      ]
+    },
+    {
+      "phase": "after-day-90",
+      "title": "After day 90",
+      "roleIds": [
+        "R3",
+        "R2"
+      ],
+      "gateIds": [
+        "G3",
+        "G4",
+        "G5",
+        "G8",
+        "G10",
+        "G2"
+      ],
+      "steps": [
+        "These roles wait until the first pilots have been reviewed.",
+        "Rent and Bookkeeping Agent: touches money, legal or tax matters, personal data, work that cannot be undone, write access to a high-risk tool.",
+        "Screening Prep Agent: touches personal data."
+      ]
+    }
+  ],
+  "scopeSummary": {
+    "headline": "5 of 11 roles could be staffed or supported by AI agents, with 10 human approval gates.",
+    "counts": {
+      "agentRoles": 1,
+      "hybridRoles": 4,
+      "humanRoles": 6,
+      "gates": 10,
+      "connectors": 4
+    },
+    "agentMonthlyEstimateTotal": {
+      "label": "Estimate",
+      "basis": "model_usage",
+      "low": 3.22,
+      "expected": 8.6,
+      "high": 20.62
+    },
+    "reviewHoursPerMonth": {
+      "low": 25.8,
+      "expected": 39.2,
+      "high": 59
+    },
+    "keyPoints": [
+      "5 of 11 roles could use an AI agent: 1 agent-staffed and 4 hybrid (an agent drafts, a person approves). 6 stay with people.",
+      "10 approval gates keep a person in charge of outside messages, personal data, money, legal or tax matters.",
+      "4 systems would need access, with the least each role needs; 1 connection with payment or charge access is flagged high risk.",
+      "6 recommended connections use a system whose MCP availability LumenAI has not verified (shown as unknown).",
+      "The 90-day plan starts with one pilot, Records and Reporting Agent, in drafts-only mode.",
+      "Review time is priced only where a local wage is loaded (here 1 of 5 roles), and the headline total leaves it out.",
+      "People would spend about 39 hours a month reviewing and overseeing the agent roles (range 26 to 59 hours).",
+      "3 open questions could change these recommendations (see Gaps)."
+    ],
+    "disclaimers": [
+      "LumenAI scopes and recommends. It never connects to your systems or asks for credentials.",
+      "Agent costs are estimates under the assumptions shown; wages are BLS medians, with monthly and annual figures derived.",
+      "Sample report for a hypothetical company.",
+      "The crew outputs behind this sample were written by the LumenAI team to show the report format; they are not from a live AI run."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "About 3 to 5% of units turn over each month (assumed, not sourced); inquiry counts use the high end, move-outs the low end."
+    },
+    {
+      "id": "A2",
+      "text": "Most tenants pay through the AppFolio portal; deposits post daily on business days."
+    },
+    {
+      "id": "A3",
+      "text": "About 90 property owners receive one statement each month."
+    },
+    {
+      "id": "A4",
+      "text": "A weekly internal vacancy and expiring-lease report is assumed; the description does not mention one."
+    },
+    {
+      "id": "A5",
+      "text": "The four technicians handle about 120 repair visits a month (assumed, not sourced)."
+    }
+  ],
+  "gaps": [
+    {
+      "question": "Are written tenant screening criteria in place?",
+      "whyItMatters": "An agent can only apply criteria that are written down, and fair housing rules apply."
+    },
+    {
+      "question": "Who answers maintenance emergencies after hours today?",
+      "whyItMatters": "An agent must never be the only thing between a tenant and an emergency."
+    },
+    {
+      "question": "Are vendors paid from owners' funds held in trust?",
+      "whyItMatters": "Trust account rules decide who may release those payments and how they are recorded."
+    }
+  ],
+  "notes": [
+    "Agent roles draft and prepare; people keep every decision that reaches tenants, owners or bank accounts.",
+    "An approval (personal data) was added automatically for Leasing Inquiry Agent, approved by the same person as the approval \"before any reply or showing confirmation is sent to a prospect\": Answer rental inquiries handles personal data.",
+    "An approval (personal data) was added automatically for Rent and Bookkeeping Agent, approved by the same person as the approval \"before late notices or owner statements go out\": Post and reconcile rent payments handles personal data; Send late-rent reminders handles personal data."
+  ],
+  "inputFlags": [],
+  "sources": {
+    "wages": {
+      "publisher": "U.S. Bureau of Labor Statistics",
+      "program": "Occupational Employment and Wage Statistics (OEWS)",
+      "dataYear": "2025",
+      "period": "May 2025",
+      "citation": "U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics, May 2025, median hourly wages; monthly (× 173.33) and annual (× 2,080) figures derived.",
+      "url": "https://www.bls.gov/oes/"
+    },
+    "pricingVersion": "2026-12-12",
+    "connectorsVersion": "2026-12-12"
+  }
+}

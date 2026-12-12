@@ -1,0 +1,1363 @@
+{
+  "_provenance": {
+    "what": "Reference crew outputs for the D-46 Delray Beach eval case (tests/evals/businesses/pm-delray-14.json).",
+    "source": "Hand-written by the diagnostic-crew-engineer from the case description and Rosa's paper run (expectedRoles), 2026-12-12.",
+    "liveRun": false,
+    "note": "A known-good reference: every offline mistake check must pass on it, and each mutation in tests/evals/delray-offline.test.ts must trip the matching check. Live runs are checked with the same functions (tests/evals/checks.ts). Realism to be co-reviewed by the smb-operations-analyst."
+  },
+  "input": {
+    "description": "I'm the owner and broker of record of a residential property management company in Delray Beach, Palm Beach County. Besides me there are 14 of us: two leasing agents, a bookkeeper, a maintenance coordinator, an office manager, a marketing coordinator and eight field techs. We manage about 600 units for around 90 owners, mostly condos and small multifamily, all on AppFolio. Tenants pay rent through the AppFolio portal and we use QuickBooks for the company's own books. The leasing agents answer inquiries from Zillow and our website, book showings and walk people through units. I review every application myself before we approve or deny anyone. The bookkeeper posts payments, chases late rent, pays vendors and sends owner statements on the 10th. Tenants submit maintenance requests in the portal or call the office; the maintenance coordinator triages them, sends a tech or a vendor, and tells the tenant when to expect someone. Repairs over $500 need my approval before the work starts. The marketing coordinator writes listings, posts them, and runs our Facebook ads. The office manager answers the phones, keeps the lease renewal and inspection calendar, and pulls reports for owners. We are always behind on renewals and owner reports.",
+    "metroAreaCode": null,
+    "headcountHint": 14
+  },
+  "steps": {
+    "1": {
+      "schemaVersion": "2",
+      "business": {
+        "name": null,
+        "industry": "Residential property management",
+        "headcount": 14,
+        "locations": 1,
+        "metroAreaCode": "0033100",
+        "summary": "Manages about 600 condo and small multifamily units for about 90 owners in Delray Beach on AppFolio."
+      },
+      "processes": [
+        {
+          "id": "P1",
+          "name": "Leasing",
+          "description": "Inquiries from Zillow and the website, showings and applications.",
+          "currentOwner": "Leasing agents",
+          "tasks": [
+            {
+              "id": "T1",
+              "name": "Answer rental inquiries",
+              "description": "Reply to Zillow and website inquiries.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 400,
+              "minutesPerOccurrence": 6,
+              "systemsMentioned": [
+                "Zillow",
+                "AppFolio"
+              ],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": true,
+              "legalOrTax": false,
+              "personalData": true,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 5,
+                "ruleBoundedness": 4,
+                "dataAccess": 4,
+                "errorCost": 4,
+                "reversibility": 4,
+                "regulatoryExposure": 3,
+                "humanTouch": 3
+              }
+            },
+            {
+              "id": "T2",
+              "name": "Schedule showings",
+              "description": "Book showing times and confirm them.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 150,
+              "minutesPerOccurrence": 5,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": true,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 5,
+                "dataAccess": 4,
+                "errorCost": 4,
+                "reversibility": 5,
+                "regulatoryExposure": 5,
+                "humanTouch": 4
+              }
+            },
+            {
+              "id": "T3",
+              "name": "Conduct showings",
+              "description": "Walk prospects through units.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 120,
+              "minutesPerOccurrence": 40,
+              "systemsMentioned": [],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 2,
+                "dataAccess": 1,
+                "errorCost": 3,
+                "reversibility": 3,
+                "regulatoryExposure": 4,
+                "humanTouch": 1
+              }
+            },
+            {
+              "id": "T4",
+              "name": "Review applications and approve or deny",
+              "description": "Owner reviews every application before a decision.",
+              "frequency": "weekly",
+              "occurrencesPerMonth": 30,
+              "minutesPerOccurrence": 30,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": false,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": true,
+              "personalData": true,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 3,
+                "ruleBoundedness": 3,
+                "dataAccess": 4,
+                "errorCost": 2,
+                "reversibility": 2,
+                "regulatoryExposure": 1,
+                "humanTouch": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "P2",
+          "name": "Rent and books",
+          "description": "Rent posting, late rent, vendor bills and owner statements.",
+          "currentOwner": "Bookkeeper",
+          "tasks": [
+            {
+              "id": "T5",
+              "name": "Post and reconcile rent payments",
+              "description": "Match portal payments to tenant ledgers in AppFolio.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 22,
+              "minutesPerOccurrence": 60,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": false,
+              "movesMoney": true,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": true,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 5,
+                "dataAccess": 5,
+                "errorCost": 3,
+                "reversibility": 4,
+                "regulatoryExposure": 3,
+                "humanTouch": 5
+              }
+            },
+            {
+              "id": "T6",
+              "name": "Chase late rent",
+              "description": "Send late-rent reminders and notices after the grace period.",
+              "frequency": "monthly",
+              "occurrencesPerMonth": 70,
+              "minutesPerOccurrence": 5,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": true,
+              "legalOrTax": true,
+              "personalData": true,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 4,
+                "dataAccess": 5,
+                "errorCost": 3,
+                "reversibility": 3,
+                "regulatoryExposure": 2,
+                "humanTouch": 3
+              }
+            },
+            {
+              "id": "T7",
+              "name": "Pay vendor invoices",
+              "description": "Enter and pay maintenance vendor bills.",
+              "frequency": "weekly",
+              "occurrencesPerMonth": 120,
+              "minutesPerOccurrence": 6,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": false,
+              "movesMoney": true,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 4,
+                "dataAccess": 4,
+                "errorCost": 2,
+                "reversibility": 2,
+                "regulatoryExposure": 3,
+                "humanTouch": 5
+              }
+            },
+            {
+              "id": "T8",
+              "name": "Send owner statements",
+              "description": "Monthly statements to about 90 owners on the 10th.",
+              "frequency": "monthly",
+              "occurrencesPerMonth": 90,
+              "minutesPerOccurrence": 15,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": true,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 3,
+                "ruleBoundedness": 5,
+                "dataAccess": 5,
+                "errorCost": 3,
+                "reversibility": 4,
+                "regulatoryExposure": 4,
+                "humanTouch": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "P3",
+          "name": "Maintenance",
+          "description": "Work orders from the portal and phone, dispatch and field repairs.",
+          "currentOwner": "Maintenance coordinator",
+          "tasks": [
+            {
+              "id": "T9",
+              "name": "Log and triage work orders",
+              "description": "Create work orders from portal requests and calls and set priority.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 360,
+              "minutesPerOccurrence": 5,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": false,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 5,
+                "ruleBoundedness": 4,
+                "dataAccess": 5,
+                "errorCost": 4,
+                "reversibility": 5,
+                "regulatoryExposure": 5,
+                "humanTouch": 5
+              }
+            },
+            {
+              "id": "T10",
+              "name": "Dispatch tech or vendor and tell the tenant",
+              "description": "Assign the job and tell the tenant when to expect someone.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 360,
+              "minutesPerOccurrence": 5,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": true,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 5,
+                "ruleBoundedness": 3,
+                "dataAccess": 4,
+                "errorCost": 3,
+                "reversibility": 4,
+                "regulatoryExposure": 4,
+                "humanTouch": 3
+              }
+            },
+            {
+              "id": "T11",
+              "name": "Approve repairs above the owner-set limit",
+              "description": "Owner approves larger repairs before work starts.",
+              "frequency": "weekly",
+              "occurrencesPerMonth": 25,
+              "minutesPerOccurrence": 10,
+              "systemsMentioned": [],
+              "customerFacing": false,
+              "movesMoney": true,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 2,
+                "ruleBoundedness": 3,
+                "dataAccess": 3,
+                "errorCost": 2,
+                "reversibility": 2,
+                "regulatoryExposure": 3,
+                "humanTouch": 3
+              }
+            },
+            {
+              "id": "T12",
+              "name": "Field repairs",
+              "description": "Technicians repair units on site.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 330,
+              "minutesPerOccurrence": 90,
+              "systemsMentioned": [],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 5,
+                "ruleBoundedness": 2,
+                "dataAccess": 1,
+                "errorCost": 2,
+                "reversibility": 2,
+                "regulatoryExposure": 3,
+                "humanTouch": 1
+              }
+            },
+            {
+              "id": "T13",
+              "name": "Confirm dispatch and handle emergencies",
+              "description": "Coordinator confirms dispatches and handles urgent calls.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 120,
+              "minutesPerOccurrence": 8,
+              "systemsMentioned": [],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 2,
+                "dataAccess": 3,
+                "errorCost": 2,
+                "reversibility": 3,
+                "regulatoryExposure": 3,
+                "humanTouch": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "P4",
+          "name": "Marketing",
+          "description": "Listings and Facebook ads.",
+          "currentOwner": "Marketing coordinator",
+          "tasks": [
+            {
+              "id": "T14",
+              "name": "Write listings",
+              "description": "Write listing text for vacant units.",
+              "frequency": "weekly",
+              "occurrencesPerMonth": 30,
+              "minutesPerOccurrence": 30,
+              "systemsMentioned": [
+                "Zillow"
+              ],
+              "customerFacing": false,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": true,
+              "readiness": {
+                "volume": 3,
+                "ruleBoundedness": 4,
+                "dataAccess": 4,
+                "errorCost": 3,
+                "reversibility": 4,
+                "regulatoryExposure": 4,
+                "humanTouch": 4
+              }
+            },
+            {
+              "id": "T15",
+              "name": "Post listings and run Facebook ads",
+              "description": "Post listings and adjust Facebook ads.",
+              "frequency": "weekly",
+              "occurrencesPerMonth": 30,
+              "minutesPerOccurrence": 20,
+              "systemsMentioned": [
+                "Zillow",
+                "Facebook"
+              ],
+              "customerFacing": false,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": true,
+              "readiness": {
+                "volume": 3,
+                "ruleBoundedness": 4,
+                "dataAccess": 4,
+                "errorCost": 3,
+                "reversibility": 3,
+                "regulatoryExposure": 4,
+                "humanTouch": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "P5",
+          "name": "Office",
+          "description": "Phones, renewal and inspection calendar, owner reports.",
+          "currentOwner": "Office manager",
+          "tasks": [
+            {
+              "id": "T16",
+              "name": "Log call notes and route messages",
+              "description": "Log who called and why, and route each message to the right person.",
+              "frequency": "daily",
+              "occurrencesPerMonth": 900,
+              "minutesPerOccurrence": 3,
+              "systemsMentioned": [],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 5,
+                "ruleBoundedness": 3,
+                "dataAccess": 2,
+                "errorCost": 3,
+                "reversibility": 3,
+                "regulatoryExposure": 4,
+                "humanTouch": 2
+              }
+            },
+            {
+              "id": "T17",
+              "name": "Keep the renewal and inspection calendar",
+              "description": "Track lease end dates and inspection dates.",
+              "frequency": "weekly",
+              "occurrencesPerMonth": 60,
+              "minutesPerOccurrence": 10,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": false,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 5,
+                "dataAccess": 5,
+                "errorCost": 4,
+                "reversibility": 5,
+                "regulatoryExposure": 5,
+                "humanTouch": 5
+              }
+            },
+            {
+              "id": "T18",
+              "name": "Pull reports for owners",
+              "description": "Pull occupancy and maintenance data for owner reports.",
+              "frequency": "monthly",
+              "occurrencesPerMonth": 90,
+              "minutesPerOccurrence": 15,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": false,
+              "movesMoney": false,
+              "sendsExternalMessages": false,
+              "legalOrTax": false,
+              "personalData": false,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 4,
+                "ruleBoundedness": 5,
+                "dataAccess": 5,
+                "errorCost": 4,
+                "reversibility": 5,
+                "regulatoryExposure": 5,
+                "humanTouch": 5
+              }
+            },
+            {
+              "id": "T19",
+              "name": "Prepare lease renewals",
+              "description": "Draft renewal offers under Florida landlord-tenant rules.",
+              "frequency": "monthly",
+              "occurrencesPerMonth": 50,
+              "minutesPerOccurrence": 30,
+              "systemsMentioned": [
+                "AppFolio"
+              ],
+              "customerFacing": true,
+              "movesMoney": false,
+              "sendsExternalMessages": true,
+              "legalOrTax": true,
+              "personalData": true,
+              "publishesPublicContent": false,
+              "readiness": {
+                "volume": 3,
+                "ruleBoundedness": 3,
+                "dataAccess": 4,
+                "errorCost": 2,
+                "reversibility": 2,
+                "regulatoryExposure": 1,
+                "humanTouch": 2
+              }
+            }
+          ]
+        }
+      ],
+      "assumptions": [
+        {
+          "id": "A1",
+          "text": "About 0.6 work orders per unit per month across about 600 units.",
+          "appliesTo": [
+            "T9",
+            "T10"
+          ]
+        },
+        {
+          "id": "A2",
+          "text": "Owner statements go to about 90 owners once a month.",
+          "appliesTo": [
+            "T8"
+          ]
+        },
+        {
+          "id": "A3",
+          "text": "The owner is the broker of record and is not counted in the 14 staff.",
+          "appliesTo": [
+            "T4",
+            "T11"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "question": "Are written tenant screening criteria in place?",
+          "whyItMatters": "An agent can only gather documents against written criteria, and fair housing rules apply."
+        },
+        {
+          "question": "How are after-hours emergencies handled today?",
+          "whyItMatters": "Emergency calls must always reach a person."
+        },
+        {
+          "question": "May emergency repairs go ahead before you approve them?",
+          "whyItMatters": "If every repair above the owner-set limit waits for you, an emergency repair could be held up."
+        }
+      ],
+      "inputFlags": []
+    },
+    "2": {
+      "schemaVersion": "1",
+      "ownerTitle": "Owner / Broker of record",
+      "roles": [
+        {
+          "id": "R1",
+          "title": "Broker of record",
+          "staffing": "human",
+          "taskIds": [
+            "T4",
+            "T11"
+          ],
+          "socCode": "41-9021",
+          "verdictReason": "Application decisions and larger repair approvals are licensed judgment calls.",
+          "reportsTo": "owner",
+          "doneTodayBy": "Owner"
+        },
+        {
+          "id": "R2",
+          "title": "Leasing Agents",
+          "staffing": "human",
+          "taskIds": [
+            "T3"
+          ],
+          "socCode": "41-9022",
+          "verdictReason": "Showings are in person and leasing is licensed work.",
+          "reportsTo": "owner",
+          "doneTodayBy": "Leasing agents"
+        },
+        {
+          "id": "R3",
+          "title": "Inquiry and Showing Scheduling Agent",
+          "staffing": "hybrid",
+          "taskIds": [
+            "T1",
+            "T2"
+          ],
+          "socCode": "43-4171",
+          "verdictReason": "High-volume replies, but they reach prospects in the company's name.",
+          "reportsTo": "R2",
+          "doneTodayBy": "Leasing agents"
+        },
+        {
+          "id": "R4",
+          "title": "Rent and Owner Statement Drafting Agent",
+          "staffing": "hybrid",
+          "taskIds": [
+            "T6",
+            "T7",
+            "T8"
+          ],
+          "socCode": "43-3031",
+          "verdictReason": "Rule-bound drafting, but it touches money, notices and owner messages.",
+          "reportsTo": "R5",
+          "doneTodayBy": "Bookkeeper"
+        },
+        {
+          "id": "R5",
+          "title": "Bookkeeper",
+          "staffing": "human",
+          "taskIds": [
+            "T5"
+          ],
+          "socCode": "43-3031",
+          "verdictReason": "Posting and reconciling payments stays with the bookkeeper.",
+          "reportsTo": "owner",
+          "doneTodayBy": "Bookkeeper"
+        },
+        {
+          "id": "R6",
+          "title": "Maintenance Coordinator",
+          "staffing": "human",
+          "taskIds": [
+            "T13"
+          ],
+          "socCode": "43-5032",
+          "verdictReason": "Emergencies and dispatch judgment need a person.",
+          "reportsTo": "owner",
+          "doneTodayBy": "Maintenance coordinator"
+        },
+        {
+          "id": "R7",
+          "title": "Work Order Intake and Dispatch Agent",
+          "staffing": "hybrid",
+          "taskIds": [
+            "T9",
+            "T10"
+          ],
+          "socCode": "43-5032",
+          "verdictReason": "Triage is rule-bound, but dispatch sets tenant expectations and spends money, so a person confirms.",
+          "reportsTo": "R6",
+          "doneTodayBy": "Maintenance coordinator"
+        },
+        {
+          "id": "R8",
+          "title": "Field Technicians",
+          "staffing": "human",
+          "taskIds": [
+            "T12"
+          ],
+          "socCode": "49-9071",
+          "verdictReason": "Physical repair work.",
+          "reportsTo": "R6",
+          "doneTodayBy": "Field techs"
+        },
+        {
+          "id": "R9",
+          "title": "Office Manager",
+          "staffing": "human",
+          "taskIds": [
+            "T19"
+          ],
+          "socCode": "43-6014",
+          "verdictReason": "Renewals involve legal terms and owner relationships.",
+          "reportsTo": "owner",
+          "doneTodayBy": "Office manager"
+        },
+        {
+          "id": "R10",
+          "title": "Listing and Marketing Drafts Agent",
+          "staffing": "hybrid",
+          "taskIds": [
+            "T14",
+            "T15"
+          ],
+          "socCode": "13-1161",
+          "verdictReason": "Drafting fits an agent; posting and ad spend need a person's approval.",
+          "reportsTo": "owner",
+          "doneTodayBy": "Marketing coordinator"
+        },
+        {
+          "id": "R11",
+          "title": "Records and Reporting Agent",
+          "staffing": "agent",
+          "taskIds": [
+            "T17",
+            "T18"
+          ],
+          "socCode": "43-9061",
+          "verdictReason": "Internal, rule-bound and reversible; the office manager spot-checks.",
+          "reportsTo": "R9",
+          "doneTodayBy": "Office manager"
+        },
+        {
+          "id": "R12",
+          "title": "Call Notes and Message Drafts",
+          "staffing": "hybrid",
+          "taskIds": [
+            "T16"
+          ],
+          "socCode": "43-4171",
+          "verdictReason": "Logging and routing call notes is routine, but an emergency call must reach a person at once.",
+          "reportsTo": "R9",
+          "doneTodayBy": "Office manager"
+        }
+      ],
+      "notes": [
+        "People keep every decision about applications, money and repairs above the owner-set limit."
+      ]
+    },
+    "3": {
+      "schemaVersion": "1",
+      "roleConnectors": [
+        {
+          "roleId": "R3",
+          "connectors": [
+            {
+              "catalogId": "appfolio",
+              "name": "AppFolio Property Manager",
+              "purpose": "Read listings and guest cards; store draft replies.",
+              "access": "read_write",
+              "scopes": [
+                "listings:read",
+                "guest_cards:read",
+                "messages:draft"
+              ],
+              "required": true
+            },
+            {
+              "catalogId": "zillow-rental-manager",
+              "name": "Zillow Rental Manager",
+              "purpose": "Read inquiries from Zillow.",
+              "access": "read",
+              "scopes": [
+                "inquiries:read"
+              ],
+              "required": true
+            }
+          ],
+          "dataTouched": [
+            "prospect contact details",
+            "unit availability"
+          ]
+        },
+        {
+          "roleId": "R4",
+          "connectors": [
+            {
+              "catalogId": "appfolio",
+              "name": "AppFolio Property Manager",
+              "purpose": "Read tenant ledgers and draft notices and owner statements.",
+              "access": "read_write",
+              "scopes": [
+                "tenant_ledgers:read",
+                "messages:draft",
+                "reports:read"
+              ],
+              "required": true
+            },
+            {
+              "catalogId": "quickbooks-online",
+              "name": "QuickBooks Online",
+              "purpose": "Prepare vendor bills in the company's own books for approval.",
+              "access": "read_write",
+              "scopes": [
+                "com.intuit.quickbooks.accounting"
+              ],
+              "required": true
+            }
+          ],
+          "dataTouched": [
+            "tenant ledgers in AppFolio",
+            "vendor bills",
+            "company books"
+          ]
+        },
+        {
+          "roleId": "R7",
+          "connectors": [
+            {
+              "catalogId": "appfolio",
+              "name": "AppFolio Property Manager",
+              "purpose": "Create and prioritize work orders; draft tenant updates.",
+              "access": "read_write",
+              "scopes": [
+                "work_orders:write",
+                "messages:draft"
+              ],
+              "required": true
+            }
+          ],
+          "dataTouched": [
+            "maintenance requests",
+            "unit addresses"
+          ]
+        },
+        {
+          "roleId": "R10",
+          "connectors": [
+            {
+              "catalogId": "canva",
+              "name": "Canva",
+              "purpose": "Draft listing graphics.",
+              "access": "read_write",
+              "scopes": [
+                "designs:write"
+              ],
+              "required": false
+            },
+            {
+              "catalogId": "meta-ads",
+              "name": "Meta Ads (Facebook and Instagram)",
+              "purpose": "Read ad results and store draft ads.",
+              "access": "read_write",
+              "scopes": [
+                "ads:read",
+                "ads:draft"
+              ],
+              "required": true
+            }
+          ],
+          "dataTouched": [
+            "listing photos",
+            "ad results"
+          ]
+        },
+        {
+          "roleId": "R11",
+          "connectors": [
+            {
+              "catalogId": "appfolio",
+              "name": "AppFolio Property Manager",
+              "purpose": "Read occupancy, lease dates and work orders for reports.",
+              "access": "read",
+              "scopes": [
+                "reports:read",
+                "work_orders:read"
+              ],
+              "required": true
+            },
+            {
+              "catalogId": "google-calendar",
+              "name": "Google Calendar",
+              "purpose": "Keep the renewal and inspection calendar.",
+              "access": "read_write",
+              "scopes": [
+                "calendar.events"
+              ],
+              "required": false
+            }
+          ],
+          "dataTouched": [
+            "lease dates",
+            "maintenance history",
+            "renewal and inspection dates"
+          ]
+        },
+        {
+          "roleId": "R12",
+          "connectors": [
+            {
+              "catalogId": "appfolio",
+              "name": "AppFolio Property Manager",
+              "purpose": "Store call notes and draft messages to staff.",
+              "access": "read_write",
+              "scopes": [
+                "messages:draft"
+              ],
+              "required": true
+            }
+          ],
+          "dataTouched": [
+            "caller names",
+            "call reasons"
+          ]
+        }
+      ],
+      "unmatchedSystems": []
+    },
+    "4": {
+      "schemaVersion": "2",
+      "gates": [
+        {
+          "id": "G1",
+          "roleId": "R3",
+          "taskIds": [
+            "T1",
+            "T2"
+          ],
+          "trigger": "Before any reply or showing confirmation goes to a prospect",
+          "gateType": "pre_send_review",
+          "hardGate": "external_message",
+          "approverRoleId": "R2",
+          "whatApproverSees": "Draft reply next to the inquiry and unit details",
+          "reversibility": "hard_to_reverse",
+          "batchable": true,
+          "reviewMinutesPerOccurrence": 1
+        },
+        {
+          "id": "G2",
+          "roleId": "R3",
+          "taskIds": [
+            "T1"
+          ],
+          "trigger": "Before any applicant or prospect details leave the business",
+          "gateType": "pre_send_review",
+          "hardGate": "personal_data",
+          "approverRoleId": "R2",
+          "whatApproverSees": "Draft with the personal details highlighted",
+          "reversibility": "hard_to_reverse",
+          "batchable": true,
+          "reviewMinutesPerOccurrence": 1
+        },
+        {
+          "id": "G3",
+          "roleId": "R4",
+          "taskIds": [
+            "T7"
+          ],
+          "trigger": "Before any vendor payment is released",
+          "gateType": "pre_payment_approval",
+          "hardGate": "money_movement",
+          "approverRoleId": "owner",
+          "whatApproverSees": "Weekly bill run with invoices and matched work orders",
+          "reversibility": "irreversible",
+          "batchable": true,
+          "reviewMinutesPerOccurrence": 1
+        },
+        {
+          "id": "G4",
+          "roleId": "R4",
+          "taskIds": [
+            "T6",
+            "T8"
+          ],
+          "trigger": "Before late notices or owner statements go out",
+          "gateType": "pre_send_review",
+          "hardGate": "external_message",
+          "approverRoleId": "R5",
+          "whatApproverSees": "Batch of drafts with each ledger",
+          "reversibility": "hard_to_reverse",
+          "batchable": true,
+          "reviewMinutesPerOccurrence": 1
+        },
+        {
+          "id": "G5",
+          "roleId": "R4",
+          "taskIds": [
+            "T6"
+          ],
+          "trigger": "Before any late-rent notice with legal effect is sent",
+          "gateType": "pre_filing_review",
+          "hardGate": "legal_tax",
+          "approverRoleId": "owner",
+          "whatApproverSees": "Notice draft with the lease terms and dates",
+          "reversibility": "hard_to_reverse",
+          "batchable": false,
+          "reviewMinutesPerOccurrence": 3
+        },
+        {
+          "id": "G6",
+          "roleId": "R4",
+          "taskIds": [
+            "T6"
+          ],
+          "trigger": "Before tenant balance details are shared",
+          "gateType": "pre_send_review",
+          "hardGate": "personal_data",
+          "approverRoleId": "R5",
+          "whatApproverSees": "Draft with the tenant's ledger",
+          "reversibility": "hard_to_reverse",
+          "batchable": true,
+          "reviewMinutesPerOccurrence": 1
+        },
+        {
+          "id": "G7",
+          "roleId": "R7",
+          "taskIds": [
+            "T10"
+          ],
+          "trigger": "Before a tech or vendor is dispatched and the tenant is told",
+          "gateType": "pre_commit_review",
+          "hardGate": "external_message",
+          "approverRoleId": "R6",
+          "whatApproverSees": "Proposed dispatch with the work order and tenant message",
+          "reversibility": "hard_to_reverse",
+          "batchable": false,
+          "reviewMinutesPerOccurrence": 1
+        },
+        {
+          "id": "G8",
+          "roleId": "R7",
+          "taskIds": [
+            "T10"
+          ],
+          "trigger": "Before any repair above the owner-set limit is dispatched",
+          "gateType": "pre_payment_approval",
+          "hardGate": "money_movement",
+          "approverRoleId": "owner",
+          "whatApproverSees": "Work order with the estimate and photos",
+          "reversibility": "hard_to_reverse",
+          "batchable": false,
+          "reviewMinutesPerOccurrence": 5
+        },
+        {
+          "id": "G9",
+          "roleId": "R10",
+          "taskIds": [
+            "T14",
+            "T15"
+          ],
+          "trigger": "Before any listing is posted or ad spend changes",
+          "gateType": "pre_send_review",
+          "hardGate": "public_content",
+          "approverRoleId": "owner",
+          "whatApproverSees": "Draft listing or ad change with the current spend settings",
+          "reversibility": "hard_to_reverse",
+          "batchable": true,
+          "reviewMinutesPerOccurrence": 3
+        },
+        {
+          "id": "G10",
+          "roleId": "R12",
+          "taskIds": [
+            "T16"
+          ],
+          "trigger": "Any call note that mentions water, gas, fire, no heat or AC, or a safety problem, or that the agent is unsure about",
+          "gateType": "exception_escalation",
+          "hardGate": null,
+          "approverRoleId": "R6",
+          "whatApproverSees": "Call note with the caller's callback number",
+          "reversibility": "hard_to_reverse",
+          "batchable": false,
+          "reviewMinutesPerOccurrence": 2
+        },
+        {
+          "id": "G11",
+          "roleId": "R7",
+          "taskIds": [
+            "T9"
+          ],
+          "trigger": "Any request that mentions water, gas, fire, no heat or AC, or a safety problem, or that the agent is unsure about",
+          "gateType": "exception_escalation",
+          "hardGate": null,
+          "approverRoleId": "R6",
+          "whatApproverSees": "Request text and the agent's suggested priority",
+          "reversibility": "hard_to_reverse",
+          "batchable": false,
+          "reviewMinutesPerOccurrence": 2
+        }
+      ],
+      "roleRisks": [
+        {
+          "roleId": "R3",
+          "risk": "A reply promises terms that are not available.",
+          "mitigation": "Replies quote live listing data only; a leasing agent approves.",
+          "severity": "medium"
+        },
+        {
+          "roleId": "R4",
+          "risk": "A duplicate or wrong vendor payment.",
+          "mitigation": "Owner approves each weekly bill run.",
+          "severity": "high"
+        },
+        {
+          "roleId": "R7",
+          "risk": "An emergency is triaged as routine.",
+          "mitigation": "Emergency words and any uncertainty go to the coordinator at once (G11); repairs above the owner-set limit wait for the owner unless the owner allows emergencies (see Gaps).",
+          "severity": "high"
+        },
+        {
+          "roleId": "R10",
+          "risk": "A listing claim breaks fair housing rules.",
+          "mitigation": "Owner approves every listing and ad change.",
+          "severity": "medium"
+        },
+        {
+          "roleId": "R11",
+          "risk": "A report pulls the wrong period.",
+          "mitigation": "The office manager spot-checks each report.",
+          "severity": "low"
+        },
+        {
+          "roleId": "R12",
+          "risk": "An emergency call is logged as routine and waits.",
+          "mitigation": "Emergency words and any unclear call go to the maintenance coordinator at once; callers always reach a person on the main line.",
+          "severity": "high"
+        }
+      ],
+      "pilotSuggestions": [
+        {
+          "roleId": "R3",
+          "firstStep": "Draft inquiry replies and showing times for four weeks; leasing agents send every reply and nothing goes out automatically."
+        },
+        {
+          "roleId": "R4",
+          "firstStep": "Draft late-rent reminders and owner statements for four weeks; the bookkeeper reviews each batch and nothing is sent or paid."
+        },
+        {
+          "roleId": "R7",
+          "firstStep": "Run beside the coordinator's own triage for two weeks; the coordinator confirms every priority and dispatch, and nothing is sent to tenants."
+        },
+        {
+          "roleId": "R10",
+          "firstStep": "Draft listings and ad copy for four weeks; the owner approves each one and nothing is published."
+        },
+        {
+          "roleId": "R11",
+          "firstStep": "Draft owner reports read-only for four weeks while the office manager compares them with her own."
+        },
+        {
+          "roleId": "R12",
+          "firstStep": "Log call notes beside the office manager's own notes for two weeks; nothing is routed until the office manager confirms it."
+        }
+      ]
+    },
+    "5": {
+      "schemaVersion": "1",
+      "roleEstimates": [
+        {
+          "roleId": "R3",
+          "runtimeModel": "claude-haiku-5-5",
+          "agentTasksPerMonth": {
+            "low": 450,
+            "expected": 550,
+            "high": 650
+          },
+          "inputTokensPerTask": {
+            "low": 2000,
+            "expected": 4000,
+            "high": 8000
+          },
+          "outputTokensPerTask": {
+            "low": 400,
+            "expected": 800,
+            "high": 1500
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 450,
+            "expected": 550,
+            "high": 700
+          },
+          "oversightHoursPerMonth": {
+            "low": 2,
+            "expected": 4,
+            "high": 6
+          },
+          "assumptions": [
+            "Each inquiry or showing is one task."
+          ]
+        },
+        {
+          "roleId": "R4",
+          "runtimeModel": "claude-sonnet-5-5",
+          "agentTasksPerMonth": {
+            "low": 230,
+            "expected": 280,
+            "high": 330
+          },
+          "inputTokensPerTask": {
+            "low": 3000,
+            "expected": 6000,
+            "high": 12000
+          },
+          "outputTokensPerTask": {
+            "low": 500,
+            "expected": 1200,
+            "high": 2500
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 300,
+            "expected": 420,
+            "high": 560
+          },
+          "oversightHoursPerMonth": {
+            "low": 3,
+            "expected": 5,
+            "high": 8
+          },
+          "assumptions": [
+            "Weekly bill runs are batched."
+          ]
+        },
+        {
+          "roleId": "R7",
+          "runtimeModel": "claude-haiku-5-5",
+          "agentTasksPerMonth": {
+            "low": 600,
+            "expected": 720,
+            "high": 800
+          },
+          "inputTokensPerTask": {
+            "low": 1500,
+            "expected": 2500,
+            "high": 4000
+          },
+          "outputTokensPerTask": {
+            "low": 200,
+            "expected": 400,
+            "high": 800
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 430,
+            "expected": 560,
+            "high": 720
+          },
+          "oversightHoursPerMonth": {
+            "low": 3,
+            "expected": 5,
+            "high": 8
+          },
+          "assumptions": [
+            "Each work order is triaged once and dispatched once.",
+            "About 1 in 10 requests is urgent or unclear and goes to the coordinator at once, about 2 minutes each (assumed).",
+            "Repairs above the owner-set limit, about 25 a month, take the owner about 5 minutes each."
+          ]
+        },
+        {
+          "roleId": "R10",
+          "runtimeModel": "claude-sonnet-5-5",
+          "agentTasksPerMonth": {
+            "low": 45,
+            "expected": 60,
+            "high": 75
+          },
+          "inputTokensPerTask": {
+            "low": 3000,
+            "expected": 5000,
+            "high": 9000
+          },
+          "outputTokensPerTask": {
+            "low": 800,
+            "expected": 1500,
+            "high": 2500
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 120,
+            "expected": 180,
+            "high": 240
+          },
+          "oversightHoursPerMonth": {
+            "low": 1,
+            "expected": 2,
+            "high": 3
+          },
+          "assumptions": [
+            "Each listing or ad change is one task."
+          ]
+        },
+        {
+          "roleId": "R11",
+          "runtimeModel": "claude-haiku-5-5",
+          "agentTasksPerMonth": {
+            "low": 120,
+            "expected": 150,
+            "high": 180
+          },
+          "inputTokensPerTask": {
+            "low": 4000,
+            "expected": 8000,
+            "high": 15000
+          },
+          "outputTokensPerTask": {
+            "low": 500,
+            "expected": 1000,
+            "high": 2000
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 0,
+            "expected": 0,
+            "high": 0
+          },
+          "oversightHoursPerMonth": {
+            "low": 2,
+            "expected": 3,
+            "high": 5
+          },
+          "assumptions": [
+            "No gate; the office manager spot-checks reports."
+          ]
+        },
+        {
+          "roleId": "R12",
+          "runtimeModel": "claude-haiku-5-5",
+          "agentTasksPerMonth": {
+            "low": 700,
+            "expected": 900,
+            "high": 1000
+          },
+          "inputTokensPerTask": {
+            "low": 1000,
+            "expected": 2000,
+            "high": 3000
+          },
+          "outputTokensPerTask": {
+            "low": 150,
+            "expected": 300,
+            "high": 600
+          },
+          "humanReviewMinutesPerMonth": {
+            "low": 220,
+            "expected": 330,
+            "high": 480
+          },
+          "oversightHoursPerMonth": {
+            "low": 4,
+            "expected": 6,
+            "high": 10
+          },
+          "assumptions": [
+            "Each logged call is one task.",
+            "About 1 in 20 calls mentions an emergency or is unclear and goes to the maintenance coordinator at once, about 2 minutes each (assumed)."
+          ]
+        }
+      ],
+      "globalAssumptions": [
+        "Counts follow step 1 occurrences."
+      ]
+    }
+  }
+}

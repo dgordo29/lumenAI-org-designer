@@ -19,7 +19,7 @@ Retrieved: 2026-12-11
 ## Applying it to LumenAI request bodies
 | Endpoint | Body | Rules |
 |---|---|---|
-| `POST /api/diagnostic/start` | `{ description, zip? }` | body <= 16 KB before `JSON.parse`; description string 40-4,000 chars after NFC and trim; zip `^\d{5}$`; no extra keys |
+| `POST /api/diagnostic/start` | `{ description, zip? }` | body <= 16 KB before `JSON.parse`; description string 80-6,000 chars after NFC and trim (D-48); zip `^\d{5}$`; no extra keys |
 | `POST /api/diagnostic/step` | `{ runId }` | runId must match server-issued format and belong to the caller (`sub`) |
 | `POST /api/console/approve` | proposal id | proposal must exist, belong to the owner session, and pass the path guard again at commit time |
 | file paths in console proposals | string | full allow-list normalization in `examples/01-path-guard.mjs` |

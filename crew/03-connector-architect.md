@@ -112,7 +112,7 @@ matching the schema.
 - Every agent or hybrid role from step 2 appears exactly once; no human roles; ≤ 6 connectors per role.
 - `catalogId` must exist in `data/connectors.json` or be null. A null `catalogId` needs a matching `unmatchedSystems` entry.
 - **Code attaches** `mcp` status, `mcpSource` and `monthlyCostRange` from the catalog. Any MCP claim in the model's text is ignored (Rosa's mistake 7). A system with `catalogId: null`, or a catalog entry whose status is not verified (for example AppFolio until someone checks it), is shown with status **"unknown"** and no price.
-- Connectors with write access to payments, payroll or bank data are flagged `highRisk` in code, for the Approval Officer and the UI. This includes QuickBooks scopes that create or send payments, bills, invoices or refunds, and any property-management write scope that posts tenant charges or payments (Rosa's mistake 6).
+- Connectors with write access to payments, payroll or bank data are flagged `highRisk` in code, for the Approval Officer and the UI. This includes QuickBooks scopes that create or send payments, bills, invoices or refunds, and any property-management write scope that posts tenant charges or payments (Rosa's mistake 6). Any scope listed in the catalog's `highRiskScopes` is high-risk even with read access: QuickBooks' full `com.intuit.quickbooks.accounting` scope (it can move money), Gmail `gmail.compose` and Twilio `messages:send` (they can send outside the business). Step 4 then forces the matching hard gate: `money_movement` for money scopes, `external_message` for email, messaging, phone and email-marketing systems.
 - The report shows "Recommended connectors". There are no connect buttons, OAuth links or credential fields anywhere (D-02).
 
 ## Bounds checked in code (zod) (D-23)
@@ -126,6 +126,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: security review W3-06: QuickBooks full accounting scope, Gmail compose and Twilio send are catalog high-risk scopes; outward-message systems map to the `external_message` hard gate. Code and catalog only; prompt and schema unchanged (v1).
 - 2026-12-12: round three (D-46): MCP status always from the catalog, "unknown" when unverified; QuickBooks and property-management payment write scopes flagged `highRisk`; accounting system is not a tenant ledger. Schema unchanged (v1).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).

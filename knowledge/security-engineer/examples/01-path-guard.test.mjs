@@ -1,5 +1,5 @@
 // Tests for 01-path-guard.mjs. Run: node --test 01-path-guard.test.mjs
-// Verified: node --test 01-path-guard.test.mjs -> 97 passed, 0 failed (Node v22.23.5), 2026-12-12 (re-run after the D-31/D-32 round-three rules)
+// Verified: node --test 01-path-guard.test.mjs -> 99 passed, 0 failed (Node v22.23.5), 2026-12-12 (re-run after adding the src/web/console denies, W3-03)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkPath, checkChangeSet, checkFrontmatterUnchanged, frontmatterBlock } from "./01-path-guard.mjs";
@@ -51,6 +51,8 @@ const denied = {
   "netlify/functions/_lib/policy.ts": "denied_prefix",
   "site/console/index.html": "denied_prefix",
   "site/console/app.js": "denied_prefix",
+  "src/web/console.ts": "denied_prefix",
+  "src/web/lib/console/diff.ts": "denied_prefix",
   "site/sw.js": "denied_path",
   "site/manifest.webmanifest": "denied_path",
   "site/vite.config.ts": "denied_tool_config",

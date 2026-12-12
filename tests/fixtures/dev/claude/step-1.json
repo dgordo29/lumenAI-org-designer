@@ -1,0 +1,581 @@
+{
+  "schemaVersion": "2",
+  "business": {
+    "name": "Bayside Keys Property Management",
+    "industry": "Residential property management",
+    "headcount": 14,
+    "locations": 1,
+    "metroAreaCode": "0045300",
+    "summary": "Manages about 420 rental units for around 90 local owners: leasing, rent collection, maintenance and renewals."
+  },
+  "processes": [
+    {
+      "id": "P1",
+      "name": "Leasing and screening",
+      "description": "Answering rental inquiries, booking showings and screening applicants.",
+      "currentOwner": "Leasing agent",
+      "tasks": [
+        {
+          "id": "T1",
+          "name": "Answer rental inquiries",
+          "description": "Reply to listing inquiries by email and listing-site messages.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 300,
+          "minutesPerOccurrence": 6,
+          "systemsMentioned": [
+            "AppFolio",
+            "Gmail"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": true,
+          "legalOrTax": false,
+          "personalData": true,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 5,
+            "ruleBoundedness": 4,
+            "dataAccess": 4,
+            "errorCost": 4,
+            "reversibility": 4,
+            "regulatoryExposure": 3,
+            "humanTouch": 3
+          }
+        },
+        {
+          "id": "T2",
+          "name": "Schedule showings",
+          "description": "Book showing times and send confirmations.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 120,
+          "minutesPerOccurrence": 5,
+          "systemsMentioned": [
+            "Google Calendar"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": true,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 4,
+            "ruleBoundedness": 5,
+            "dataAccess": 4,
+            "errorCost": 4,
+            "reversibility": 5,
+            "regulatoryExposure": 5,
+            "humanTouch": 4
+          }
+        },
+        {
+          "id": "T14",
+          "name": "Conduct showings",
+          "description": "Show units to prospects in person.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 80,
+          "minutesPerOccurrence": 40,
+          "systemsMentioned": [],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 3,
+            "ruleBoundedness": 2,
+            "dataAccess": 2,
+            "errorCost": 3,
+            "reversibility": 3,
+            "regulatoryExposure": 4,
+            "humanTouch": 1
+          }
+        },
+        {
+          "id": "T3",
+          "name": "Assemble screening files",
+          "description": "Collect income documents, references and screening reports and check them against the written criteria.",
+          "frequency": "weekly",
+          "occurrencesPerMonth": 40,
+          "minutesPerOccurrence": 25,
+          "systemsMentioned": [
+            "AppFolio",
+            "TransUnion SmartMove"
+          ],
+          "customerFacing": false,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": true,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 3,
+            "ruleBoundedness": 4,
+            "dataAccess": 4,
+            "errorCost": 3,
+            "reversibility": 4,
+            "regulatoryExposure": 3,
+            "humanTouch": 4
+          }
+        },
+        {
+          "id": "T15",
+          "name": "Approve or decline applications",
+          "description": "Make the approve or decline decision against the written criteria, after a property manager has reviewed the file.",
+          "frequency": "weekly",
+          "occurrencesPerMonth": 40,
+          "minutesPerOccurrence": 10,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": true,
+          "personalData": true,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 3,
+            "ruleBoundedness": 3,
+            "dataAccess": 4,
+            "errorCost": 1,
+            "reversibility": 2,
+            "regulatoryExposure": 1,
+            "humanTouch": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Rent and bookkeeping",
+      "description": "Posting rent, chasing late payers, paying vendors and owner statements.",
+      "currentOwner": "Bookkeeper",
+      "tasks": [
+        {
+          "id": "T4",
+          "name": "Post and reconcile rent payments",
+          "description": "Match portal and bank deposits to tenant ledgers.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 22,
+          "minutesPerOccurrence": 45,
+          "systemsMentioned": [
+            "AppFolio",
+            "QuickBooks Online"
+          ],
+          "customerFacing": false,
+          "movesMoney": true,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": true,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 4,
+            "ruleBoundedness": 5,
+            "dataAccess": 5,
+            "errorCost": 3,
+            "reversibility": 4,
+            "regulatoryExposure": 3,
+            "humanTouch": 5
+          }
+        },
+        {
+          "id": "T5",
+          "name": "Send late-rent reminders",
+          "description": "Send reminders after the grace period ends.",
+          "frequency": "monthly",
+          "occurrencesPerMonth": 60,
+          "minutesPerOccurrence": 4,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": true,
+          "legalOrTax": true,
+          "personalData": true,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 4,
+            "ruleBoundedness": 4,
+            "dataAccess": 5,
+            "errorCost": 3,
+            "reversibility": 3,
+            "regulatoryExposure": 2,
+            "humanTouch": 3
+          }
+        },
+        {
+          "id": "T6",
+          "name": "Prepare vendor bill runs",
+          "description": "Enter maintenance vendor bills and prepare the weekly bill run for approval.",
+          "frequency": "weekly",
+          "occurrencesPerMonth": 80,
+          "minutesPerOccurrence": 6,
+          "systemsMentioned": [
+            "AppFolio",
+            "QuickBooks Online"
+          ],
+          "customerFacing": false,
+          "movesMoney": true,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 4,
+            "ruleBoundedness": 4,
+            "dataAccess": 4,
+            "errorCost": 2,
+            "reversibility": 2,
+            "regulatoryExposure": 3,
+            "humanTouch": 5
+          }
+        },
+        {
+          "id": "T7",
+          "name": "Prepare owner statements",
+          "description": "Monthly income and expense statement for each property owner.",
+          "frequency": "monthly",
+          "occurrencesPerMonth": 90,
+          "minutesPerOccurrence": 15,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": true,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 3,
+            "ruleBoundedness": 5,
+            "dataAccess": 5,
+            "errorCost": 3,
+            "reversibility": 4,
+            "regulatoryExposure": 4,
+            "humanTouch": 4
+          }
+        },
+        {
+          "id": "T18",
+          "name": "Release vendor payments",
+          "description": "Release the weekly bill run from owners' funds after the owner approves it.",
+          "frequency": "weekly",
+          "occurrencesPerMonth": 4,
+          "minutesPerOccurrence": 20,
+          "systemsMentioned": [
+            "QuickBooks Online"
+          ],
+          "customerFacing": false,
+          "movesMoney": true,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 2,
+            "ruleBoundedness": 4,
+            "dataAccess": 4,
+            "errorCost": 1,
+            "reversibility": 1,
+            "regulatoryExposure": 3,
+            "humanTouch": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Maintenance coordination",
+      "description": "Taking repair requests, dispatching techs or vendors, closing the loop.",
+      "currentOwner": "Maintenance coordinator",
+      "tasks": [
+        {
+          "id": "T8",
+          "name": "Log and triage work orders",
+          "description": "Create work orders from portal requests and set priority.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 250,
+          "minutesPerOccurrence": 5,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": false,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 5,
+            "ruleBoundedness": 4,
+            "dataAccess": 5,
+            "errorCost": 2,
+            "reversibility": 5,
+            "regulatoryExposure": 3,
+            "humanTouch": 4
+          }
+        },
+        {
+          "id": "T9",
+          "name": "Dispatch technician or vendor",
+          "description": "Assign the job and tell the tenant when to expect someone.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 250,
+          "minutesPerOccurrence": 4,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": true,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 5,
+            "ruleBoundedness": 3,
+            "dataAccess": 4,
+            "errorCost": 3,
+            "reversibility": 4,
+            "regulatoryExposure": 4,
+            "humanTouch": 3
+          }
+        },
+        {
+          "id": "T10",
+          "name": "Follow up after repairs",
+          "description": "Confirm with the tenant that the repair is done.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 200,
+          "minutesPerOccurrence": 3,
+          "systemsMentioned": [],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": true,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 5,
+            "ruleBoundedness": 4,
+            "dataAccess": 3,
+            "errorCost": 4,
+            "reversibility": 5,
+            "regulatoryExposure": 5,
+            "humanTouch": 2
+          }
+        },
+        {
+          "id": "T16",
+          "name": "Field repairs",
+          "description": "Repairs in units: plumbing, electrical, appliances and general maintenance.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 120,
+          "minutesPerOccurrence": 90,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 4,
+            "ruleBoundedness": 2,
+            "dataAccess": 1,
+            "errorCost": 2,
+            "reversibility": 2,
+            "regulatoryExposure": 3,
+            "humanTouch": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Front desk",
+      "description": "Phones and walk-ins.",
+      "currentOwner": "Receptionist",
+      "tasks": [
+        {
+          "id": "T11",
+          "name": "Answer and route phone calls",
+          "description": "Answer the main line and route callers.",
+          "frequency": "daily",
+          "occurrencesPerMonth": 900,
+          "minutesPerOccurrence": 3,
+          "systemsMentioned": [
+            "RingCentral"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 5,
+            "ruleBoundedness": 3,
+            "dataAccess": 2,
+            "errorCost": 3,
+            "reversibility": 3,
+            "regulatoryExposure": 4,
+            "humanTouch": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Renewals and move-outs",
+      "description": "Lease renewals and move-out inspections.",
+      "currentOwner": "Property manager",
+      "tasks": [
+        {
+          "id": "T12",
+          "name": "Prepare lease renewals",
+          "description": "Draft renewal offers under Florida landlord-tenant rules.",
+          "frequency": "monthly",
+          "occurrencesPerMonth": 35,
+          "minutesPerOccurrence": 30,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": true,
+          "legalOrTax": true,
+          "personalData": true,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 3,
+            "ruleBoundedness": 3,
+            "dataAccess": 4,
+            "errorCost": 2,
+            "reversibility": 2,
+            "regulatoryExposure": 1,
+            "humanTouch": 2
+          }
+        },
+        {
+          "id": "T13",
+          "name": "Move-out inspections",
+          "description": "Walk the unit, document condition and deposit deductions.",
+          "frequency": "ad_hoc",
+          "occurrencesPerMonth": 12,
+          "minutesPerOccurrence": 90,
+          "systemsMentioned": [],
+          "customerFacing": true,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": true,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 2,
+            "ruleBoundedness": 2,
+            "dataAccess": 1,
+            "errorCost": 2,
+            "reversibility": 2,
+            "regulatoryExposure": 2,
+            "humanTouch": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "name": "Internal reporting",
+      "description": "A weekly internal list of vacancies and expiring leases.",
+      "currentOwner": "Property manager",
+      "tasks": [
+        {
+          "id": "T17",
+          "name": "Weekly vacancy and expiring-lease report",
+          "description": "Internal list of vacant units and leases that end soon, for the property manager.",
+          "frequency": "weekly",
+          "occurrencesPerMonth": 4,
+          "minutesPerOccurrence": 25,
+          "systemsMentioned": [
+            "AppFolio"
+          ],
+          "customerFacing": false,
+          "movesMoney": false,
+          "sendsExternalMessages": false,
+          "legalOrTax": false,
+          "personalData": false,
+          "publishesPublicContent": false,
+          "readiness": {
+            "volume": 3,
+            "ruleBoundedness": 5,
+            "dataAccess": 4,
+            "errorCost": 5,
+            "reversibility": 5,
+            "regulatoryExposure": 5,
+            "humanTouch": 5
+          }
+        }
+      ]
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "About 3 to 5% of units turn over each month (assumed, not sourced); inquiry counts use the high end, move-outs the low end.",
+      "appliesTo": [
+        "T1",
+        "T2",
+        "T13"
+      ]
+    },
+    {
+      "id": "A2",
+      "text": "Most tenants pay through the AppFolio portal; deposits post daily on business days.",
+      "appliesTo": [
+        "T4"
+      ]
+    },
+    {
+      "id": "A3",
+      "text": "About 90 property owners receive one statement each month.",
+      "appliesTo": [
+        "T7"
+      ]
+    },
+    {
+      "id": "A4",
+      "text": "A weekly internal vacancy and expiring-lease report is assumed; the description does not mention one.",
+      "appliesTo": [
+        "T17"
+      ]
+    },
+    {
+      "id": "A5",
+      "text": "The four technicians handle about 120 repair visits a month (assumed, not sourced).",
+      "appliesTo": [
+        "T16"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "question": "Are written tenant screening criteria in place?",
+      "whyItMatters": "An agent can only apply criteria that are written down, and fair housing rules apply."
+    },
+    {
+      "question": "Who answers maintenance emergencies after hours today?",
+      "whyItMatters": "An agent must never be the only thing between a tenant and an emergency."
+    },
+    {
+      "question": "Are vendors paid from owners' funds held in trust?",
+      "whyItMatters": "Trust account rules decide who may release those payments and how they are recorded."
+    }
+  ],
+  "inputFlags": []
+}

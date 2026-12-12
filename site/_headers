@@ -1,17 +1,51 @@
+# site/_headers: static security headers (D-18). Owner: netlify-engineer, security parts reviewed by security-engineer.
+# Deny-listed for the Agent Console (D-22). Comment lines start with "#". Every CSP directive ends with ";"
+# because Netlify joins header lines into one value and drops line breaks.
+#
+# OWNER ACTION BEFORE THE FIRST DEPLOY: replace YOUR-PROJECT-REF (it appears twice, in the CSP line below)
+# with the Supabase project ref, the part before ".supabase.co" in SUPABASE_URL. A CSP cannot read env vars,
+# so this one value has to be typed in. Until you do, sign-in is blocked by the browser. Check with:
+#   grep -c YOUR-PROJECT-REF site/_headers      (must print 0)
+# `_headers` applies only to static files. Function responses (/api/*) carry their own headers
+# (Cache-Control: no-store, X-Content-Type-Options: nosniff); the /api/* block below only covers
+# a static file or Netlify's own error page answering on an /api/ path.
+
+# ---- Block 1: security headers for every page (netlify-engineer) ----
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
-/sw.js
-  Cache-Control: no-cache
-/manifest.webmanifest
-  Content-Type: application/manifest+json
+
+# ---- Block 2: API paths are never cached (netlify-engineer) ----
+/api/*
+  Cache-Control: no-store
+
+# ---- Block 3: Agent Console pages are never cached or indexed (netlify-engineer) ----
 /console
   Cache-Control: no-store
   X-Robots-Tag: noindex
 /console/*
   Cache-Control: no-store
   X-Robots-Tag: noindex
+
+# ---- Block 4: PWA files (pwa-mobile-engineer owns edits below this line) ----
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+
+# ---- Block 3: PWA cache rules (pwa-mobile-engineer). Separate from blocks 1-2; Netlify merges matching rules. ----
+# sw.js (no-cache) and the manifest content type are above. The service worker is versioned by scripts/stamp-sw.mjs,
+# so app files are revalidated (Netlify default) rather than given long immutable lifetimes: bundles are not hashed.
+/manifest.webmanifest
+  Cache-Control: no-cache
+/offline.html
+  Cache-Control: no-cache
+/icons/*
+  Cache-Control: public, max-age=86400
+/sample/report.json
+  Cache-Control: no-cache

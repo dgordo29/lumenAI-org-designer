@@ -1,0 +1,236 @@
+/*
+ * LumenAI design tokens. Owner: Sable. Changes to values go through Sable.
+ * No inline styles anywhere (CSP): components read only these variables.
+ * Cascade order matters: light, dark, fallbacks, increased contrast.
+ * scripts: the "@theme" markers are read by the contrast check (docs/design/visual-system.md).
+ */
+
+/* @theme light */
+:root {
+  color-scheme: light dark;
+
+  /* Type: system stack only. SF Pro resolves through -apple-system on Apple devices. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --text-large-title: 2.125rem;
+  --text-title-1: 1.75rem;
+  --text-title-2: 1.375rem;
+  --text-title-3: 1.25rem;
+  --text-headline: 1.0625rem;
+  --text-body: 1.0625rem;
+  --text-callout: 1rem;
+  --text-subhead: 0.9375rem;
+  --text-footnote: 0.8125rem;
+  --text-caption: 0.75rem;
+  --leading-body: 1.294;
+  --leading-tight: 1.2;
+
+  /* Space: 4 px scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 3rem;
+  --space-9: 4.5rem;
+  --page-margin: 1rem;
+  --page-max: 68rem;
+  --reading-max: 42rem;
+  --target-min: 44px;
+  --topbar-h: 3.5rem;
+  --tabbar-h: 4rem;
+
+  /* Shape: concentric, inner radius = outer radius - padding */
+  --radius-xs: 6px;
+  --radius-chip: 8px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+  --radius-capsule: 999px;
+
+  /* Motion */
+  --motion-fast: 150ms;
+  --motion-base: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* Content layer colors: always opaque */
+  --color-bg: #f4f5f7;
+  --color-bg-glow: rgba(10, 95, 214, 0.1);
+  --color-surface: #ffffff;
+  --color-surface-sunken: #eceef2;
+  --color-surface-elevated: #ffffff;
+  --color-text: #14171c;
+  --color-text-secondary: #4b5260;
+  --color-border: rgba(20, 23, 28, 0.12);
+  --color-border-strong: #14171c;
+  --color-control-border: #6b7280;
+  --color-scrim: rgba(10, 12, 16, 0.45);
+
+  --color-accent: #0a5fd6;
+  --color-accent-strong: #0847a8;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #e7f0fd;
+  --color-focus: #0a5fd6;
+
+  --color-danger: #b3261e;
+  --color-on-danger: #ffffff;
+  --color-danger-bg: #fdecea;
+  --color-danger-fg: #8c1d18;
+  --color-success-bg: #e3f4ea;
+  --color-success-fg: #17603a;
+  --color-warning-bg: #fdf0d5;
+  --color-warning-fg: #7a4200;
+  --color-info-bg: #e7f0fd;
+  --color-info-fg: #0b3d91;
+
+  /* Verdict badges: always icon + word + color */
+  --badge-agent-bg: #e8e6fd;
+  --badge-agent-fg: #3b2fc9;
+  --badge-hybrid-bg: #fdf0d5;
+  --badge-hybrid-fg: #7a4200;
+  --badge-human-bg: #dcf3f1;
+  --badge-human-fg: #00665c;
+
+  /* Diff: tint plus a +/- sign in the gutter */
+  --diff-add-bg: #e3f4ea;
+  --diff-add-fg: #14532d;
+  --diff-del-bg: #fdecea;
+  --diff-del-fg: #8a1c14;
+
+  /* Glass: navigation, toolbars, tab bars, sheets only (D-24). Dense enough to pass AA over black or white. */
+  --glass-fill: rgba(255, 255, 255, 0.8);
+  --glass-fill-sheet: rgba(255, 255, 255, 0.92);
+  --glass-blur: 20px;
+  --glass-saturate: 160%;
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-hairline: rgba(20, 23, 28, 0.1);
+  --glass-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+  --glass-text: #14171c;
+  --glass-text-secondary: #343b47;
+  --glass-border: 0px solid transparent;
+
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --shadow-2: 0 12px 32px rgba(16, 24, 40, 0.16);
+}
+
+/* @theme dark */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0b0d11;
+    --color-bg-glow: rgba(109, 179, 255, 0.12);
+    --color-surface: #15181d;
+    --color-surface-sunken: #0f1115;
+    --color-surface-elevated: #1d2127;
+    --color-text: #f2f4f7;
+    --color-text-secondary: #b5bcc8;
+    --color-border: rgba(235, 240, 250, 0.14);
+    --color-border-strong: #f2f4f7;
+    --color-control-border: #8a93a3;
+    --color-scrim: rgba(0, 0, 0, 0.6);
+
+    --color-accent: #6db3ff;
+    --color-accent-strong: #9ccbff;
+    --color-on-accent: #07131f;
+    --color-accent-soft: #14263d;
+    --color-focus: #8cc4ff;
+
+    --color-danger: #ff8f87;
+    --color-on-danger: #2b0a08;
+    --color-danger-bg: #3a1613;
+    --color-danger-fg: #ffb4ae;
+    --color-success-bg: #10301d;
+    --color-success-fg: #8fe0ac;
+    --color-warning-bg: #3d2e12;
+    --color-warning-fg: #ffd08a;
+    --color-info-bg: #14263d;
+    --color-info-fg: #a9d1ff;
+
+    --badge-agent-bg: #2b2650;
+    --badge-agent-fg: #c9c4ff;
+    --badge-hybrid-bg: #3d2e12;
+    --badge-hybrid-fg: #ffd08a;
+    --badge-human-bg: #0f3532;
+    --badge-human-fg: #8fe3d8;
+
+    --diff-add-bg: #12331f;
+    --diff-add-fg: #b7f0c8;
+    --diff-del-bg: #3a1a1a;
+    --diff-del-fg: #ffc9c4;
+
+    --glass-fill: rgba(21, 24, 29, 0.86);
+    --glass-fill-sheet: rgba(29, 33, 39, 0.94);
+    --glass-edge: rgba(255, 255, 255, 0.14);
+    --glass-hairline: rgba(235, 240, 250, 0.14);
+    --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --glass-text: #f2f4f7;
+    --glass-text-secondary: #c9cfd9;
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* @theme fallback-no-backdrop-filter: solid elevated surface */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-fill: var(--color-surface-elevated);
+    --glass-fill-sheet: var(--color-surface-elevated);
+  }
+}
+
+/* Reduce Transparency (Chromium only; Safari ignores it, so default glass passes on its own) */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-fill: var(--color-surface-elevated);
+    --glass-fill-sheet: var(--color-surface-elevated);
+    --glass-blur: 0px;
+    --glass-saturate: 100%;
+  }
+}
+
+/* @theme more-light: Increase Contrast, both schemes (works on iOS Safari) */
+@media (prefers-contrast: more) {
+  :root {
+    --glass-fill: var(--color-surface-elevated);
+    --glass-fill-sheet: var(--color-surface-elevated);
+    --glass-blur: 0px;
+    --glass-saturate: 100%;
+    --glass-border: 1px solid var(--color-border-strong);
+    --glass-text-secondary: #14171c;
+    --color-text-secondary: #14171c;
+    --color-border: #14171c;
+    --color-control-border: #14171c;
+    --color-accent: #0847a8;
+    --color-accent-strong: #06357d;
+    --color-focus: #06357d;
+    --badge-hybrid-fg: #5c3200;
+  }
+}
+
+/* @theme more-dark */
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --glass-text-secondary: #f2f4f7;
+    --color-text-secondary: #f2f4f7;
+    --color-border: #f2f4f7;
+    --color-control-border: #f2f4f7;
+    --color-accent: #b5d8ff;
+    --color-accent-strong: #d4e8ff;
+    --color-focus: #b5d8ff;
+    --badge-hybrid-fg: #ffe2b3;
+  }
+}
+
+/* Text size follows the browser setting. No fixed px on html. */
+@media (min-width: 390px) {
+  :root { --page-margin: 1.25rem; }
+}
+@media (min-width: 600px) {
+  :root { --page-margin: 1.5rem; --topbar-h: 4rem; }
+}
+@media (min-width: 1000px) {
+  :root { --page-margin: 2rem; }
+}

@@ -1,0 +1,693 @@
+{
+  "schemaVersion": "1",
+  "version": "2026-12-12",
+  "owner": "diagnostic-crew-engineer (realism: smb-operations-analyst; scopes: security-engineer)",
+  "description": "Connector catalog read by crew step 3 (Connector Architect). The model sees id, name, category and typicalScopes only; code attaches mcp status, mcpSource, monthlyCostRange and highRisk from this file (crew/03). LumenAI never connects to these systems (D-02): this is recommendation data only.",
+  "statusLegend": {
+    "official": "MCP server published by the vendor (or the vendor's GitHub org), per docs/01 §3 (researched 2026-12-11).",
+    "preview": "Vendor-announced MCP server, not generally available.",
+    "community": "Third-party MCP server only.",
+    "none": "Checked: no MCP server.",
+    "unknown": "Not verified by the team. Shown to owners as \"unknown\". Never state an MCP server or official integration for these."
+  },
+  "priceRule": "monthlyCostRange is null unless a cited source exists; the report then says \"subscription not included\" (doc 04 §4.2, D-48). No prices are sourced yet.",
+  "scopeRule": "typicalScopes are descriptive least-privilege labels unless scopesAreVendorNames is true. They are hints for the model, not verified OAuth scope strings.",
+  "highRiskScopePattern": "(payment|payments|bill|bills|refund|refunds|charge|charges|payroll|bank|transfer|payout|invoice|invoices)[^,]*(write|create|send|post|pay|submit|issue)|(write|create|send|post|pay|submit|issue)[^,]*(payment|payments|bill|bills|refund|refunds|charge|charges|payroll|bank|transfer|payout|invoice|invoices)",
+  "connectors": [
+    {
+      "id": "appfolio",
+      "name": "AppFolio Property Manager",
+      "aliases": [
+        "AppFolio"
+      ],
+      "category": "property_management",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified (D-46, Rosa's mistake 7). Show \"unknown\" until someone checks it."
+      },
+      "typicalScopes": [
+        "listings:read",
+        "guest_cards:read",
+        "applications:read",
+        "tenant_ledgers:read",
+        "work_orders:read",
+        "work_orders:write",
+        "messages:draft",
+        "reports:read",
+        "charges:write",
+        "payments:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "charges:write",
+        "payments:write"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "buildium",
+      "name": "Buildium",
+      "aliases": [],
+      "category": "property_management",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "rentals:read",
+        "leases:read",
+        "tenant_ledgers:read",
+        "work_orders:read",
+        "work_orders:write",
+        "messages:draft",
+        "charges:write",
+        "payments:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "charges:write",
+        "payments:write"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "rent-manager",
+      "name": "Rent Manager",
+      "aliases": [],
+      "category": "property_management",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "properties:read",
+        "tenant_ledgers:read",
+        "work_orders:read",
+        "work_orders:write",
+        "messages:draft",
+        "charges:write",
+        "payments:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "charges:write",
+        "payments:write"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "yardi-breeze",
+      "name": "Yardi Breeze",
+      "aliases": [
+        "Yardi"
+      ],
+      "category": "property_management",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "properties:read",
+        "tenant_ledgers:read",
+        "work_orders:read",
+        "work_orders:write",
+        "charges:write",
+        "payments:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "charges:write",
+        "payments:write"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "quickbooks-online",
+      "name": "QuickBooks Online",
+      "aliases": [
+        "QuickBooks",
+        "QBO"
+      ],
+      "category": "accounting",
+      "mcp": {
+        "status": "official",
+        "source": "https://github.com/intuit/quickbooks-online-mcp-server",
+        "note": "Intuit GitHub (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "com.intuit.quickbooks.accounting"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [
+        "com.intuit.quickbooks.accounting"
+      ],
+      "highRiskNote": "The single accounting scope can create bills, payments and refunds, so write access is flagged highRisk (crew/03, Rosa's mistake 6). QuickBooks is the company's own books, never the tenant ledger.",
+      "highRiskOnWrite": true,
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "xero",
+      "name": "Xero",
+      "aliases": [],
+      "category": "accounting",
+      "mcp": {
+        "status": "official",
+        "source": "https://github.com/xeroapi/xero-mcp-server",
+        "note": "docs/01 §3."
+      },
+      "typicalScopes": [
+        "accounting.transactions.read",
+        "accounting.transactions",
+        "accounting.contacts.read"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [
+        "accounting.transactions"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "aliases": [
+        "Google Workspace email",
+        "Google Mail"
+      ],
+      "category": "email",
+      "mcp": {
+        "status": "official",
+        "source": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+        "note": "Google Workspace remote MCP servers (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "gmail.readonly",
+        "gmail.compose"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [
+        "gmail.compose"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "google-calendar",
+      "name": "Google Calendar",
+      "aliases": [],
+      "category": "calendar",
+      "mcp": {
+        "status": "official",
+        "source": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+        "note": "Google Workspace remote MCP servers (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "calendar.readonly",
+        "calendar.events"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "google-drive",
+      "name": "Google Drive",
+      "aliases": [],
+      "category": "files",
+      "mcp": {
+        "status": "official",
+        "source": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+        "note": "docs/01 §3 lists Gmail/Google Calendar/Drive as official."
+      },
+      "typicalScopes": [
+        "drive.readonly",
+        "drive.file"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "outlook",
+      "name": "Microsoft Outlook (mail and calendar)",
+      "aliases": [
+        "Outlook",
+        "Microsoft 365 mail",
+        "Outlook Calendar"
+      ],
+      "category": "email",
+      "mcp": {
+        "status": "preview",
+        "source": "https://www.scalekit.com/blog/outlook-mcp-vs-api",
+        "note": "Work IQ Mail/Calendar MCP in preview as of mid-2026 (third-party note, docs/01 §3)."
+      },
+      "typicalScopes": [
+        "Mail.Read",
+        "Mail.ReadWrite",
+        "Calendars.ReadWrite"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "aliases": [],
+      "category": "design",
+      "mcp": {
+        "status": "official",
+        "source": "https://www.canva.com/help/mcp-agent-setup/",
+        "note": "Canva AI Connector (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "designs:read",
+        "designs:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "meta-ads",
+      "name": "Meta Ads (Facebook and Instagram)",
+      "aliases": [
+        "Facebook Ads",
+        "Facebook",
+        "Instagram Ads"
+      ],
+      "category": "advertising",
+      "mcp": {
+        "status": "official",
+        "source": "https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview",
+        "note": "docs/01 §3."
+      },
+      "typicalScopes": [
+        "ads:read",
+        "ads:draft",
+        "ads_budget:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "ads_budget:write"
+      ],
+      "highRiskNote": "Changing ad spend is a public_content hard gate (D-45).",
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "gusto",
+      "name": "Gusto",
+      "aliases": [],
+      "category": "payroll",
+      "mcp": {
+        "status": "official",
+        "source": "https://gusto.com/product/integrations/gusto_mcp",
+        "note": "docs/01 §3."
+      },
+      "typicalScopes": [
+        "employees:read",
+        "payrolls:read",
+        "payrolls:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "payrolls:write"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "hubspot",
+      "name": "HubSpot CRM",
+      "aliases": [
+        "HubSpot"
+      ],
+      "category": "crm",
+      "mcp": {
+        "status": "official",
+        "source": "https://developers.hubspot.com/ai-tools/mcp",
+        "note": "CRM MCP, distinct from the Developer MCP (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "aliases": [],
+      "category": "payments",
+      "mcp": {
+        "status": "official",
+        "source": "https://docs.stripe.com/mcp",
+        "note": "docs/01 §3."
+      },
+      "typicalScopes": [
+        "charges:read",
+        "refunds:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "refunds:write"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "square",
+      "name": "Square",
+      "aliases": [],
+      "category": "payments",
+      "mcp": {
+        "status": "official",
+        "source": "https://developer.squareup.com/docs/mcp",
+        "note": "Official but beta (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "PAYMENTS_READ",
+        "APPOINTMENTS_READ",
+        "APPOINTMENTS_WRITE"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [
+        "PAYMENTS_WRITE"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "calendly",
+      "name": "Calendly",
+      "aliases": [],
+      "category": "calendar",
+      "mcp": {
+        "status": "official",
+        "source": "https://community.calendly.com/developer-faq-62/announcing-the-calendly-mcp-server-5450",
+        "note": "docs/01 §3."
+      },
+      "typicalScopes": [
+        "scheduled_events:read",
+        "event_types:read"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "aliases": [],
+      "category": "messaging",
+      "mcp": {
+        "status": "official",
+        "source": "https://docs.slack.dev/ai/slack-mcp-server",
+        "note": "docs/01 §3."
+      },
+      "typicalScopes": [
+        "channels:history",
+        "chat:write"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "zoho",
+      "name": "Zoho (CRM, Books)",
+      "aliases": [
+        "Zoho CRM",
+        "Zoho Books"
+      ],
+      "category": "crm",
+      "mcp": {
+        "status": "official",
+        "source": "https://www.zoho.com/mcp/",
+        "note": "Zoho MCP (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "records:read",
+        "records:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": "2026-12-11"
+    },
+    {
+      "id": "docusign",
+      "name": "DocuSign eSignature",
+      "aliases": [
+        "DocuSign"
+      ],
+      "category": "e_signature",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "envelopes:read",
+        "envelopes:draft"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "envelopes:send"
+      ],
+      "highRiskNote": "Sending a document for signature commits the business (contract_pricing gate).",
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio (SMS and voice)",
+      "aliases": [
+        "Twilio"
+      ],
+      "category": "messaging",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "messages:read",
+        "messages:send"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "messages:send"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "ringcentral",
+      "name": "RingCentral",
+      "aliases": [],
+      "category": "phone",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "call_log:read",
+        "voicemail:read"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "transunion-smartmove",
+      "name": "TransUnion SmartMove",
+      "aliases": [
+        "SmartMove"
+      ],
+      "category": "tenant_screening",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified. Screening reports are consumer reports: read-only, and a person decides (crew/02)."
+      },
+      "typicalScopes": [
+        "reports:read"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "rentspree",
+      "name": "RentSpree",
+      "aliases": [],
+      "category": "tenant_screening",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "applications:read",
+        "reports:read"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "zillow-rental-manager",
+      "name": "Zillow Rental Manager",
+      "aliases": [
+        "Zillow"
+      ],
+      "category": "listings",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "listings:read",
+        "inquiries:read",
+        "listings:draft"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "listings:publish"
+      ],
+      "highRiskNote": "Publishing a listing is a public_content hard gate (D-45).",
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "apartments-com",
+      "name": "Apartments.com",
+      "aliases": [],
+      "category": "listings",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified."
+      },
+      "typicalScopes": [
+        "listings:read",
+        "leads:read",
+        "listings:draft"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "listings:publish"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "google-sheets",
+      "name": "Google Sheets",
+      "aliases": [],
+      "category": "files",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "docs/01 §3: Google Workspace MCP coverage varies by product; not confirmed for Sheets."
+      },
+      "typicalScopes": [
+        "spreadsheets.readonly",
+        "spreadsheets"
+      ],
+      "scopesAreVendorNames": true,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "zendesk",
+      "name": "Zendesk",
+      "aliases": [],
+      "category": "support",
+      "mcp": {
+        "status": "unknown",
+        "source": "https://support.zendesk.com/hc/en-us/articles/11105393853210-Announcing-the-general-availability-of-the-MCP-client",
+        "note": "Zendesk's MCP client is GA; a first-party server is reported but not verified (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "tickets:read",
+        "tickets:write"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "mailchimp",
+      "name": "Mailchimp",
+      "aliases": [],
+      "category": "email_marketing",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "campaigns:read",
+        "campaigns:draft"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "campaigns:send"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    },
+    {
+      "id": "bill-com",
+      "name": "BILL (Bill.com)",
+      "aliases": [
+        "Bill.com",
+        "BILL"
+      ],
+      "category": "payments",
+      "mcp": {
+        "status": "unknown",
+        "source": null,
+        "note": "Not verified (docs/01 §3)."
+      },
+      "typicalScopes": [
+        "bills:read",
+        "bills:draft"
+      ],
+      "scopesAreVendorNames": false,
+      "highRiskScopes": [
+        "payments:write"
+      ],
+      "monthlyCostRange": null,
+      "lastVerified": null
+    }
+  ]
+}

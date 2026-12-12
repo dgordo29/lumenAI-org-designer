@@ -97,7 +97,7 @@ export function parseBody(body) {
 
 /** Build a snapshot entry. datatype '08' = hourly published; '13' = annual only (D-37). */
 export function toEntry(cell, parsed, { source = 'bls-api-v1', fetchedAt, extra = {} }) {
-  const base = { seriesId: cell.id, soc: cell.soc, title: cell.title, areaCode: cell.areaCode, areaType: cell.areaType, source, fetchedAt, dataYear: parsed?.year ?? null };
+  const base = { seriesId: cell.id, soc: cell.soc, title: cell.title, areaCode: cell.areaCode, areaType: cell.areaType, areaName: cell.areaName, source, fetchedAt, dataYear: parsed?.year ?? null };
   if (!parsed?.published) return { ...base, published: false, unpublishedReason: parsed?.reason ?? 'not-returned' };
   if (cell.datatype === '08') {
     const h = parsed.value;
@@ -349,6 +349,7 @@ export async function run({ plan, previous = null, cursor = null, fetchImpl = fe
   const entries = cells.map((c) => ({ key: keyOf(c), ...results.get(keyOf(c)) }));
   const snapshot = {
     $schemaVersion: 1,
+    seed: false,                 // data/wages-snapshot.json ships as a seed (seed: true) until a refresh replaces it
     generatedAt: fetchedAt,
     source: 'BLS Public Data API v1 (no key), OEWS; fallbacks per D-06 where marked',
     release: { ...plan.release, apiYear: api.year },
