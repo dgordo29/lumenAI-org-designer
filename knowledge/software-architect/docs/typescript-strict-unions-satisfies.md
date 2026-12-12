@@ -34,7 +34,7 @@ Adding a new union member makes this line a compile error until the new case is 
 - Contrast: an annotation (`const x: T = …`) widens to `T` and loses the specific types.
 
 ## What this means for LumenAI
-- `tsconfig.json` for functions, `src/lib` and scripts: `strict`, `noUncheckedIndexedAccess`,
+- `tsconfig.json` for functions, `netlify/functions/_lib` (D-31) and scripts: `strict`, `noUncheckedIndexedAccess`,
   `exactOptionalPropertyTypes`. Wage lookups (`snapshot[soc][area]`) then return `| undefined`,
   forcing the national/OEWS-file/PayCrunch fallback path (D-06) to be handled, never assumed.
 - Model step results and errors as discriminated unions, e.g.
@@ -46,5 +46,5 @@ Adding a new union member makes this line a compile error until the new case is 
   table (model, effort, `max_tokens`, timeout per step, D-08/D-09), `pricing.json` loaders, and the
   path allow-list – e.g. `const STEPS = {...} satisfies Record<StepId, StepConfig>`.
 - Node 22 runs erasable-only TS directly (type stripping), so prefer `as const` unions over `enum`
-  and avoid namespaces/parameter properties in `src/lib` (example 03 runs this way; `tsc
+  and avoid namespaces/parameter properties in `netlify/functions/_lib` (example 03 runs this way; `tsc
   --erasableSyntaxOnly --strict` passes).

@@ -77,7 +77,7 @@ See the Sample
 
 ## S2 — Sign-in gate (sheet)
 - Appears only when a signed-out person taps Run; the description text is kept [HIG Onboarding: postpone
-  setup until needed]. Supabase magic link or Google (D-07).
+  setup until needed]. Email and password, or Continue with Google (D-43; magic links are off).
 - Single-step sheet: Cancel (leading) + primary action [HIG Sheets]. Grabber; medium detent.
 
 ```copy

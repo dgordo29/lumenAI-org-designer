@@ -1,7 +1,7 @@
 # Knowledge: diagnostic-crew-engineer
 
 Reference notes and worked examples for the owner of `crew/*.md`, `src/crew/`, the crew schemas
-and evals. Facts come from official docs retrieved 2026-12-11; docs/decisions.md (D-01..D-29)
+and evals. Facts come from official docs retrieved 2026-12-11; docs/decisions.md (D-01..D-48)
 overrides everything.
 
 ## docs/

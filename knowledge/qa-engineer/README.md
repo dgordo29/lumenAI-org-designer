@@ -1,6 +1,6 @@
 # Knowledge: qa-engineer
 
-Reference notes from official Playwright, axe and Vitest docs (retrieved 2026-12-11), plus runnable examples, for whoever owns LumenAI's E2E, accessibility and copy tests. `docs/decisions.md` (D-01 to D-29) overrides anything here.
+Reference notes from official Playwright, axe and Vitest docs (retrieved 2026-12-11), plus runnable examples, for whoever owns LumenAI's E2E, accessibility and copy tests. `docs/decisions.md` (D-01 to D-48) overrides anything here.
 
 ## docs/
 - [docs/playwright-test-config.md](docs/playwright-test-config.md): `playwright.config` essentials: testDir/testMatch, `forbidOnly`, `retries`, `trace: 'on-first-retry'`, `webServer`, `use.baseURL`.

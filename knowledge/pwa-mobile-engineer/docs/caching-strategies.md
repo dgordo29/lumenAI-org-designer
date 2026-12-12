@@ -41,7 +41,7 @@ MDN's cache-first sample still falls back to the network for precached URLs, bec
 | Request | Strategy |
 |---|---|
 | Navigations | Network first with fallback to precached shell, then `offline.html` |
-| Precached shell, `sample/report.json`, wage snapshot, icons | Cache first from `precache-<VERSION>` |
+| Precached shell, `sample/report.json`, icons (never the wage snapshot: server-only, D-36) | Cache first from `precache-<VERSION>` |
 | Other same-origin static assets | Cache first (or SWR) into `static-<VERSION>` |
 | `/api/*`, `/.netlify/functions/*` | **Network only**, never `cache.put`; offline -> synthetic `503 {"error":{"code":"offline","message":"..."}}` JSON (D-44, 2026-12-12) |
 | non-GET, `/console*`, Supabase auth (`*.supabase.co`, cross-origin) | Not intercepted |

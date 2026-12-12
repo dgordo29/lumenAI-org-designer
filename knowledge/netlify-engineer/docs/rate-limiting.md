@@ -27,8 +27,8 @@ export const config = {
 
 ## What this means for LumenAI
 - D-13 uses exactly the two Free rules: `/api/diagnostic/start` and, since D-40 dropped the console password and `/api/console/login`, `/api/console/chat`, both per IP. That matches the docs.
-- **Mismatch inside the repo docs**: `docs/06-access-and-cost-control.md` section 3.4 places the second rule on `/api/diagnostic/step`. D-13 (decisions win) puts it on `/api/console/login`. `/api/diagnostic/step` therefore needs a Blobs-based guard (e.g. one active step per run, steps only for the run owner).
-- A shared global cap ("15 per day across all users", D-42) cannot be done with Netlify rate limiting on Free (per-domain aggregation is Enterprise). It must stay a Blobs counter (D-11), which is what the decisions already say.
+- Resolved 2026-12-12 (D-40, D-48): the second rule is on `/api/console/chat`; doc 06 §3.4 now says so. `/api/diagnostic/step` has no platform rule, so it relies on code: a valid Supabase token, steps only for the run owner, and the attempt claims in Blobs (D-35).
+- A shared global cap ("15 per day across all users", D-42) cannot be done with Netlify rate limiting on Free (per-domain aggregation is Enterprise). Since D-43 it is counted in Supabase `diagnostic_runs` (`claim_diagnostic_run` takes an advisory lock), not in Blobs.
 - Because enforcement lags up to 10 s and IPs rotate, the rate limit is a flood brake, not a budget control. The budget control is the quota code, which must fail closed.
 - Keep `path` on these functions (required for the rule) - this also removes the unthrottled `/.netlify/functions/<name>` URL.
 - Add a check to the deploy checklist: open the deploy log post-processing section and confirm both rules are listed.

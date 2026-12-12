@@ -24,7 +24,7 @@ You own `site/sample/report.json` and the script that rebuilds it. You don't cha
 4. Check the banner text, "Estimate" labels, assumptions lists and the banned words from D-16.
 
 ## Rules for every build-team agent
-- Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Decisions D-01 to D-48 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below.
 - Never put secrets in code, docs, prompts or logs. Never use the `fable` model alias (D-10).
 

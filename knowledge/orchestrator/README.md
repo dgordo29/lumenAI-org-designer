@@ -16,11 +16,11 @@ Reference notes from the official Claude Code docs (code.claude.com/docs, retrie
 - `examples/02-handoff-and-routing.md`: a well-formed expert handoff (Done / Checks / Needs / Open questions) and the orchestrator's routing decision, including a request declined because it breaks D-15/D-11.
 
 ## How examples were verified
-Both examples are plans, not code, so they can't be executed. They were checked by hand against `docs/decisions.md` (D-01..D-16; re-checked 2026-12-11 against D-17..D-29, which changed only example 01's D-16 row for the D-28 control-label exemption), the review-pair table in `docs/expert-roster.md` and the handoff format in `.claude/agents/orchestrator.md`. Every agent name used as an owner or reviewer was checked by script (`test -f .claude/agents/<name>.md` for all 10 → all `ok`, 2026-12-11). Paths under `crew/fixtures/`, `evals/` and `src/lib/schemas/`, and the timings and test counts in example 02, are illustrative.
+Both examples are plans, not code, so they can't be executed. They were checked by hand against `docs/decisions.md` (D-01..D-16; re-checked 2026-12-11 against D-17..D-29, which changed only example 01's D-16 row for the D-28 control-label exemption), the review-pair table in `docs/expert-roster.md` and the handoff format in `.claude/agents/orchestrator.md`. Every agent name used as an owner or reviewer was checked by script (`test -f .claude/agents/<name>.md` for all 10 → all `ok`, 2026-12-11). Paths under `crew/fixtures/`, `evals/` and `src/lib/schemas/` (now `tests/evals/` and `netlify/functions/_lib/schemas/`, D-31, D-48), and the timings and test counts in example 02, are illustrative.
 
 ## Findings worth knowing (from the official docs)
 - Subagents Claude spawns start **in the background** by default; the orchestrator must wait for every completion notification before routing dependent work.
 - The orchestrator's brief is the expert's only task context (plus CLAUDE.md and preloaded skills).
 - Agent teams (if ever enabled) let experts message each other directly and **don't apply `skills:`**, both at odds with how this team is set up.
 - The official docs accept a `fable` model alias; D-10 forbids it.
-- Repo inconsistency spotted while planning: D-15 puts the sample at `site/sample/report.json`, while `docs/04-architecture.md` shows `site/data/sample-report.json`. Decisions win; the architect owns the doc fix.
+- Resolved by D-48 (2026-12-12): the sample is `site/sample/report.json`, served at `/sample/report.json`; doc 04 now agrees. Round three also added the 15th agent (`supabase-auth-engineer`, D-47), moved enforcing code to `netlify/functions/_lib/` (D-31) and created `docs/build-plan.md` (orchestrator-owned).

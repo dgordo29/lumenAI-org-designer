@@ -30,7 +30,7 @@ What this shows: the short list meta-agent runs before committing any change und
 ## D. Repo consistency
 - [ ] `docs/expert-roster.md` changed **first** (role, skills matrix, review pairs), then the files, all in one commit.
 - [ ] The agent's `knowledge/<name>/` folder exists or is requested from the orchestrator.
-- [ ] Decisions D-01..D-29 respected; anything that would change one goes to the owner as a question.
+- [ ] Decisions D-01..D-48 respected; anything that would change one goes to the owner as a question.
 - [ ] Commit message says what changed and what evidence prompted it (one change at a time).
 
 Verified: section A commands run on 2026-12-11 against the repo (`claude plugin validate .claude` → `√ Validation passed`, exit 0; the script → `48 passed, 0 failed`, exit 0) and against the examples and four deliberately broken agent files; full output in `knowledge/meta-agent/README.md`. Sections B–D are manual; each rule was checked against the official pages cited in `docs/`.

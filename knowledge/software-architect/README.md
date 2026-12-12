@@ -1,6 +1,6 @@
 # Knowledge: software-architect
 
-Reference notes from json-schema.org, zod.dev, typescriptlang.org, docs.netlify.com and platform.claude.com (retrieved 2026-12-11), plus checked examples, for whoever owns LumenAI's module boundaries, contracts and the diagnostic pipeline. `docs/decisions.md` (D-01 to D-29) overrides anything here.
+Reference notes from json-schema.org, zod.dev, typescriptlang.org, docs.netlify.com and platform.claude.com (retrieved 2026-12-11), plus checked examples, for whoever owns LumenAI's module boundaries, contracts and the diagnostic pipeline. `docs/decisions.md` (D-01 to D-48) overrides anything here.
 
 ## docs/
 - [docs/json-schema-core-keywords.md](docs/json-schema-core-keywords.md): `type`, `properties`, `required`, `additionalProperties`, `enum`/`const`, `pattern`, and array keywords.

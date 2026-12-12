@@ -38,7 +38,8 @@ Import style in the docs: `import * as z from "zod"`.
 - `z.fromJSONSchema()` exists but is **experimental**.
 
 ## What this means for LumenAI
-- zod is the **single source of truth** for every contract in `src/lib/schemas/`: types via
+- Round three (D-31): schemas live in `netlify/functions/_lib/schemas/`, and the crew wire schemas in `crew/*.md` are the source of truth for crew outputs (doc 04 §3); a test keeps the zod schemas in lockstep with them.
+- zod is the **single source of truth** for every other contract: types via
   `z.infer`, the JSON Schema via `z.toJSONSchema`, runtime validation via `safeParse`. Never
   hand-write a parallel JSON Schema.
 - docs/07 §2.2 says `zodToJsonSchema(schema)`; with zod 4 the native `z.toJSONSchema` replaces the
