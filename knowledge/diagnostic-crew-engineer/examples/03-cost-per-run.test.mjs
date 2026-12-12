@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { costFromUsage, estimateRun, cacheBreakEven, monthlyCaps, PER_RUN_ESTIMATE_USD } from './03-cost-per-run.mjs';
+import { costFromUsage, estimateRun, cacheBreakEven, PER_RUN_ESTIMATE_USD, runsAllowed, DIAG_CAPS } from './03-cost-per-run.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -58,11 +58,11 @@ test('prompt caching only pays off with at least one read inside the cache windo
   assert.equal(cacheBreakEven('claude-sonnet-5-5', 1500, 1).saves, true);
 });
 
-test('D-11/D-20 caps: 600 runs × $0.28 = $168; daily cap $10 covers 30 × $0.28 = $8.40', () => {
-  const c = monthlyCaps();
-  assert.equal(c.runs, 600);
-  assert.equal(c.spendUsd, 168);
-  assert.equal(c.dailyUsd, 10);
-  assert.ok(30 * c.perRunHigh <= c.dailyUsd);
-  close(30 * c.perRunHigh, 8.4);
+test('D-42 caps: $20/month allows about 64–71 runs at $0.28–$0.31; 15 runs/day fit $5/day', () => {
+  assert.deepEqual(DIAG_CAPS, { dailyUsd: 5, monthlyUsd: 20, globalDailyRuns: 15, userDailyRuns: 3 });
+  assert.equal(runsAllowed(0.28).perMonth, 71);
+  assert.equal(runsAllowed(0.31).perMonth, 64);
+  assert.equal(runsAllowed(0.11).perMonth, 181);
+  assert.equal(runsAllowed(0.31).dailyRunsFitSpend, true);   // 15 × 0.31 = 4.65 <= 5
+  close(15 * 0.31, 4.65);
 });

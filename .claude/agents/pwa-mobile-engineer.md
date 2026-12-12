@@ -27,12 +27,12 @@ You own `site/manifest.webmanifest`, `site/sw.js`, icons, install prompts, `site
 
 ## Responsibilities
 - Installability on Android/Chrome and iOS Safari (iOS share-sheet instructions; standalone detection).
-- Service worker: precache the shell, offline page, sample report and wage snapshot. `/api/*` is network-only, offline → 503 JSON (D-26). **Never cache** `/api/*`, POST requests, `/console*` or Supabase auth requests. Use a versioned update with a Reload prompt.
+- Service worker: precache the shell, offline page and sample report (never the wage snapshot, which is server-only, D-36). Offline, the app shows the sample report and live runs say the user is offline (D-44). The console can't edit `site/sw.js` or `site/manifest.webmanifest` (D-32). The owner tests on an iPhone; Android is covered by emulation (D-44). `/api/*` is network-only, offline → 503 JSON (D-26). **Never cache** `/api/*`, POST requests, `/console*` or Supabase auth requests. Use a versioned update with a Reload prompt.
 - Performance budgets and Lighthouse CI with the qa-engineer; real-device checks before each release.
 - Coordinate glass-effect performance fallbacks with Sable (via the orchestrator).
 
 ## Rules for every build-team agent
-- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-48 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - Stay inside the architecture: static PWA + Netlify Functions + build-time wage snapshot, no other servers (D-01). The app scopes and recommends; it never connects to a customer's systems (D-02).
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below; it routes work between experts.
 - Keep the docs you own current in the same commit as your change. Cite external facts with a URL.

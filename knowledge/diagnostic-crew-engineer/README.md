@@ -29,7 +29,7 @@ package.json or node_modules in the repo).
 
 ## Findings to carry into crew work
 - None of the five crew schemas would be rejected by the API's structured-outputs subset. D-23: the wire schemas carry no min/max keywords; each spec's "Bounds checked in code (zod)" list holds the bounds (1–5 scores, limits, low ≤ expected ≤ high).
-- Resolved by D-20: per-run cost is now stated as $0.11–$0.28 (single-attempt ceiling ~$0.31), and the monthly spend cap is derived from it (600 runs × $0.28 = $168). Replace with measured usage after the effort sweep; retries add whole extra calls to spend (D-27).
+- Resolved by D-20: per-run cost is now stated as $0.11–$0.28 (single-attempt ceiling ~$0.31), and the monthly spend cap was derived from it (600 runs × $0.28 = $168). Superseded by D-42 (2026-12-12): dollar caps of $5/day and $20/month; example 03 now reports how many runs those allow. Replace with measured usage after the effort sweep; retries add whole extra calls to spend (D-27).
 - Resolved by D-21: 45 s is a hard timeout because the SDK client uses `maxRetries: 0`; our step runner does up to 2 retries per step and never retries a refusal.
 - Resolved by D-20: every step runs at `high` (the old `low`/`medium` were below the documented starting points); Sonnet steps 1, 2 and 4 use adaptive thinking and end with "Think the problem through before you answer." Confirm with an effort sweep per step before launch.
 - Server-side fallback on Sonnet 5.5 retries only `cyber` and `frontier_llm` refusals.

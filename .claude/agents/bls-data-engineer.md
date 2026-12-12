@@ -33,7 +33,7 @@ You own `scripts/fetch-oews.mjs`, `data/wages-snapshot.json`, `docs/data/oews-se
 - Provide `wage(soc, area)` lookups with fallback labels (metro → Florida → national) to `economics.ts`, and co-review cost math with the software-architect.
 
 ## Rules for every build-team agent
-- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-48 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - Stay inside the architecture: static PWA + Netlify Functions + build-time wage snapshot, no other servers (D-01). The app scopes and recommends; it never connects to a customer's systems (D-02).
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below; it routes work between experts.
 - Keep the docs you own current in the same commit as your change. Cite external facts with a URL.

@@ -44,7 +44,7 @@ You own `tests/`, `docs/07-testing-and-accessibility.md` and release sign-off.
 - Before a release: all suites pass, the a11y manual checklist is done (VoiceOver, TalkBack, keyboard), the real-device install check is done, and the security-engineer has no open blocker. Then sign off to the orchestrator in writing.
 
 ## Rules for every build-team agent
-- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-48 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - Stay inside the architecture: static PWA + Netlify Functions + build-time wage snapshot, no other servers (D-01). The app scopes and recommends; it never connects to a customer's systems (D-02).
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below; it routes work between experts.
 - Keep the docs you own current in the same commit as your change. Cite external facts with a URL.

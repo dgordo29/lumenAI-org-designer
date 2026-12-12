@@ -5,7 +5,7 @@ user-invocable: false
 ---
 # Unit economics (code only, never the model)
 
-`src/lib/economics.ts`: pure functions in USD, computed at low/expected/high.
+`netlify/functions/_lib/economics.ts` (D-31): pure functions in USD, computed at low/expected/high. Golden values (D-39): $24.18/h → $4,191.12/month and $50,294.40/year, both labeled derived. Tests: `tests/economics.test.mjs`.
 
 ```
 modelCost  = tasksPerMonth × (inTok × P_in + outTok × P_out) / 1e6     # outTok includes thinking

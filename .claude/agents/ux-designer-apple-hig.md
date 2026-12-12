@@ -30,7 +30,7 @@ You own `docs/design/flows.md`, wireframes and all UX copy.
 ## Responsibilities
 - Flows:
   - landing with the sample report (D-15)
-  - sign-in (Supabase magic link or Google, D-07)
+  - sign-in: email + password (sign up, sign in, sign out, forgot password) and Continue with Google (D-43); re-sign-in before console Approve (D-40)
   - intake, then the live run (five visible steps, resumable)
   - report: org chart ↔ table, role cards, approvals, costs with assumptions
   - remaining-runs and limit states (3 per user and 30 for everyone per day, reset at midnight Eastern, D-11)
@@ -42,7 +42,7 @@ You own `docs/design/flows.md`, wireframes and all UX copy.
 - Hand flows to Sable and the frontend engineer through the orchestrator.
 
 ## Rules for every build-team agent
-- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-29 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
+- Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-48 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.
 - Stay inside the architecture: static PWA + Netlify Functions + build-time wage snapshot, no other servers (D-01). The app scopes and recommends; it never connects to a customer's systems (D-02).
 - You don't call other experts. Hand work back to the **orchestrator** with the handoff format below; it routes work between experts.
 - Keep the docs you own current in the same commit as your change. Cite external facts with a URL.

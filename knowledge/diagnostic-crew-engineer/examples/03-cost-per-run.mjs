@@ -2,13 +2,13 @@
 //
 // What it shows: estimating what ONE diagnostic run (5 crew steps) costs LumenAI in Claude API
 // usage, from token counts and the official per-MTok prices. Its numbers are the source of the
-// D-20 estimate in docs/decisions.md: $0.11–$0.28 per run (ceiling ~$0.31), and the D-11 caps
-// MONTHLY_RUN_CAP=600 and MONTHLY_SPEND_CAP_USD = 600 × $0.28 = $168.
+// D-20 estimate in docs/decisions.md: $0.11–$0.28 per run (ceiling ~$0.31). The D-42 caps
+// (2026-12-12) are dollar caps: diagnostics $5/day and $20/month, 15 runs/day; no monthly run cap.
 //
 // Two functions:
 //   costFromUsage(model, usage, opts)  → USD for one response, from the API's `usage` object
 //                                        (input, output, cache write, cache read tokens). Use this
-//                                        for the D-11 spend ledger with REAL usage after each step.
+//                                        for the D-42 spend ledger with REAL usage after each call.
 //   estimateRun(scenarios)             → low/high per run from assumed token ranges per step,
 //                                        plus a ceiling where every step uses its full max_tokens.
 //
@@ -25,8 +25,9 @@
 //
 // Run:  node knowledge/diagnostic-crew-engineer/examples/03-cost-per-run.mjs   (prints the table)
 // Verified: node --test 03-cost-per-run.test.mjs → 8 passed, 0 failed; CLI run → low $0.111,
-//   high $0.283, ceiling $0.314 per run (D-20: $0.11–$0.28, ~$0.31); caps 600 × $0.28 = $168,
-//   30 × $0.28 = $8.40 ≤ $10/day. Re-run 2026-12-11 (Node 22.23.5). No dependencies.
+//   high $0.283, ceiling $0.314 per run (D-20: $0.11–$0.28, ~$0.31); D-42: $20/month allows
+//   63 runs at the ceiling and 71 at $0.28; 15 × $0.314 = $4.71 <= $5/day. Re-run 2026-12-12
+//   (Node 22.23.5) after the D-42 caps. No dependencies.
 // Retries (D-27) add whole extra calls to the spend ledger; the per-run range assumes none.
 
 import { fileURLToPath } from 'node:url';
@@ -81,10 +82,12 @@ export function estimateRun(scenarios = CREW_SCENARIOS) {
   return { rows, low: sum('low'), high: sum('high'), ceiling: sum('ceiling') };
 }
 
-/** D-11/D-20 caps: spend cap = run cap × the high end of the per-run estimate, rounded to cents. */
+/** D-42 caps (2026-12-12): dollar caps bind; returns how many runs each cap allows at a per-run cost. */
 export const PER_RUN_ESTIMATE_USD = { low: 0.11, high: 0.28 };
-export function monthlyCaps(runs = 600, perRunHigh = PER_RUN_ESTIMATE_USD.high) {
-  return { runs, perRunHigh, spendUsd: Math.round(runs * perRunHigh * 100) / 100, dailyUsd: 10 };
+export const DIAG_CAPS = { dailyUsd: 5, monthlyUsd: 20, globalDailyRuns: 15, userDailyRuns: 3 };
+export function runsAllowed(perRunUsd, caps = DIAG_CAPS) {
+  return { perMonth: Math.floor(caps.monthlyUsd / perRunUsd), perDayBySpend: Math.floor(caps.dailyUsd / perRunUsd),
+           dailyRunsFitSpend: caps.globalDailyRuns * perRunUsd <= caps.dailyUsd };
 }
 
 /** Break-even for caching a prefix of `tokens` on `model` with a 5-minute write. */
@@ -104,10 +107,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`${x.step}     ${x.model.padEnd(18)} ${`${x.input[0]}-${x.input[1]}`.padEnd(14)} ${`${x.output[0]}-${x.output[1]}`.padEnd(14)} ${f(x.low)}   ${f(x.high)}   ${f(x.ceiling)}`);
   }
   console.log(`\nper run: low ${f(r.low)}  high ${f(r.high)}  single-attempt ceiling ${f(r.ceiling)}`);
-  console.log('decisions.md (D-20) estimate: $0.11–$0.28 per run; at 30 runs/day: $3.30–$8.40');
-  const cap = monthlyCaps();
-  console.log(`D-11 monthly caps: ${cap.runs} runs × $${cap.perRunHigh} = $${cap.spendUsd} (MONTHLY_SPEND_CAP_USD); DAILY_CAP_USD=$${cap.dailyUsd} vs 30 × $${cap.perRunHigh} = $${(30 * cap.perRunHigh).toFixed(2)}`);
-  console.log(`this estimate at 30 runs/day: ${f(30 * r.low)}–${f(30 * r.high)}; ceiling ${f(30 * r.ceiling)}`);
+  console.log('decisions.md (D-20) estimate: $0.11–$0.28 per run; at 15 runs/day (D-42): $1.65–$4.20');
+  for (const [label, usd] of [['low', r.low], ['high', r.high], ['ceiling', r.ceiling]]) {
+    const a = runsAllowed(usd);
+    console.log(`D-42 at ${label} ${f(usd)}: $20/month allows ${a.perMonth} runs; 15/day fits $5/day: ${a.dailyRunsFitSpend}`);
+  }
   const c = cacheBreakEven('claude-sonnet-5-5', 1500, 0);
   console.log(`caching a 1,500-token Sonnet prefix with no reuse inside 5 min: ${f(c.cached)} vs ${f(c.uncached)} uncached (costs more)`);
 }

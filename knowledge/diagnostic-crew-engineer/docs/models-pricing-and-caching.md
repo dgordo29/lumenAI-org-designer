@@ -57,9 +57,9 @@ The docs also list Claude Fable 5.2 / Mythos models; D-10 forbids them. Never us
   calls never reach) with the source URL and retrieval date; costs are labeled estimates (D-16).
 - Per-run estimate (`examples/03-cost-per-run.mjs`, assumed tokens): **$0.111–$0.283**, single-
   attempt ceiling **$0.314** (every step hitting `max_tokens`). Resolved by D-20: decisions.md now
-  says **$0.11–$0.28** per run (worst case ~$0.31), replacing the old $0.10–$0.25. At 30 runs/day
-  that is $3.30–$8.40 (ceiling ~$9.43) before retries. D-11 caps: `MONTHLY_RUN_CAP=600`,
-  `MONTHLY_SPEND_CAP_USD=168` (600 × $0.28), `DAILY_CAP_USD=10`. Retries (D-27) add whole extra
+  says **$0.11–$0.28** per run (worst case ~$0.31), replacing the old $0.10–$0.25. At 15 runs/day
+  (D-42) that is $1.65–$4.20 (ceiling ~$4.71) before retries. D-42 caps (2026-12-12): diagnostics
+  $5/day and $20/month, no monthly run cap ($20 is about 64–71 runs at $0.28–$0.31). Retries (D-27) add whole extra
   calls to spend; replace the estimate with measured usage after the effort sweep (high effort
   uses more output tokens).
 - Caching: each crew system prompt is reused only when another run arrives within 5 minutes.
