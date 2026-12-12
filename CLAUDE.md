@@ -11,7 +11,7 @@ The app **scopes and recommends; it never connects to a customer's real systems*
 **Stack:** a static front end, Netlify Functions for the Claude and GitHub calls and for running the crew, Netlify Blobs, a build-time BLS wage snapshot, and Supabase Auth. There are no other servers.
 
 ## Read first
-- [`docs/decisions.md`](docs/decisions.md): owner decisions D-01 to D-29. **They override every other doc.**
+- [`docs/decisions.md`](docs/decisions.md): owner decisions D-01 to D-30. **They override every other doc.**
 - [`docs/README.md`](docs/README.md): the research docs index.
 - [`docs/expert-roster.md`](docs/expert-roster.md): every role and the skills matrix.
 
