@@ -19,6 +19,11 @@ trap 'dropdb -U "$su" --if-exists "$db"; rm -f "$tmp"' EXIT
 fail() { echo "FAIL $*"; exit 1; }
 
 command psql -X -q -v ON_ERROR_STOP=1 -U "$su" -d "$db" -f "$here/shim.sql"
+# Password auth (CI's postgres service container uses scram over TCP): give the test-only owner role the
+# same throwaway password as PGPASSWORD so its connections log in too. Local trust/peer setups skip this.
+if [ -n "${PGPASSWORD:-}" ]; then
+  printf '%s\n' "alter role $owner password :'pw';" | command psql -X -q -v ON_ERROR_STOP=1 -v pw="$PGPASSWORD" -U "$su" -d "$db"
+fi
 psql() { command psql -X -q -v ON_ERROR_STOP=1 -U "$owner" "$@"; }
 [ "$(psql -d "$db" -tA -c "select rolsuper::text || rolbypassrls::text from pg_roles where rolname = current_user")" = falsetrue ] \
   || fail "migrations must run as a non-superuser with BYPASSRLS, like Supabase's postgres role"
