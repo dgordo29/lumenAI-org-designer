@@ -39,7 +39,7 @@ Resuming a finished subagent takes a fresh slot without checking the limit. Nest
 
 ## What this means for LumenAI
 - "Launch every ready expert in one message" works: each Agent call starts a background subagent, so independent experts (e.g. Wren and bls-data-engineer) run at the same time. The orchestrator must **wait for all completion notifications** before routing the next dependent step or reporting status.
-- 13 experts at once fits under the default 20-slot limit; there is no need to change it.
+- 14 experts at once (15 agents including the orchestrator, D-47) fits under the default 20-slot limit; there is no need to change it.
 - The experts' tools (`Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch`) all survive the background filter, so running them in the background loses nothing.
 - Experts don't list `Agent`, so they can't nest. Only the orchestrator delegates (CLAUDE.md: "Only the orchestrator has the Agent tool").
 - Parallel experts editing the same file will collide. Give parallel tasks disjoint file sets, or use worktrees (see `worktrees-parallel-work.md`).

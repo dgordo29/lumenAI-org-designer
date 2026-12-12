@@ -14,7 +14,7 @@ Every agent's model ("brain"), first name and personality, for both groups. Deci
 | Model (`model:` value) | Claude API model ID | Price per million tokens (input / output) | Used by |
 |---|---|---|---|
 | `opus` | `claude-opus-5-5` | $4 / $20 | 5 build agents |
-| `sonnet` | `claude-sonnet-5-5` | $2 / $10 | 9 build agents, crew steps 1, 2, 4 |
+| `sonnet` | `claude-sonnet-5-5` | $2 / $10 | 10 build agents (D-47), crew steps 1, 2, 4 |
 | `haiku` | `claude-haiku-5-5` | $0.10 / $0.50 (from) | crew steps 3, 5 |
 
 - Build-team files use the aliases, because D-10 allows only `opus`, `sonnet`, `haiku` and `inherit`. In Claude Code an alias runs the current model of that family. If the main session already runs that family, a subagent alias uses the main session's exact version. On 2026-12-11 the aliases correspond to the IDs above. The `fable` alias is never used (D-10, checked in CI by `scripts/check-agent-frontmatter.py`).
@@ -38,6 +38,7 @@ Every agent's model ("brain"), first name and personality, for both groups. Deci
 | `qa-engineer` | build | Piper | sonnet | Writes and runs tests; the evidence is in the results, not in the model's judgment. | Friendly but unbudgeable. Cheerful bearer of bad news, always with steps to reproduce. | [`knowledge/qa-engineer/`](../knowledge/qa-engineer/) |
 | `smb-operations-analyst` | build | Rosa | sonnet | Judges whether crew outputs are realistic. It needs good judgment and domain sense, but its reviews are advisory and checked against sources. | Seasoned small-business operator turned analyst. Plain-spoken, protective of owners' time, allergic to hype. | [`knowledge/smb-operations-analyst/`](../knowledge/smb-operations-analyst/) |
 | `ui-designer-apple-liquid-glass` | build | Sable | sonnet | Visual design to Apple's guidelines, with contrast tests. Strong design work, reviewed by Wren and QA. | Elegant, opinionated and warm. Trades a beautiful blur for legible text every time. | [`knowledge/ui-designer-apple-liquid-glass/`](../knowledge/ui-designer-apple-liquid-glass/) |
+| `supabase-auth-engineer` | build | Hollis | sonnet | Auth design, RLS policies and token checks follow official Supabase patterns and are proven by tests (SQL on Postgres, `node --test`); every change is reviewed by the security-engineer on opus, so sonnet's work is double-checked where a miss would hurt (D-47). | Careful, literal and quietly stubborn about access. Trusts a policy only after watching it refuse the wrong user. | [`knowledge/supabase-auth-engineer/`](../knowledge/supabase-auth-engineer/) |
 | `ux-designer-apple-hig` | build | Wren | sonnet | Flows and plain-language copy to Apple's guidelines, checked by a banned-words test and reviewed by Sable and QA. | Quietly curious and empathetic. Writes words a tired person understands the first time. | [`knowledge/ux-designer-apple-hig/`](../knowledge/ux-designer-apple-hig/) |
 
 ## Diagnostic crew (public on the Meet the Crew page)

@@ -6,6 +6,8 @@ The app isn't built yet. This repository holds the decisions, research docs, bui
 
 - [`docs/decisions.md`](docs/decisions.md): owner decisions (they override everything else)
 - [`docs/README.md`](docs/README.md): research docs index
+- [`docs/build-plan.md`](docs/build-plan.md): the order the app gets built in
+- [`docs/08-auth-and-roles.md`](docs/08-auth-and-roles.md): Supabase sign-in, roles and run limits
 - [`CLAUDE.md`](CLAUDE.md): how the build team and the diagnostic crew work
 
 ## Netlify Free plan: deploy budget
@@ -16,9 +18,11 @@ To stretch the budget, `netlify.toml` has an `ignore` rule (`scripts/netlify-ign
 
 ## Wage data
 
-The wage snapshot comes from the BLS Public Data API v1 (no key) for 44 occupations in 10 Florida metros, Florida statewide and the nation: 23 of the 25 daily v1 queries. Run it from GitHub: **Actions → Refresh wage snapshot → Run workflow**. It opens a pull request with `data/wages-snapshot.json` and a report. Turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* first.
+The wage snapshot comes from the BLS Public Data API v1 (no key) for 44 occupations in 10 Florida metros, Florida statewide and the nation: 23 of the 25 daily v1 queries. Run it from GitHub: **Actions → Refresh wage snapshot → Run workflow**. It opens a pull request with `data/wages-snapshot.json` and a report. If BLS stops it early (daily limit, blocked runner), it saves a resume cursor in the Actions cache and fills the gaps from the OEWS download files, then PayCrunch (D-38); run it again the next day if the report says cells are still missing. The snapshot is read only by Netlify Functions, never by the browser (D-36). Turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* first.
 
 ## Before deploying
 
 - Replace `YOUR-PROJECT-REF` in `site/_headers` with your Supabase project ref (D-18).
-- Set `ANTHROPIC_API_KEY`, the GitHub token and the Supabase values in the Netlify UI, never in files.
+- Set these in the Netlify UI (production context, "Contains secret values"), never in files (D-41): `ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY_CONSOLE`, `GITHUB_TOKEN` (the fine-grained PAT, D-14), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, plus the caps in D-42.
+- Set up Supabase as in [doc 08](docs/08-auth-and-roles.md) §2 and §3, apply the migration, and make your own account `super_admin`.
+- In the Anthropic Console, give the diagnostics and console workspaces monthly limits just above $20 and $10 (D-42).
