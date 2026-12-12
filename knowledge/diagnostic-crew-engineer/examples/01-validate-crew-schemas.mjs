@@ -32,6 +32,8 @@
 //   errors, 5/5 samples valid, 5/5 specs pass the round-two checks, negative test caught 8 problems;
 //   exit 0. Re-run 2026-12-11 after the D-20/D-21/D-23 crew updates (Node 22.23.5, ajv 8.20.0). The
 //   spec check was also run on the pre-update 02-org-designer.md and reported all 5 problems.
+//   Re-run 2026-12-12 after round three (steps 1 and 4 at schema v2, publishesPublicContent,
+//   public_content gate; samples updated): 5/5 compile, 0 API-subset errors, 5/5 samples valid.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';

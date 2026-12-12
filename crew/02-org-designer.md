@@ -54,6 +54,12 @@ recognize; don't invent departments. For each agent or hybrid role, choose the c
 from the occupations list. For human roles, use a SOC code from the list only if one fits;
 otherwise null.
 
+Only create roles for work the description shows. Never invent a manager role (for example a
+"Property Manager" or an "AI Property Manager") that the owner didn't list. Licensed work stays
+with people: never put a licensed occupation (real estate brokers 41-9021, real estate sales
+agents 41-9022, property managers 11-9141) on an agent or hybrid role. Tenant or applicant
+screening decisions are human; an agent may only gather documents for a person to decide.
+If the owner wrote a dollar limit, call it "the owner-set limit".
 Explain each verdict in one plain sentence. Never write any money amount, wage or cost.
 At most 12 roles. Return only JSON matching the schema.
 Think the problem through before you answer.
@@ -100,7 +106,9 @@ Think the problem through before you answer.
 - Agent and hybrid roles must have a `socCode` from the 44-occupation list (D-19); human roles must have a listed code or null.
 - Staffing consistency check: an `agent` role containing a task labeled below agent-staffed, or a task with `movesMoney`, `sendsExternalMessages` or `legalOrTax`, is downgraded to `hybrid` **in code**, and a note records why.
 - **Code builds the org chart** (nodes and edges) from `ownerTitle` and `reportsTo`; the model doesn't draw it.
-- No money fields; currency-pattern check on text fields.
+- **Licensed occupations (D-46):** an `agent` or `hybrid` role with SOC 41-9021, 41-9022 or 11-9141 fails validation (retried); these codes are allowed on human roles only.
+- No money fields; currency-pattern check on **output** text fields only (D-45). Owner-written amounts in the description are valid input.
+- **Cap variant (Rosa's mistake 10):** the 12-role cap holds for the default run. A business with more than 30 tasks or more than 12 staff may need more; the eval case `pm-delray-14` records whether 12 is tight, and a larger variant (≤ 16 roles, `max_tokens` 10,000) is to be measured in the per-step sweep before it ships. It is not enabled yet.
 
 ## Bounds checked in code (zod) (D-23)
 The schema above is the wire schema sent in `output_config.format`: it has no `minimum`, `maximum`, `exclusive*`, `multipleOf`, `minLength`, `maxLength`, `maxItems` or `minItems`. These bounds are enforced by zod after parsing; a violation counts as a validation failure (see Retries).
@@ -113,6 +121,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: round three (D-45, D-46): no invented manager roles (Rosa's mistake 1); licensed SOCs 41-9021, 41-9022, 11-9141 only on human roles (mistake 4); screening decisions stay human (mistake 5); output-only currency check; larger-cap variant noted, not enabled (mistake 10). Schema unchanged (v1).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27), occupation list 40 → 44 (D-19). Schema unchanged (v1).
 - 2026-12-11: added display name **Felix**, public personality and model rationale (D-30). Model unchanged.

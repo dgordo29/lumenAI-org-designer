@@ -8,7 +8,7 @@ thinking: adaptive
 max_tokens: 8000
 target_p95_seconds: 30
 hard_timeout_seconds: 45
-output_schema_version: "1"
+output_schema_version: "2"
 ---
 
 # Process Archaeologist (crew step 1)
@@ -33,6 +33,7 @@ Dig the business's real processes and recurring tasks out of the owner's plain-l
 | `headcountHint` | Optional form field | Integer or null |
 | `metroAreaCode` | Optional form dropdown | One of the 10 Florida metro codes (`0033100`, `0045300`, `0036740`, `0027260`, `0035840`, `0015980`, `0029460`, `0019660`, `0037340`, `0038940`) or null |
 | `metroList` | `data/wages-snapshot.json` areas | Codes and names, so the model can match a city named in the text |
+| `placeHints` | `netlify/functions/_generated/place-hints.json`, built from BLS `area_definitions_m2025.xlsx` (doc 02 §10 item 4) | City and county → metro code table (D-45). Any Florida place not in the table maps to Florida statewide `1200000`, never to a nearby metro. |
 
 ## System prompt
 ```
@@ -57,7 +58,17 @@ Score each task on the readiness rubric, 1 = poor fit for an AI agent, 5 = stron
   (5 = fully reversible), regulatoryExposure (5 = none), humanTouch (5 = customer doesn't
   care who does it).
 
+The owner may write dollar amounts (for example "repairs over $500 need my OK"). Read them to
+understand the business, but never copy an amount into your output: write "the owner-set limit"
+instead (for example "repairs above the owner-set limit need the owner's approval").
 Never write any money amount, wage, price or cost. Counts and minutes only.
+
+Location: set business.metroAreaCode from placeHints when the description names a city or
+county in the table. A Florida place that is not in the table gets "1200000" (Florida
+statewide); never pick the nearest metro. If no place is named, use null.
+
+Set publishesPublicContent for tasks that publish anything the public sees (listings, ads,
+social posts, website or review replies) or change ad spend.
 Limits: at most 10 processes, 40 tasks in total, 15 assumptions, 6 gaps. Keep each text
 field under 200 characters. Return only JSON matching the schema.
 Think the problem through before you answer.
@@ -72,7 +83,7 @@ Think the problem through before you answer.
   "additionalProperties": false,
   "required": ["schemaVersion", "business", "processes", "assumptions", "gaps", "inputFlags"],
   "properties": {
-    "schemaVersion": { "type": "string", "enum": ["1"] },
+    "schemaVersion": { "type": "string", "enum": ["2"] },
     "business": {
       "type": "object",
       "additionalProperties": false,
@@ -105,7 +116,7 @@ Think the problem through before you answer.
               "required": ["id", "name", "description", "frequency", "occurrencesPerMonth",
                            "minutesPerOccurrence", "systemsMentioned", "customerFacing",
                            "movesMoney", "sendsExternalMessages", "legalOrTax", "personalData",
-                           "readiness"],
+                           "publishesPublicContent", "readiness"],
               "properties": {
                 "id": { "type": "string", "description": "T1, T2, ... unique across all processes" },
                 "name": { "type": "string" },
@@ -119,6 +130,7 @@ Think the problem through before you answer.
                 "sendsExternalMessages": { "type": "boolean" },
                 "legalOrTax": { "type": "boolean" },
                 "personalData": { "type": "boolean" },
+                "publishesPublicContent": { "type": "boolean", "description": "Publishes public content or changes ad spend (doc 01 §4 hard gate 6, D-45)" },
                 "readiness": {
                   "type": "object",
                   "additionalProperties": false,
@@ -177,9 +189,9 @@ Think the problem through before you answer.
 - `stop_reason` must be `end_turn`. On `max_tokens` the step is retried (see Retries); on `refusal` it fails with a resumable error.
 - Every readiness score is an integer from 1 to 5. Occurrences are ≥ 0 and ≤ 20,000; minutes are > 0 and ≤ 480.
 - Limits: ≤ 10 processes, ≤ 40 tasks, ≤ 15 assumptions, ≤ 6 gaps. IDs are unique; every `appliesTo` ID exists.
-- `metroAreaCode`, if set, must be one of the 10 metro codes. The user's dropdown choice wins over the model's guess.
+- `metroAreaCode`, if set, must be one of the 10 metro codes or `1200000` (Florida statewide, D-45). The user's dropdown choice wins over the model's guess. Code re-checks the guess against `placeHints`: if the description names a place in the table and the model chose a different code, code uses the table's code and notes it in `assumptions`; a Florida place outside the table always becomes `1200000`.
 - **Code computes**, for each task, the weighted readiness composite (weights V 1.0, R 1.5, D 1.5, E 1.5, X 1.0, G 1.0, H 0.5) and its label (≥ 4.0 agent-staffed, 3.0–3.9 agent-drafted/human-approved, 2.0–2.9 human-led/agent-assisted, < 2.0 human only). These are passed to step 2.
-- No money: the schema has no currency fields, and a check rejects any text field matching a currency pattern (`$`, `USD`, "per hour" amounts).
+- No money **in the output** (D-45): the schema has no currency fields, and a check rejects any **output** text field matching a currency pattern (`$`, `USD`, "per hour" amounts). The check never runs on the business description: amounts the owner writes are valid input and pass input validation (80–6,000 characters, D-48). Outputs refer to them as "the owner-set limit". A currency match in the output counts as a validation failure and is retried (up to 2 retries), so the prompt line above keeps that from looping.
 - If `inputFlags` contains `contains_instructions`, the UI shows a notice. If it contains `not_a_small_business` or `off_topic` and there are no processes, the run stops without charging another step.
 
 ## Bounds checked in code (zod) (D-23)
@@ -195,6 +207,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: round three (D-45, D-46): owner-written dollar amounts are allowed in the input, outputs say "the owner-set limit", the currency check runs on output text only (fixes Rosa's mistake 8); `placeHints` input with the statewide fallback for places outside the 10 metros (mistake 3); new task flag `publishesPublicContent` for hard gate 6. **Schema v2** (new required field). Eval case: `tests/evals/businesses/pm-delray-14.json`.
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).
 - 2026-12-11: added display name **Margo**, public personality and model rationale (D-30). Model unchanged.

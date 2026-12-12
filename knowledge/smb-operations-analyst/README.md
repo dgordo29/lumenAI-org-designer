@@ -34,6 +34,9 @@ were retrieved on 2026-12-11.
   occupancy, maintenance-volume and technician-capacity claims, and asserts every composite
   and label in example 01.
 
+## Eval case (round three, 2026-12-12)
+- `tests/evals/businesses/pm-delray-14.json` (D-46): the Delray Beach property manager (owner-broker plus 14 staff, ~600 units on AppFolio, connector unverified, $500 repair limit), Rosa's 12 roles R1–R12 and her 12 crew mistakes M1–M12 as checks, with injection, vague, too-short and voice-memo variants. Test case only; Bayside Keys stays the public sample (D-15). The M2 work-order band (0.2–1.5 per unit per month) is an **unsourced assumption** for Rosa to confirm.
+
 ## How examples were verified
 
 - **03** was run with `node knowledge/smb-operations-analyst/examples/03-volume-sanity-check.mjs`

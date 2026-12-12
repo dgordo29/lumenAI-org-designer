@@ -129,8 +129,10 @@ The Process Archaeologist scores each task (not each role). The Approval Officer
 3. Files with a government body (tax, licensing, employment).
 4. Makes or communicates an employment decision (hire, fire, discipline, pay).
 5. Commits the business contractually (quotes, discounts beyond policy, signatures).
-6. Publishes public content or changes ad spend.
+6. Publishes public content or changes ad spend. (Step 4 `hardGate` value `public_content`; step 1 sets the task flag `publishesPublicContent`. Added 2026-12-12, D-45.)
 7. Touches regulated personal data (health, financial account numbers, SSNs).
+
+Owner-written dollar thresholds (for example "repairs over $500") are allowed in the description; the crew never repeats the amount and calls it "the owner-set limit" (D-45).
 
 Any task with E = 1 or X = 1 cannot be labeled "Agent-staffed," whatever its composite score. Record *why* each gate fired so the owner sees the reasoning.
 

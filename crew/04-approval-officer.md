@@ -8,7 +8,7 @@ thinking: adaptive
 max_tokens: 8000
 target_p95_seconds: 30
 hard_timeout_seconds: 45
-output_schema_version: "1"
+output_schema_version: "2"
 ---
 
 # Approval Officer (crew step 4)
@@ -32,7 +32,7 @@ Place a human approval gate wherever an agent's mistake would be costly or hard 
 | `business`, tasks with risk flags and readiness labels | Step 1 + code |
 | `roles[]`, `ownerTitle` | Step 2 |
 | `roleConnectors[]` with code-added `highRisk` flags | Step 3 + code |
-| `hardGateList` | Static: `money_movement`, `external_message`, `legal_tax`, `hiring`, `contract_pricing`, `personal_data`, `record_deletion` |
+| `hardGateList` | Static: `money_movement`, `external_message`, `legal_tax`, `hiring`, `contract_pricing`, `personal_data`, `record_deletion`, `public_content` (D-45; doc 01 §4 hard gate 6) |
 
 ## System prompt
 ```
@@ -42,7 +42,8 @@ help a small business (5–50 people) and never connects to its systems.
 For every agent and hybrid role, decide where a person must approve the agent's work before it
 takes effect. You must add a gate for every task that moves money, sends messages outside the
 business in its name, involves legal or tax matters, hiring or discipline, contracts or pricing
-commitments, disclosure of personal data, or deleting records. Use the matching hardGate value.
+commitments, disclosure of personal data, deleting records, or publishing public content or
+changing ad spend. Use the matching hardGate value.
 You may add other gates where a mistake would be costly or hard to undo.
 
 The approver is always a person: the owner or a human or hybrid role. Never an agent. Say what
@@ -51,7 +52,9 @@ batched, and estimate review minutes per occurrence. Prefer batch review for hig
 low-risk drafts and per-item review for anything irreversible.
 
 Then list each agent or hybrid role's main risks with a practical mitigation, and one safe first
-pilot step (for example "drafts only for two weeks, nothing sent"). Never write money amounts.
+pilot step (for example "drafts only for two weeks, nothing sent"). Never write money amounts:
+if the owner set a dollar limit, the trigger says "above the owner-set limit" (for example
+"before any repair above the owner-set limit is approved").
 At most 20 gates, 3 risks per role. Return only JSON matching the schema.
 Think the problem through before you answer.
 ```
@@ -65,7 +68,7 @@ Think the problem through before you answer.
   "additionalProperties": false,
   "required": ["schemaVersion", "gates", "roleRisks", "pilotSuggestions"],
   "properties": {
-    "schemaVersion": { "type": "string", "enum": ["1"] },
+    "schemaVersion": { "type": "string", "enum": ["2"] },
     "gates": {
       "type": "array",
       "items": {
@@ -79,7 +82,7 @@ Think the problem through before you answer.
           "taskIds": { "type": "array", "items": { "type": "string" } },
           "trigger": { "type": "string", "description": "When the gate fires, e.g. 'before any rent refund is issued'" },
           "gateType": { "type": "string", "enum": ["pre_send_review", "pre_payment_approval", "pre_filing_review", "pre_commit_review", "exception_escalation", "periodic_audit"] },
-          "hardGate": { "type": ["string", "null"], "enum": ["money_movement", "external_message", "legal_tax", "hiring", "contract_pricing", "personal_data", "record_deletion", null] },
+          "hardGate": { "type": ["string", "null"], "enum": ["money_movement", "external_message", "legal_tax", "hiring", "contract_pricing", "personal_data", "record_deletion", "public_content", null] },
           "approverRoleId": { "type": "string", "description": "\"owner\" or a human/hybrid role id" },
           "whatApproverSees": { "type": "string" },
           "reversibility": { "type": "string", "enum": ["reversible", "hard_to_reverse", "irreversible"] },
@@ -120,10 +123,11 @@ Think the problem through before you answer.
 
 ## Rules enforced in code after the call
 - `stop_reason` must be `end_turn`.
-- **Coverage check:** every task in an agent or hybrid role with `movesMoney`, `sendsExternalMessages`, `legalOrTax` or `personalData`, and every connector flagged `highRisk`, is covered by a gate with the matching `hardGate`. If one is missing, code adds a default gate (`approverRoleId: "owner"`, review minutes from `pricing.json` defaults) and notes that it was added automatically.
+- **Coverage check:** every task in an agent or hybrid role with `movesMoney`, `sendsExternalMessages`, `legalOrTax`, `personalData` or `publishesPublicContent` (→ `public_content`, D-45), and every connector flagged `highRisk`, is covered by a gate with the matching `hardGate`. If one is missing, code adds a default gate (`approverRoleId: "owner"`, review minutes from `pricing.json` defaults) and notes that it was added automatically.
 - `approverRoleId` is `"owner"` or a human or hybrid role, never an agent role. IDs are unique; task and role IDs exist.
 - Review minutes are > 0 and ≤ 120. ≤ 20 gates, ≤ 3 risks per role.
-- Review minutes × gate occurrences feed the human-review cost in `economics.ts`. The model never prices them.
+- Review minutes × gate occurrences feed the human-review cost in `netlify/functions/_lib/economics.ts` (D-31). The model never prices them.
+- No money in the output: the currency-pattern check runs on output text only (D-45). Gates describe owner-stated thresholds as "the owner-set limit".
 
 ## Bounds checked in code (zod) (D-23)
 The schema above is the wire schema sent in `output_config.format`: it has no `minimum`, `maximum`, `exclusive*`, `multipleOf`, `minLength`, `maxLength`, `maxItems` or `minItems`. These bounds are enforced by zod after parsing; a violation counts as a validation failure (see Retries).
@@ -137,6 +141,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: round three (D-45): `public_content` hard gate (doc 01 §4 hard gate 6) in the list, prompt, enum and coverage check; "the owner-set limit" wording; output-only currency check. **Schema v2** (new enum value).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).
 - 2026-12-11: added display name **Grace**, public personality and model rationale (D-30). Model unchanged.

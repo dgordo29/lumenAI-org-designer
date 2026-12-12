@@ -23,7 +23,7 @@ output_schema_version: "1"
 The name and personality are for the public Meet the Crew page and the run progress UI only. They are **not** part of the system prompt, so they never change the JSON output. The page says plainly that the crew are AI agents.
 
 ## Job
-Estimate the **workload** of each agent and hybrid role as low / expected / high ranges: how many tasks the agent handles a month, how many tokens each task takes, and how much human review and oversight time it needs. **It produces no money.** `src/lib/economics.ts` turns these numbers into estimated monthly agent costs using `data/pricing.json`, and compares them with the local median wage from the BLS snapshot (monthly = hourly × 173.33, labeled derived; D-04, D-16).
+Estimate the **workload** of each agent and hybrid role as low / expected / high ranges: how many tasks the agent handles a month, how many tokens each task takes, and how much human review and oversight time it needs. **It produces no money.** `netlify/functions/_lib/economics.ts` (D-31) turns these numbers into estimated monthly agent costs using `data/pricing.json`, and compares them with the local median wage from the BLS snapshot (monthly = hourly × 173.33, labeled derived; D-04, D-16).
 
 ## Inputs (from Blobs and static data)
 | Field | Source |
@@ -128,6 +128,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: round three: economics module path is `netlify/functions/_lib/economics.ts` (D-31); golden tests in `tests/economics-golden.mjs` (D-39). Prompt and schema unchanged (v1).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).
 - 2026-12-11: added display name **Penny**, public personality and model rationale (D-30). Model unchanged.

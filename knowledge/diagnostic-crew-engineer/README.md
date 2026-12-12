@@ -24,6 +24,7 @@ overrides everything.
 Ajv 8.20.0 was installed in a scratch dir outside the repo and passed via `DEPS_DIR` (no
 package.json or node_modules in the repo).
 - `DEPS_DIR=<scratch> node examples/01-validate-crew-schemas.mjs` → 5/5 schemas compile, **0 structured-outputs subset errors** (no min/max keywords; optional params 0/24 each; union params 4, 2, 1, 1, 0 of 16), 5/5 samples valid, 5/5 specs pass the round-two checks, negative test caught 8 problems. Exit 0.
+- 2026-12-12 round three (D-45, D-46): steps 1 and 4 moved to schema v2 (`publishesPublicContent`, `public_content` gate); samples updated. `DEPS_DIR=<scratch> node examples/01-validate-crew-schemas.mjs` (ajv 8) → 5/5 compile, 0 subset errors, 5/5 samples valid, exit 0. Step runner gained a D-45 test (owner-written `$500` is valid input; output must say "the owner-set limit") → **18 passed, 0 failed**. The eval case `tests/evals/businesses/pm-delray-14.json` holds Rosa's 12 mistakes; `node --test tests/*.test.mjs` checks its structure.
 - `DEPS_DIR=<scratch> node --test examples/02-crew-step-runner.test.mjs` → 17 passed, 0 failed (incl. 5 retry-policy tests). **Mocked** Anthropic client (documented response shapes); not run against the live API (no key).
 - `node --test examples/03-cost-per-run.test.mjs` → 8 passed; `node examples/03-cost-per-run.mjs` → estimate $0.111–$0.283 per run, ceiling $0.314 (D-20: $0.11–$0.28, ~$0.31); cap 600 × $0.28 = $168.
 

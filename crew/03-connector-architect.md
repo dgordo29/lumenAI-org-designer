@@ -46,7 +46,11 @@ unmatchedSystems. Prefer the systems the business already mentioned over new one
 Give each connector the least access that works: read where reading is enough, write only when
 the task must create or change something. List only the scopes the tasks need. Name the kinds of
 data the agent would touch (for example "tenant contact details", "bank transactions").
-Never write money amounts. At most 6 connectors per role. Return only JSON matching the schema.
+Never say whether a system has an MCP server, an official API or an integration: code adds
+that from the catalog, and an unverified system is shown as "unknown". An accounting system is
+not a tenant ledger: name the property management system for tenant balances when one is
+mentioned. Never write money amounts. At most 6 connectors per role. Return only JSON
+matching the schema.
 ```
 
 **Effort (D-20):** effort `high`, the starting point Claude's docs recommend for strict instruction following on Haiku 5.5. The level is confirmed by the per-step sweep on the sample businesses before launch.
@@ -107,8 +111,8 @@ Never write money amounts. At most 6 connectors per role. Return only JSON match
 - `stop_reason` must be `end_turn`. Haiku 5.5 has no server-side refusal fallback; on a refusal, the step fails with a resumable error.
 - Every agent or hybrid role from step 2 appears exactly once; no human roles; ≤ 6 connectors per role.
 - `catalogId` must exist in `data/connectors.json` or be null. A null `catalogId` needs a matching `unmatchedSystems` entry.
-- **Code attaches** `mcp` status, `mcpSource` and `monthlyCostRange` from the catalog. Any MCP claim in the model's text is ignored.
-- Connectors with write access to payments, payroll or bank data are flagged `highRisk` in code, for the Approval Officer and the UI.
+- **Code attaches** `mcp` status, `mcpSource` and `monthlyCostRange` from the catalog. Any MCP claim in the model's text is ignored (Rosa's mistake 7). A system with `catalogId: null`, or a catalog entry whose status is not verified (for example AppFolio until someone checks it), is shown with status **"unknown"** and no price.
+- Connectors with write access to payments, payroll or bank data are flagged `highRisk` in code, for the Approval Officer and the UI. This includes QuickBooks scopes that create or send payments, bills, invoices or refunds, and any property-management write scope that posts tenant charges or payments (Rosa's mistake 6).
 - The report shows "Recommended connectors". There are no connect buttons, OAuth links or credential fields anywhere (D-02).
 
 ## Bounds checked in code (zod) (D-23)
@@ -122,6 +126,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-12: round three (D-46): MCP status always from the catalog, "unknown" when unverified; QuickBooks and property-management payment write scopes flagged `highRisk`; accounting system is not a tenant ledger. Schema unchanged (v1).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).
 - 2026-12-11: added display name **Bridget**, public personality and model rationale (D-30). Model unchanged.

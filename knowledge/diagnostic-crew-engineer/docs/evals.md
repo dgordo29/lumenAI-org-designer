@@ -41,7 +41,7 @@ Updated: 2026-12-11 for D-20
   - **Validity** (task fidelity): `stop_reason === "end_turn"`, schema + zod pass, cross-step ID
     checks (every task in exactly one role, every agent/hybrid role has connectors, estimates and
     hard-gate coverage) — 100% target.
-  - **No money** (privacy/policy-style binary): currency-pattern check — 0 hits.
+  - **No money** (privacy/policy-style binary): currency-pattern check on **output** text — 0 hits. Owner-written amounts in the input are allowed (D-45); outputs call them "the owner-set limit".
   - **Consistency**: same description run 3× → same staffing verdict for ≥ X% of roles.
   - **Realism**: rubric scored 1–5 by an LLM grader (thinking on) and spot-checked by the
     smb-operations-analyst; human grading only for a small sample.

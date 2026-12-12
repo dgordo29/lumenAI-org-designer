@@ -7,7 +7,7 @@
 // with Ajv, and the success payload is the Bayside Keys sample from 01-bayside-keys-samples.json.
 //
 // Run: DEPS_DIR=/path/to/scratch node --test knowledge/diagnostic-crew-engineer/examples/02-crew-step-runner.test.mjs
-// Verified: DEPS_DIR=<scratch>/crew node --test 02-crew-step-runner.test.mjs → 17 tests, 17 passed, 0 failed, 2026-12-11
+// Verified: DEPS_DIR=<scratch>/crew node --test 02-crew-step-runner.test.mjs → 17 tests, 17 passed, 0 failed, 2026-12-11; re-run 2026-12-12 with the D-45 test (ajv 8, Node 22.23.5): 18 passed, 0 failed
 //   (re-run after the D-20 effort/thinking and D-21/D-27 retry-policy changes)
 
 import { test } from 'node:test';
@@ -172,4 +172,13 @@ test('runStepWithRetries: a refusal is never retried', async () => {
   const client = mockClient(() => msg({ content: [], stop_reason: 'refusal', stop_details: { type: 'refusal', category: 'general_harms' } }));
   await assert.rejects(runStepWithRetries({ client, ...base }), (e) => e.code === 'refusal' && e.attempts === 1);
   assert.equal(client.calls.length, 1);
+});
+
+// D-45 (Rosa's mistake 8): owner-written amounts are valid INPUT; only OUTPUT text is checked.
+test('D-45: owner-stated $ amount in the description is wrapped, not rejected; output must say "the owner-set limit"', () => {
+  const description = 'Repairs over $500 need my approval. We manage about 600 units on AppFolio.';
+  const wrapped = wrapUntrusted('business_description', description);
+  assert.ok(wrapped.startsWith('<business_description>') && wrapped.includes('$500'), 'input keeps the owner amount');
+  assert.deepEqual(findMoney({ trigger: 'before any repair above the owner-set limit is approved' }), []);
+  assert.equal(findMoney({ trigger: 'before any repair over $500 is approved' }).length, 1);
 });
