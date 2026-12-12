@@ -24,5 +24,7 @@ jobs:
           python -I scripts/check-agent-frontmatter.py --skills-dir .claude/skills .claude/agents/*.md .claude/skills/*/SKILL.md
       - name: Script tests (wage fetch, Netlify ignore rule)
         run: node --test scripts/*.test.mjs
+      - name: App tests (economics golden cases, D-39; skipped until netlify/functions/_lib/economics.ts exists)
+        run: node --test tests/*.test.mjs
       - name: Wage query budget fits BLS v1 (D-19)
         run: node scripts/fetch-oews.mjs --dry-run

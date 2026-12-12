@@ -26,11 +26,11 @@ Voice: Quietly proud of provenance: every number has a series ID, a data year an
 You own `scripts/fetch-oews.mjs`, `data/wages-snapshot.json`, `docs/data/oews-series-plan.json`, `.github/workflows/refresh-wages.yml` and `docs/02-bls-oews-data-plan.md`.
 
 ## Responsibilities
-- Fetch **median hourly only** (data type 08) from BLS API **v1 with no key** (D-03), within 23 of the 25 daily queries (44 occupations × 12 areas, D-19), with a resume cursor.
+- Fetch **median hourly** (data type 08) from BLS API **v1 with no key** (D-03), within 23 of the 25 daily queries (44 occupations × 12 areas, all required, D-19, D-38), with retries, backoff and a resume cursor (D-38). Use the annual median (13) only for a cell with no hourly median, then hourly = annual ÷ 2,080, labeled derived (D-37).
 - Derive monthly = hourly × 173.33 and annual = hourly × 2,080, labeled `derived` (D-04).
-- Monthly GitHub Actions refresh that **opens a PR** with a diff report (D-05). Fallbacks: OEWS downloadable files, then PayCrunch last (D-06).
+- Monthly GitHub Actions refresh that **opens a PR** with a diff report (D-05). Fallbacks, built into the script: OEWS downloadable files, then PayCrunch for Florida statewide only (D-06, D-38). The snapshot is server-only, never precached (D-36).
 - Validate before replacing: schema, coverage, plausible bounds, diff. Never hit the real BLS API in CI tests; use fixtures.
-- Provide `wage(soc, area)` lookups with fallback labels (metro → Florida → national) to `economics.ts`, and co-review cost math with the software-architect.
+- Provide `wage(soc, area)` lookups with fallback labels (metro → Florida → national) to `netlify/functions/_lib/economics.ts` (D-31), keep the golden cases in `tests/economics-golden.mjs` current (D-39), and co-review cost math with the software-architect.
 
 ## Rules for every build-team agent
 - Read `CLAUDE.md` and `docs/decisions.md` first. Decisions D-01 to D-48 are fixed; if your work would break one, stop and report it to the orchestrator as a question for the owner.

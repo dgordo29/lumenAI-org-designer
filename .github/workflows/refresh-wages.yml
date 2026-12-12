@@ -1,4 +1,4 @@
-# Refresh the BLS wage snapshot and open a pull request (D-05, D-19, D-29).
+# Refresh the BLS wage snapshot and open a pull request (D-05, D-19, D-29, D-38).
 # Runs monthly on the 3rd, daily from April 8 to May 20 to catch the annual OEWS release,
 # and on demand: Actions -> "Refresh wage snapshot" -> Run workflow.
 # Needs: Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests".
@@ -26,13 +26,26 @@ jobs:
           node-version: 22
       - name: Query budget check
         run: node scripts/fetch-oews.mjs --dry-run
-      - name: Fetch OEWS medians from BLS API v1 (no key)
+      # D-38: the resume cursor survives between runs in the Actions cache (never committed).
+      - name: Restore the resume cursor
+        uses: actions/cache/restore@v4
+        with:
+          path: data/.oews-cursor.json
+          key: oews-cursor-${{ github.run_id }}
+          restore-keys: oews-cursor-
+      - name: Fetch OEWS medians (BLS API v1, retries, cursor; OEWS files then PayCrunch as fallbacks)
         run: node scripts/fetch-oews.mjs
+      - name: Save the resume cursor if the run stopped early
+        if: hashFiles('data/.oews-cursor.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/.oews-cursor.json
+          key: oews-cursor-${{ github.run_id }}
       - name: Open a pull request if the snapshot changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -z "$(git status --porcelain data/)" ]; then echo "No change."; exit 0; fi
+          if [ -z "$(git status --porcelain data/wages-snapshot.json)" ]; then echo "No new snapshot (unchanged, or partial with a cursor)."; exit 0; fi
           branch="wages/refresh-$(date -u +%Y%m%d-%H%M%S)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

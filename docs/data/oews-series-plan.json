@@ -2,6 +2,7 @@
   "$schemaVersion": 1,
   "description": "Starter config for scripts/fetch-oews.mjs (LumenAI Org Designer). Series IDs are built as 'OE' + 'U' + areaType + areaCode(7) + industry(6) + occupation(6) + datatype(2). See docs/02-bls-oews-data-plan.md.",
   "generatedOn": "2026-12-11",
+  "updatedOn": "2026-12-12",
   "release": {
     "label": "May 2025",
     "apiYear": "2025",
@@ -86,7 +87,8 @@
       "areaCode": "0033100",
       "name": "Miami-Fort Lauderdale-West Palm Beach, FL",
       "population2024": 6302634,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 2,
@@ -95,7 +97,8 @@
       "areaCode": "0045300",
       "name": "Tampa-St. Petersburg-Clearwater, FL",
       "population2024": 3375273,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 3,
@@ -104,7 +107,8 @@
       "areaCode": "0036740",
       "name": "Orlando-Kissimmee-Sanford, FL",
       "population2024": 2889412,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 4,
@@ -113,7 +117,8 @@
       "areaCode": "0027260",
       "name": "Jacksonville, FL",
       "population2024": 1763326,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 5,
@@ -122,7 +127,8 @@
       "areaCode": "0035840",
       "name": "North Port-Bradenton-Sarasota, FL",
       "population2024": 934383,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 6,
@@ -131,7 +137,8 @@
       "areaCode": "0015980",
       "name": "Cape Coral-Fort Myers, FL",
       "population2024": 827016,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 7,
@@ -140,7 +147,8 @@
       "areaCode": "0029460",
       "name": "Lakeland-Winter Haven, FL",
       "population2024": 826090,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 8,
@@ -149,7 +157,8 @@
       "areaCode": "0019660",
       "name": "Deltona-Daytona Beach-Ormond Beach, FL",
       "population2024": 730953,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 9,
@@ -158,7 +167,8 @@
       "areaCode": "0037340",
       "name": "Palm Bay-Melbourne-Titusville, FL",
       "population2024": 653703,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "rank": 10,
@@ -167,14 +177,15 @@
       "areaCode": "0038940",
       "name": "Port St. Lucie, FL",
       "population2024": 550599,
-      "role": "metro"
+      "role": "metro",
+      "required": true
     },
     {
       "areaType": "N",
       "areaCode": "0000000",
       "name": "National",
       "role": "national-benchmark",
-      "required": false
+      "required": true
     },
     {
       "areaType": "S",
@@ -509,9 +520,9 @@
   ],
   "budget": {
     "occupations": 44,
-    "areasRequired": 11,
-    "areasOptional": 1,
-    "plan": "D-19: datatype 08 for 44 occ x 12 areas = 528 series = 22 queries of 25 series, + 1 release probe = 23 of 25 daily v1 queries (2 spare for retries and conditional 13). The 11 required areas alone (10 metros + Florida statewide) = 484 series = 20 queries + 1 probe = 21 (4 spare). Unfinished series carry over to the next UTC day."
+    "areasRequired": 12,
+    "areasOptional": 0,
+    "plan": "D-19, D-38: datatype 08 for 44 occ x 12 required areas (10 metros, Florida statewide, national) = 528 series = 22 queries of 25 series, + 1 release probe = 23 of 25 daily v1 queries (2 spare for retries and conditional 13, D-37). Every HTTP attempt, retries included, counts. Unfinished series go to the resume cursor (data/.oews-cursor.json) and the next run continues; cells still missing are filled from the OEWS downloadable files, then PayCrunch (Florida statewide only), D-06."
   },
   "sources": {
     "seriesFormat": "https://download.bls.gov/pub/time.series/oe/oe.txt",

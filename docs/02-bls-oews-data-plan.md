@@ -2,9 +2,16 @@
 
 > **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
 
-**Status:** research and design, ready to implement · **Researched:** 2026-12-11 · **Updated:** 2026-12-11 for D-19 (44 occupations), D-04 and D-29 · **Companion config:** [`docs/data/oews-series-plan.json`](data/oews-series-plan.json)
+**Status:** research and design, ready to implement · **Researched:** 2026-12-11 · **Updated:** 2026-12-11 for D-19 (44 occupations), D-04 and D-29; 2026-12-12 for D-36 to D-39 (round three) · **Companion config:** [`docs/data/oews-series-plan.json`](data/oews-series-plan.json)
 
 LumenAI Org Designer compares what each proposed AI-agent role costs per month with the local **median wage** for the human occupation it would cover. The figures come from the U.S. Bureau of Labor Statistics (BLS) Occupational Employment and Wage Statistics (OEWS) program. This document is the plan the implementing agents follow: what to fetch, how to fit inside the free API limits, how to build and refresh a static snapshot, and what to fall back to.
+
+> **Round three (2026-12-12), D-36 to D-39.** What changed, and where the source of truth now lives:
+> - **D-36:** the snapshot is **server-only**. Netlify Functions import it; the browser never downloads it and the service worker does not precache it (§9).
+> - **D-37:** datatype `13` (annual median) is allowed for **any** occupation with no hourly median; then `medianHourly = annual ÷ 2,080`, labeled derived (§3.4).
+> - **D-38:** retries with backoff (2 s, 4 s, 8 s plus up to 25% jitter, at most 4 attempts, every attempt counts toward the 25/day budget), a resume cursor kept in the Actions cache, and both fallbacks built into the script (OEWS downloadable files, then PayCrunch for Florida statewide only). **National and Florida statewide are both required**: all 12 areas, 528 series = 22 queries + 1 probe = 23 of 25 (§5, §6, §7, §8).
+> - **D-39:** economics golden tests: $24.18/hour → $4,191.12/month and $50,294.40/year (`tests/economics-golden.mjs`).
+> - The implemented script (`scripts/fetch-oews.mjs`) and its tests (`scripts/fetch-oews.test.mjs`) are the source of truth for the snapshot shape and cursor shape. The sketches in §5.3, §6.3 and §6.5 below are the original design and are kept for the reasoning; where they differ, the script wins.
 
 > **Hard rule:** the live app never calls BLS (or any wage source) while a visitor is using it. All wage data is fetched at build or refresh time, checked, and shipped as a static JSON snapshot.
 
@@ -205,31 +212,31 @@ Counts use the 44 occupations of D-19.
 | Option | Series | Queries at 25/query | Fits 25/day? |
 |---|---|---|---|
 | 44 occ × 12 areas (10 metros + FL + US) × {08, 13} | 1,056 | 43 (42.2 → 43) | ✗ |
-| **44 occ × 11 required areas (10 metros + FL) × {08}** | **484** | **20** (19.4 → 20) | ✓ 21 with the probe, 4 spare |
-| **44 occ × 12 areas (+ national) × {08}** | **528** | **22** (21.1 → 22) | ✓ 23 with the probe, 2 spare |
+| 44 occ × 11 areas (10 metros + FL) × {08} | 484 | 20 (19.4 → 20) | ✓ 21 with the probe, 4 spare (superseded: D-38 requires national too) |
+| **44 occ × 12 required areas (10 metros + FL + US) × {08}** (D-38) | **528** | **22** (21.1 → 22) | ✓ 23 with the probe, 2 spare |
 | 44 × 12 × {08, 13} on **v2 key** (50/query) | 1,056 | 22 | ✓ out of 500 (not used, D-03) |
 
 ### 5.2 Recommended v1 plan (one run, one UTC day)
 
 1. **Probe (1 query, monthly or on demand):** `GET` one sentinel series, `OEUN000000000000043303108`. If the returned `year` is the same as `snapshot.dataYear`, stop: nothing new. This is the only BLS call a routine monthly check makes.
-2. **Required fetch (20 queries):** datatype `08` for 44 occupations × 11 required areas (10 metros + Florida `1200000`), POSTed in batches of ≤25 with `startyear = endyear = <probe year>`. Fixing the years keeps the payload to one observation per series and guards against a future change in how many years the API retains. Florida statewide is the fallback for metro cells BLS suppresses.
-3. **National fetch (2 queries):** `08` for 44 occupations × national (`0000000`), the last fallback and benchmark.
-4. **Conditional (0–N queries, expected 0):** `13` only for pairs where `08` was empty, plus a 5-series validation sample (fits into the same 25-ID batch) to confirm the 2,080 rule still holds within ±$20.
-5. **Derive** `medianAnnual = Math.round(medianHourly × 2080)` with `derived: true`.
+2. **Required fetch (22 queries, D-38):** datatype `08` for 44 occupations × all 12 required areas (10 metros + Florida `1200000` + national `0000000`), POSTed in batches of ≤25 with `startyear = endyear = <probe year>`. Fixing the years keeps the payload to one observation per series and guards against a future change in how many years the API retains. Florida statewide is the fallback for metro cells BLS suppresses.
+3. **National is required (D-38)** and is part of step 2: it is the app's last fallback and the benchmark. The script orders the batches metros → Florida → national.
+4. **Conditional (0–N queries, expected 0):** `13` for any pair where `08` was empty (D-37), plus a 5-series validation sample (fits into the same 25-ID batch) to confirm the 2,080 rule still holds within ±$20.
+5. **Derive** `medianMonthly = round2(medianHourly × 173.33)` and `medianAnnual = round2(medianHourly × 2080)` (cents, not whole dollars: $24.18 → $50,294.40, D-39), both listed in `derivedFields`.
 
-Total (D-19): 1 + 20 + 2 = **23 of the 25 daily v1 queries**, leaving **2 for retries** and conditional `13` requests (the required areas alone are 21, leaving 4). The script keeps its own counter (`budget.maxQueriesPerDay − reserve`, reserve = 2) and never plans more than 23 queries; retries and step 4 spend from the reserve. Anything unfinished goes to the resume cursor (§5.3).
+Total (D-19, D-38): 1 + 22 = **23 of the 25 daily v1 queries**, leaving **2 for retries** and conditional `13` requests. The script keeps its own counter (`budget.maxQueriesPerDay − reserve`, reserve = 2) and never plans more than 23 queries; retries and step 4 spend from the reserve. Anything unfinished goes to the resume cursor (§5.3).
 
 ### 5.3 Resume cursor (spreading across days)
 
-If the budget runs out (because of 429s, retries, or more occupations later), the script writes `data/.oews-cursor.json` and exits with code 0:
+If the budget runs out (because of 429s, retries, the daily threshold, or more occupations later), the script writes `data/.oews-cursor.json` and exits with code 0. As built (D-38), the cursor carries the finished entries itself, so there is no separate partial file:
 
 ```json
-{ "dataYear": "2025", "startedAt": "2026-12-11T14:07:00Z", "utcDay": "2026-12-11",
-  "queriesUsed": 21, "pendingSeries": ["OEUM0038940000000439061 08", "..."],
-  "partial": "data/.oews-partial.json" }
+{ "$schemaVersion": 1, "dataYear": "2025", "utcDay": "2026-12-12", "startedAt": "2026-12-12T11:17:00Z",
+  "queriesUsed": 25, "stopReason": "budget",
+  "pending": ["OEUN000000000000043303108", "..."], "need13": [], "entries": [ { "...": "finished cells" } ] }
 ```
 
-The next run (the next UTC day) loads the partial results and the cursor and continues. The snapshot is only replaced once **all required series** are fetched, or have been explicitly confirmed as unpublished.
+The next run loads the cursor, skips the probe, and continues. On the same UTC day it carries `queriesUsed` forward so it never goes past 25; on a new day the budget starts again. When a run completes, the script overwrites the cursor with a small `{ "done": true }` marker instead of deleting it, so an older cursor restored from the Actions cache can't be replayed. The workflow keeps the cursor in the Actions cache (`actions/cache` restore and save), not on a branch, and `data/.oews-cursor.json` is in `.gitignore`. The snapshot is only replaced once **all required series** are fetched, or have been explicitly confirmed as unpublished.
 
 ### 5.4 Option not taken: a v2 key (decision D-03 keeps v1, no key)
 
@@ -251,9 +258,9 @@ A free v2 key ([registration](https://data.bls.gov/registrationEngine/)) gives 5
 2. **Probe** (§5.2 step 1). Exit early if nothing has changed.
 3. **Batch** IDs into chunks of ≤25 (v1) or ≤50 (v2). Planned queries must be ≤ `maxQueriesPerDay − reserveQueriesForRetries`.
 4. **Send** POST requests one at a time (no parallelism), with a gap of `minDelayMsBetweenRequests` (1.5 s, far below 50 per 10 s). Headers: `Content-Type: application/json`, plus a descriptive `User-Agent` such as `LumenAI-OrgDesigner-DataBot/1.0 (+https://<site>/about; contact: <project email>)`. A contact in the User-Agent is a courtesy convention so BLS can reach the operator instead of blocking the IP. The BLS API FAQ does not require it.
-5. **Retry:** on HTTP 429/500/502/503/504 or network errors, retry with exponential backoff and jitter (2 s, 4 s, 8 s, 16 s; at most 4 attempts). Each retry counts against the daily budget. A response body whose status is `REQUEST_NOT_PROCESSED`, or whose message mentions the daily threshold, stops the run immediately and writes the cursor. Do not retry it.
+5. **Retry (D-38):** on HTTP 429/500/502/503/504 or network errors, retry with exponential backoff and up to 25% jitter (2 s, 4 s, 8 s; at most 4 attempts in total). Each retry counts against the daily budget. A response body whose status is `REQUEST_NOT_PROCESSED`, or whose message mentions the daily threshold, stops the run immediately and writes the cursor. Do not retry it.
 6. **Parse** each series: take the `data[]` entry where `year === dataYear && period === "A01"`. Value: `Number(v)`, valid only if finite and > 0. Read footnote codes 5 (top-coded: keep the value as a lower bound and set `topCoded: true`) and 8 (not released: set to null).
-7. **Fill gaps** in this order: metro `08` → metro `13` (annual-only) → mark `published: false`. The **app**, not the script, falls back to Florida statewide, then national, so the snapshot stays a faithful copy of BLS.
+7. **Fill gaps** in this order: `08` → `13` (annual-only, D-37) → mark `published: false` when BLS suppressed the cell. The **app**, not the script, falls back to Florida statewide, then national, so the snapshot stays a faithful copy of BLS. Cells the API never answered (budget, threshold, blocked IP) are different: the script fills those from the OEWS files, then PayCrunch (§8), unless run with `--no-fallbacks`.
 8. **Validate** (§6.4), **diff** against the current snapshot, then write atomically (temp file + rename).
 
 ### 6.3 Snapshot schema (example record)
@@ -318,7 +325,7 @@ JSON Schema (abridged; put it in `scripts/schemas/wages-snapshot.schema.json`):
 
 The new snapshot replaces the old one only if every check passes:
 
-- Every required (occupation × metro/national) cell is either filled or `published:false`. At most 10% of metro cells may be unpublished, and **national must be 100% filled.**
+- Every required cell (all 12 areas, D-38) is either filled or `published:false`; otherwise the script keeps the old snapshot and writes the cursor. At most 10% of metro cells may be unpublished, and **national must be 100% filled.** (The 10% and 100% gates are still to build; today the script enforces "every cell answered" and the never-downgrade rule.)
 - `0 < medianHourly ≤ 115` and `|derived − official| ≤ 20` for the 13-validation sample.
 - Sanity: a metro median should be within ×0.5 to ×2 of national, otherwise flag it. Year-over-year change per cell should be within ±25%, otherwise flag it. Flags go in the report and don't block, but more than 10% flagged blocks.
 - `dataYear` must be ≥ the existing snapshot's year (never downgrade).
@@ -385,9 +392,9 @@ OEWS changes **once a year**: the next change is due **2027-04-08** ([notice](ht
 Workflow `.github/workflows/refresh-wages.yml` (name used by D-05 and D-29):
 
 - `on: schedule: - cron: "17 11 3 * *"` (the 3rd of each month at 11:17 UTC, avoiding minute 0) **plus** `workflow_dispatch`, so the owner can run it once from Actions → *Refresh wage snapshot* → *Run workflow* (D-29; this build environment can't reach `api.bls.gov`). Add an extra daily cron for **April 8–30** and **May 1–20** to catch the release and finish multi-day v1 runs through the resume cursor.
-- Steps: checkout → `node scripts/fetch-oews.mjs` → if `data/wages-snapshot.json` changed, open or update a PR (`peter-evans/create-pull-request` or `gh pr create`) whose body is the diff report. Commit the cursor and partial files to a `data-refresh` branch so state survives between runs.
+- Steps: checkout → `node scripts/fetch-oews.mjs` → if `data/wages-snapshot.json` changed, open or update a PR (`peter-evans/create-pull-request` or `gh pr create`) whose body is the diff report. The cursor survives between runs in the Actions cache (D-38), not on a branch; the change check looks only at `data/wages-snapshot.json`.
 - Most monthly runs make only the 1-query probe.
-- **Cloud-IP caveat:** api.bls.gov may throttle or block shared cloud ranges. The [Terms of Service](https://www.bls.gov/developers/termsOfService.htm) reserve the right to block access. The v1 limit counts per IP, and GitHub-hosted runners share IPs, so another tenant may already have used up the day's 25 queries. A v2 key (per-key quota) would avoid this, but D-03 keeps v1 with no key; the resume cursor and the next scheduled or manual run finish the job. If the API fails twice on the same day, the workflow switches to the xlsx fallback automatically.
+- **Cloud-IP caveat:** api.bls.gov may throttle or block shared cloud ranges. The [Terms of Service](https://www.bls.gov/developers/termsOfService.htm) reserve the right to block access. The v1 limit counts per IP, and GitHub-hosted runners share IPs, so another tenant may already have used up the day's 25 queries. A v2 key (per-key quota) would avoid this, but D-03 keeps v1 with no key; the resume cursor and the next scheduled or manual run finish the job. As built (D-38), when the API can't finish, the same run fills the missing cells from the OEWS files and then PayCrunch, so the snapshot can still complete; `--no-fallbacks` turns that off.
 
 ---
 
@@ -405,7 +412,7 @@ From [tables.htm](https://www.bls.gov/oes/tables.htm), May 2025:
 | All data | `https://www.bls.gov/oes/special-requests/oesm25all.zip` |
 | Flat text (time-series format) | `https://download.bls.gov/pub/time.series/oe/` (`oe.data.0.Current`, `oe.series`, …) per [oe.txt](https://download.bls.gov/pub/time.series/oe/oe.txt) |
 
-The URL pattern is `oesm{YY}{nat|st|ma|all}.zip`. Unzip with `yauzl`/`unzipper` and parse the workbook with SheetJS (`xlsx`). Filter `AREA ∈ config.areaCodes (5-digit CBSA, or 2-digit state FIPS)`, `OCC_CODE ∈ config.soc`, and `NAICS = 000000` (or I_GROUP = cross-industry) where those columns exist. Read `H_MEDIAN`, `A_MEDIAN` and (optionally) `TOT_EMP`. Column names follow the file's own *Field Descriptions* sheet, so the implementer must read that sheet and fail loudly if the expected headers are missing, rather than hard-coding positions.
+The URL pattern is `oesm{YY}{nat|st|ma|all}.zip`. As built (D-38), the script uses a small built-in zip reader (`node:zlib` inflateRaw) and a minimal xlsx sheet reader, so it needs no npm dependencies; the original plan was `yauzl`/`unzipper` plus SheetJS (`xlsx`). Filter `AREA ∈ config.areaCodes (5-digit CBSA, or 2-digit state FIPS)`, `OCC_CODE ∈ config.soc`, and `NAICS = 000000` (or I_GROUP = cross-industry) where those columns exist. Read `H_MEDIAN`, `A_MEDIAN` and (optionally) `TOT_EMP`. Column names follow the file's own *Field Descriptions* sheet, so the implementer must read that sheet and fail loudly if the expected headers are missing, rather than hard-coding positions.
 
 Special values in wage cells (confirm against the Field Descriptions sheet in `oesm25ma.zip`):
 
@@ -430,17 +437,17 @@ The project brief pointed to a listing on `mcp-api.netlify.app`, but scraping th
 | Integrity | Records marked `estimated: true` or `source_release: "PayCrunch estimate"` are **not BLS figures** and must never be used. `state-wages.json` holds only BLS-sourced rows. |
 | License | CC BY 4.0. Show a credit link to paycrunch.co, and its `attribution` string can be shown verbatim ([api.html](https://paycrunch.co/api.html)) |
 
-Use it only when both the API and xlsx paths fail. Map `area: "Florida"` to `areaType:"S", areaCode:"1200000"`. Set `medianHourly = round(median / 2080, 2)`, `derived: true`, `source: "paycrunch-state"`, and fill **metro cells with no value**: the app shows "Florida statewide (third-party copy of BLS data)". Check `index.json.last_updated` and `source_release` before use, and reject the data if the release is older than the current snapshot. Because PayCrunch is a third party, the UI must always label it as lower fidelity.
+Use it only when both the API and xlsx paths fail, and only for the Florida statewide cells (D-38). Map `area: "Florida"` to `areaType:"S", areaCode:"1200000"`. Set `medianHourly = round(median / 2080, 2)`, `derived: true`, `source: "paycrunch-state"`, and fill **metro cells with no value**: the app shows "Florida statewide (third-party copy of BLS data)". Check `index.json.last_updated` and `source_release` before use, and reject the data if the release is older than the current snapshot. Because PayCrunch is a third party, the UI must always label it as lower fidelity.
 
 ---
 
 ## 9. How the app uses the snapshot
 
-- `data/wages-snapshot.json` (about 528 records: 44 occupations × 12 areas; roughly 150 KB raw and well under 30 KB gzipped) is imported at build time and precached by the PWA service worker. It needs **zero runtime network calls**, so it works offline.
+- `data/wages-snapshot.json` (about 528 records: 44 occupations × 12 areas; roughly 150 KB raw and well under 30 KB gzipped) is imported by the Netlify Functions that compute costs (D-36). It is **server-only**: the browser never downloads it and the service worker does not precache it. It still needs zero calls to BLS at runtime. Offline, the app shows the bundled sample report (D-44); live runs need the network anyway.
 - Lookup: `getWage(soc, areaCode)` returns the metro record. If that is unpublished, it returns Florida statewide, then national. The fallback level is returned with the value so the UI can say "Statewide figure: Port St. Lucie not published for this occupation".
 - Cost comparison in code (D-04): `humanMonthly = medianHourly × 173.33`, labeled **derived** (173.33 = 2,080 ÷ 12; never `medianAnnual / 12`, which would mix in BLS's own rounding). Compare it with the agent role's monthly cost. OEWS wages exclude employer benefit costs, overtime and nonproduction bonuses ([tech note, Concepts](https://www.bls.gov/news.release/ocwage.tn.htm)). Label the figure **"median wage (excludes benefits)"**. A loaded-cost multiplier would be a separate, clearly labeled assumption.
 - Transparency on every comparison card (expandable "Source" row):
-  `Median wage, Bookkeeping, Accounting, and Auditing Clerks (SOC 43-3031), Miami-Fort Lauderdale-West Palm Beach, FL — $24.18/hr · $50,294/yr (derived: hourly × 2,080) · BLS OEWS May 2025 · series OEUM003310000000043303108 · retrieved 2026-12-11.`
+  `Median wage, Bookkeeping, Accounting, and Auditing Clerks (SOC 43-3031), Miami-Fort Lauderdale-West Palm Beach, FL — $24.18/hr · $50,294.40/yr (derived: hourly × 2,080) · BLS OEWS May 2025 · series OEUM003310000000043303108 · retrieved 2026-12-11.`
   Link the series ID to `https://data.bls.gov/timeseries/<id>` and the program to `https://www.bls.gov/oes/`.
 - Footer citation, following the [OEWS FAQ](https://www.bls.gov/oes/oes_ques.htm) suggested format and the API [Terms of Service](https://www.bls.gov/developers/termsOfService.htm):
   > Source: Bureau of Labor Statistics, U.S. Department of Labor, *Occupational Employment and Wage Statistics*, May 2025 estimates, www.bls.gov/oes/ (data retrieved 2026-12-11). BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
@@ -453,7 +460,7 @@ Use it only when both the API and xlsx paths fail. Map `area: "Florida"` to `are
 ## 10. Open items for implementers
 
 1. ~~Decide on v1 only, or a v2 key.~~ Resolved by D-03: v1, no key.
-2. Confirm the xlsx column headers and special codes from the Field Descriptions sheet in `oesm25ma.zip`. They could not be downloaded from this container.
+2. Confirm on a real file that the script's xlsx reader handles the headers and special codes from the Field Descriptions sheet in `oesm25ma.zip`. They could not be downloaded from this container.
 3. Optionally add Pensacola (`0037860`, rank 11) and employment (`01`). Each costs about 2 queries on v1.
 4. Build the ZIP/county → MSA lookup from `area_definitions_m2025.xlsx` at build time.
 
