@@ -288,7 +288,8 @@ test('sample report works offline after first visit', async ({ page, context }) 
     const r = await fetch('/api/diagnostic/start', { method: 'POST', body: '{}' });
     return { status: r.status, body: await r.json() };
   });
-  expect(api).toEqual({ status: 503, body: { offline: true } });
+  expect(api.status).toBe(503);
+  expect(api.body.error.code).toBe('offline'); // D-44
 });
 ```
 

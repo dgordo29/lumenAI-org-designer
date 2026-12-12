@@ -44,6 +44,8 @@ const routes = {
   '/index.html': ['text/html', () => read('index.html')],
   '/about': ['text/html', () => Buffer.from('<!doctype html><title>About</title><h1>About</h1>')],
   '/offline.html': ['text/html', () => read('offline.html')],
+  '/offline.css': ['text/css', () => read('offline.css')],
+  '/offline.js': ['text/javascript', () => read('offline.js')],
   '/app.js': ['text/javascript', () => read('app.js')],
   '/sw.js': ['text/javascript', () => Buffer.from(read('sw.js').toString().replace('v2026-12-11-1', swVersion))],
   '/manifest.webmanifest': ['application/manifest+json', () => read('../01-manifest.webmanifest')],
@@ -139,10 +141,15 @@ try {
   await check('offline: uncached page falls back to offline.html', async () => {
     await page.goto(origin + '/about');
     assert.equal(await page.textContent('h1'), "You're offline");
+    // no inline CSS/JS: the stylesheet and script come from the precache
+    assert.equal(await page.evaluate(() => document.querySelectorAll('style, script:not([src]), [style]').length), 0);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).maxWidth), '640px');
   });
-  await check('offline: /api/* returns 503 {"offline":true}', async () => {
+  await check('offline: /api/* returns 503 {"error":{"code":"offline",...}} (D-44)', async () => {
     const r = await page.evaluate(async () => { const res = await fetch('/api/me'); return { s: res.status, b: await res.json() }; });
-    assert.deepEqual(r, { s: 503, b: { offline: true } });
+    assert.equal(r.s, 503);
+    assert.equal(r.b.error.code, 'offline');
+    assert.equal(typeof r.b.error.message, 'string');
   });
 
   swVersion = 'v2026-12-11-2'; // deploy a new build

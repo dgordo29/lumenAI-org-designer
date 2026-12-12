@@ -4,7 +4,16 @@
 
 **Project:** LumenAI Org Designer (static site + Netlify Functions, Claude API called server-side)
 **Audience:** implementing agents
-**Research date / sources accessed:** 2026-12-11
+**Research date / sources accessed:** 2026-12-11 · **Updated:** 2026-12-12 for D-36, D-44 and D-48 (round three)
+
+> **Round three (2026-12-12).** Changes in this revision:
+> - Routes follow D-48: pages `/`, `/sample`, `/diagnostic`, `/signin`, `/crew`, `/console`; API `/api/diagnostic/*` and `/api/console/*`. The old `/sample-report/`, `/diagnose/` and `/agent-console*` paths are gone.
+> - The sample report file is `site/sample/report.json`, served at `/sample/report.json` (D-48). The wage snapshot is **not** precached: it is server-only (D-36).
+> - Offline (D-44): the app shows the sample report; a live run says the user is offline. Offline `/api/*` calls get `503 {"error":{"code":"offline","message":"..."}}`.
+> - `site/sw.js` and `site/manifest.webmanifest` are on the Agent Console deny-list (D-32): only a reviewed commit changes them.
+> - `/console*` is `Cache-Control: no-store`; `offline.html` has no inline CSS or JS, so the CSP keeps `style-src 'self'` without `'unsafe-inline'`.
+> - Devices (D-44): the owner tests on a real iPhone; Android is covered by emulator tests.
+> - The iOS 26 statements below come from the WebKit Safari 26.0 notes and Apple Support as read on 2026-12-11; the menu path and "Open as Web App" default are **not verified on a device yet**. Check them on the owner's iPhone before writing install copy.
 
 **Summary of the decision:** Ship as a standards-based PWA: a manifest, a hand-written service worker, and an install UX that is aware of iOS. Do not build a native wrapper now. A Trusted Web Activity (TWA) for Google Play is an optional, low-cost follow-up. Skip an App Store wrapper unless real native features are added, because of Apple guideline 4.2.
 
@@ -83,9 +92,9 @@
     { "src": "/screenshots/report-wide.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide", "label": "Org chart designer" }
   ],
   "shortcuts": [
-    { "name": "Sample report", "short_name": "Sample", "url": "/sample-report/?source=shortcut",
+    { "name": "Sample report", "short_name": "Sample", "url": "/sample?source=shortcut",
       "icons": [{ "src": "/icons/shortcut-sample-96.png", "sizes": "96x96" }] },
-    { "name": "New diagnostic", "short_name": "Diagnose", "url": "/diagnose/?source=shortcut",
+    { "name": "New diagnostic", "short_name": "Diagnose", "url": "/diagnostic?source=shortcut",
       "icons": [{ "src": "/icons/shortcut-diagnose-96.png", "sizes": "96x96" }] }
   ]
 }
@@ -107,7 +116,7 @@ Notes for implementers, with member references in the [MDN manifest reference][m
 | `apple-touch-icon.png` | 180×180 | n/a | Opaque, no transparency. iOS applies its own rounding. |
 | `favicon.svg` + `favicon.ico` (32) | n/a | n/a | Browser tab |
 
-Do not combine `"purpose": "any maskable"` in one entry. The padding that maskable icons need makes them look small when used as `any` ([web.dev maskable][wd-maskable]).
+Keep `any` and `maskable` icons as separate entries, as in the manifest above. (An earlier draft attributed a rule against `"purpose": "any maskable"` to web.dev; that wording was not found on the cited page, so it is removed. Separate entries are simply the safer design: a maskable icon's safe-zone padding makes it look small where `any` is used.)
 
 ### 2.3 `<head>` tags (every HTML page)
 
@@ -135,12 +144,12 @@ The meta names are from [Apple's Safari Web Content Guide][apple-wcg]. If you us
 
 | Request | Strategy | Rationale |
 |---|---|---|
-| Navigations to app shell pages (`/`, `/sample-report/`, `/diagnose/`) | **Network-first with a 3 s timeout, then precache, then `/offline.html`** | Fresh HTML when online, and it still works offline |
-| Precached at install: shell HTML, core JS/CSS, icons, `/data/sample-report.json`, `/data/wage-snapshot.json`, `/offline.html` | **Cache-first from the versioned precache** | Sample report must work fully offline |
+| Navigations to app shell pages (`/`, `/sample`, `/diagnostic`, `/crew`, `/signin`) | **Network-first with a 3 s timeout, then precache, then `/offline.html`** | Fresh HTML when online, and it still works offline |
+| Precached at install: shell HTML, core JS/CSS, icons, `/sample/report.json`, `/offline.html` (**not** the wage snapshot, which is server-only, D-36) | **Cache-first from the versioned precache** | Sample report must work fully offline (D-44) |
 | Other same-origin static assets (`/assets/*`, fonts, images) | **Stale-while-revalidate** in `static-vN` | Fast, and updates on the next load ([MDN caching strategies][mdn-caching]) |
-| `/.netlify/functions/*`, `/api/*` (any method) | **Network-only (D-26).** Never `cache.put`. When offline, return a JSON `503 {"offline":true}`. | Live diagnostics need the network, and responses may be user-specific |
+| `/.netlify/functions/*`, `/api/*` (any method) | **Network-only (D-26).** Never `cache.put`. When offline, return `503 {"error":{"code":"offline","message":"You're offline. Live diagnostics need a connection."}}` (D-44). | Live diagnostics need the network, and responses may be user-specific |
 | Any other non-`GET` | **Bypass**: `return;` without calling `respondWith` | The Cache API cannot store POST, and it must not ([MDN Service Worker API][mdn-sw]) |
-| `/agent-console*` (password-gated) | **Network-only, never cached, not precached.** Server sends `Cache-Control: no-store`. | Authenticated content must not persist on the device |
+| `/console*` (Supabase sign-in + `super_admin`, D-40) | **Network-only, never cached, not precached.** Server sends `Cache-Control: no-store`. | Authenticated content must not persist on the device |
 | Responses with `Authorization` request header, `Set-Cookie`, or `Cache-Control: no-store/private` | **Never cache** | Defense in depth |
 | Cross-origin (analytics, CDNs) | Not handled (browser default) | Avoid opaque-response cache bloat |
 
@@ -152,9 +161,9 @@ const VERSION = 'v2026-12-11-1';          // bump on every deploy (inject at bui
 const PRECACHE = `precache-${VERSION}`;
 const STATIC = `static-${VERSION}`;
 const PRECACHE_URLS = [
-  '/', '/sample-report/', '/diagnose/', '/offline.html',
+  '/', '/sample', '/diagnostic', '/crew', '/signin', '/offline.html',
   '/assets/app.js', '/assets/app.css',
-  '/data/sample-report.json', '/data/wage-snapshot.json',
+  '/sample/report.json',                  // D-48; the wage snapshot is server-only (D-36)
   '/icons/icon-192.png', '/icons/icon-512.png', '/manifest.webmanifest'
 ];
 
@@ -175,7 +184,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
 
 const isApi = (u) => u.pathname.startsWith('/.netlify/functions/') || u.pathname.startsWith('/api/');
-const isPrivate = (u) => u.pathname.startsWith('/agent-console');
+const isPrivate = (u) => u.pathname === '/console' || u.pathname.startsWith('/console/');
 const cacheable = (res) => res.ok && res.type === 'basic' &&
   !/no-store|private/.test(res.headers.get('Cache-Control') || '');
 
@@ -184,7 +193,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (isApi(url)) {                                       // D-26: any method, network-only
-    e.respondWith(fetch(req).catch(() => new Response(JSON.stringify({ offline: true }),
+    e.respondWith(fetch(req).catch(() => new Response(JSON.stringify({ error: { code: 'offline',
+      message: "You're offline. Live diagnostics need a connection." } }),
       { status: 503, headers: { 'Content-Type': 'application/json' } })));
     return;
   }
@@ -303,7 +313,9 @@ Event behavior follows [MDN beforeinstallprompt][mdn-bip] and the [web.dev crite
 
 This matches the flow in [Apple support][apple-webapp]. Include a small illustration of the Share glyph. Never show the sheet when `isStandalone()` is true. Show it again only from a "How to install" menu item, not repeatedly.
 
-**Standalone-mode UX:** with no browser chrome there is no back button or URL bar. Provide in-app back navigation, a visible offline banner (`navigator.onLine` plus failed API calls), and disable the "Run live diagnostic" button when offline, with a link to the sample report.
+**Standalone-mode UX:** with no browser chrome there is no back button or URL bar. Provide in-app back navigation, a visible offline banner (`navigator.onLine` plus failed API calls), and disable the "Run live diagnostic" button when offline, with a link to the sample report (D-44).
+
+**`offline.html`:** plain HTML that links one external stylesheet from the precache (for example `/assets/app.css`). No inline `<style>`, no `style=` attributes and no inline `<script>`, so the CSP needs neither `'unsafe-inline'` nor hashes.
 
 ---
 
@@ -327,7 +339,11 @@ This matches the flow in [Apple support][apple-webapp]. Include a small illustra
 /data/*
   Cache-Control: public, max-age=0, must-revalidate
 
-/agent-console/*
+/console
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
+
+/console/*
   Cache-Control: no-store
   X-Robots-Tag: noindex
 
@@ -337,13 +353,13 @@ This matches the flow in [Apple support][apple-webapp]. Include a small illustra
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
 ```
 
 Notes:
 - The `_headers` file must be in the **publish directory** and is global across deploy contexts ([Netlify custom headers][nf-headers]). Check that the build copies it into the publish directory, since a missing file is a common failure ([Netlify forum][nf-forum]).
 - Netlify's default for static assets is already `Cache-Control: public, max-age=0, must-revalidate` with ETag revalidation ([Netlify caching overview][nf-cache]). Setting `no-cache` on `sw.js` explicitly protects against later blanket rules, and browsers also bypass HTTP cache for SW update checks after 24 h ([web.dev SW lifecycle][wd-lifecycle]). Only use `immutable` on content-hashed filenames.
-- **CSP (D-18):** the Claude API is called only from Netlify Functions (same origin), so the API key never reaches the browser. The browser does talk to Supabase Auth directly, so `connect-src` allows the Supabase project origin over `https:` and `wss:` (Realtime, which the Auth client may open). `YOUR-PROJECT-REF` is a placeholder the owner replaces at deploy time. `_headers` doesn't apply to function responses, so each function sets its own headers. (The build guide calls the file `public/_headers`; the publish directory here is `site/`.) Add any analytics host explicitly. Remove `'unsafe-inline'` from `style-src` if no inline styles are used. Keep `worker-src 'self'` and `manifest-src 'self'`. Netlify deploys have HTTPS by default.
+- **CSP (D-18):** the Claude API is called only from Netlify Functions (same origin), so the API key never reaches the browser. The browser does talk to Supabase Auth directly, so `connect-src` allows the Supabase project origin over `https:` and `wss:` (Realtime, which the Auth client may open). `YOUR-PROJECT-REF` is a placeholder the owner replaces at deploy time. `_headers` doesn't apply to function responses, so each function sets its own headers. (The build guide calls the file `public/_headers`; the publish directory here is `site/`.) Add any analytics host explicitly. `style-src` has no `'unsafe-inline'`: `offline.html` and the app use external stylesheets only (round three). `/console` and `/console/*` are listed separately because a `/console/*` rule may not match the bare `/console` path; check both on a deploy preview. Keep `worker-src 'self'` and `manifest-src 'self'`. Netlify deploys have HTTPS by default.
 - **SW scope:** serve `sw.js` from `/`, not `/js/sw.js`. `Service-Worker-Allowed` is only needed if the script ever moves to a subdirectory.
 - Netlify Functions responses should set `Cache-Control: no-store` themselves, as belt and braces alongside the SW network-only rule.
 
@@ -373,10 +389,10 @@ Notes:
 | Tool | What to check | Note |
 |---|---|---|
 | Lighthouse | Performance, best practices, SEO, accessibility | **The PWA category was removed in Lighthouse 12.0.0** (Apr 2024, shipped in Chrome 126 DevTools) ([Lighthouse changelog][lh-changelog], [GitHub #15535][lh-issue]). Do not treat a Lighthouse "PWA badge" as a gate. |
-| Chrome DevTools, then Application panel | **Manifest** pane: installability errors, icon and maskable preview, `id`. **Service workers**: status, "Update on reload", offline toggle. **Cache storage**: verify that no `/.netlify/functions/*` or `/agent-console` entries exist. | Primary desktop check |
-| Android real device (Chrome, Samsung Internet) | Install via the custom button and the menu. Confirm the WebAPK (app info shows "LumenAI"). Airplane mode: launch, open the sample report, and check that the live diagnostic shows an offline message. Deploy a new version and check that the update toast appears. | Use `chrome://inspect` for remote DevTools |
-| iPhone/iPad real device (iOS 26 and at least one iOS 18 device) | Add to Home Screen via Safari **and** Chrome. Check icon, title, status bar, safe areas. Offline sample report. Login cookie behavior. Instruction sheet never appears in standalone. | Safari Web Inspector via Mac |
-| Automated | Playwright test: SW registers, the precache contains the sample JSON, POST and function routes are absent from caches | Run in CI against Netlify deploy previews |
+| Chrome DevTools, then Application panel | **Manifest** pane: installability errors, icon and maskable preview, `id`. **Service workers**: status, "Update on reload", offline toggle. **Cache storage**: verify that no `/.netlify/functions/*`, `/api/*` or `/console` entries exist, and that the wage snapshot is not cached (D-36). | Primary desktop check |
+| Android emulator (Android Studio emulator with Chrome; D-44: no real Android device is planned) | Install via the custom button and the menu. Confirm the WebAPK (app info shows "LumenAI"; WebAPK minting needs Play services in the emulator image). Airplane mode: launch, open the sample report, and check that the live diagnostic shows an offline message. Deploy a new version and check that the update toast appears. | Use `chrome://inspect` for remote DevTools |
+| iPhone real device, the owner's (D-44) | Add to Home Screen via Safari **and** Chrome. Check icon, title, status bar, safe areas. Offline sample report. Login cookie behavior. Instruction sheet never appears in standalone. | Safari Web Inspector via Mac |
+| Automated | Playwright test: SW registers, the precache contains `/sample/report.json` and not the wage snapshot, POST, `/api/*` and `/console` routes are absent from caches, offline `/api/*` returns the D-44 error body | Run in CI against Netlify deploy previews |
 
 ---
 

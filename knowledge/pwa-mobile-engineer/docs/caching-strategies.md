@@ -43,7 +43,7 @@ MDN's cache-first sample still falls back to the network for precached URLs, bec
 | Navigations | Network first with fallback to precached shell, then `offline.html` |
 | Precached shell, `sample/report.json`, wage snapshot, icons | Cache first from `precache-<VERSION>` |
 | Other same-origin static assets | Cache first (or SWR) into `static-<VERSION>` |
-| `/api/*`, `/.netlify/functions/*` | **Network only**, never `cache.put`; offline -> synthetic `503 {"offline":true}` JSON |
+| `/api/*`, `/.netlify/functions/*` | **Network only**, never `cache.put`; offline -> synthetic `503 {"error":{"code":"offline","message":"..."}}` JSON (D-44, 2026-12-12) |
 | non-GET, `/console*`, Supabase auth (`*.supabase.co`, cross-origin) | Not intercepted |
 
 The task brief describes `/api/` as "network-first, never cache user data". Network-first with no cache write is in practice network-only plus an offline JSON fallback. That is what we implement, matching the agent role ("Never cache `/api/*`"). Approved by the owner as **D-26** (2026-12-11): `/api/*` is network-only, never cached, and offline returns a 503 JSON error.

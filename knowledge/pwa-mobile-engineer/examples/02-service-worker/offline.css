@@ -1,0 +1,4 @@
+/* Example 2 offline page styles: an external file so the CSP needs no 'unsafe-inline' (round three). */
+:root { color-scheme: light dark; }
+body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+button { font: inherit; min-height: 44px; padding: 0 1rem; }

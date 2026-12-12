@@ -7,7 +7,7 @@
  *    old worker keeps serving).
  *  - /api/* and /.netlify/functions/*: network only. Function responses can hold
  *    user data (runs, quotas), so they are NEVER written to the Cache API.
- *    Offline -> a synthetic 503 JSON the UI can render.
+ *    Offline -> a synthetic 503 {error:{code:'offline',message}} the UI can render (D-44).
  *  - Navigations: network first -> cached shell -> offline.html.
  *  - Static same-origin assets: cache first (versioned), runtime-filled.
  *  - Never intercepts non-GET, cross-origin (e.g. Supabase auth), /console*,
@@ -24,6 +24,8 @@ const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   '/',
   OFFLINE_URL,
+  '/offline.css',
+  '/offline.js',
   '/app.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
@@ -88,7 +90,8 @@ async function apiNetworkOnly(request) {
   try {
     return await fetch(request); // deliberately no cache.put
   } catch {
-    return new Response(JSON.stringify({ offline: true }), {
+    // D-44 offline error body, same shape as every other API error.
+    return new Response(JSON.stringify({ error: { code: 'offline', message: "You're offline. Live diagnostics need a connection." } }), {
       status: 503,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     });
@@ -126,4 +129,5 @@ async function staticCacheFirst(request) {
 }
 // Verified: NODE_PATH=/opt/node-tools/node_modules node verify.mjs -> 10 checks passed
 // (Playwright 1.63 headless Chromium, local server on 127.0.0.1; "offline" = server
-// stopped, so requests fail with connection refused), 2026-12-11.
+// stopped, so requests fail with connection refused), 2026-12-11. Re-run 2026-12-12 after the
+// round-three changes (D-44 offline error body; offline page with no inline CSS/JS): 10 checks passed.
