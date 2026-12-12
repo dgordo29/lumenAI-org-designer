@@ -56,7 +56,15 @@ Browser client: `createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { 
 ### 3.4 Off
 Anonymous sign-ins, phone sign-in and magic links stay **off**. Code rejects anonymous users anyway (§5.1).
 
-## 4. Database (reference migration: `examples/01-rls-and-run-ledger.sql`)
+## 4. Database (migrations in `supabase/migrations/`; reference example: `examples/01-rls-and-run-ledger.sql`)
+
+**Run order in the SQL Editor** (each file is idempotent; paste them one at a time, in this order; owner applies them, never the Agent Console):
+1. `supabase/migrations/20261212120000_profiles.sql`: table, RLS (forced), grants, role-change guard trigger
+2. `supabase/migrations/20261212120100_profiles_signup_trigger.sql`: sign-up trigger and back-fill
+3. `supabase/migrations/20261212120200_diagnostic_runs.sql`: table, RLS, grants
+4. `supabase/migrations/20261212120300_run_ledger_functions.sql`: the three `service_role`-only functions
+
+Then, once you have signed up on the site and confirmed your email, run `supabase/manual/promote-super-admin.sql` (not a migration) to make your account `super_admin`; it takes effect on your next request because functions read `profiles.role` every time. Tests: `supabase/tests/` (59 SQL checks and 15 shell checks: re-run of every file, policy and isolation guards, 12-way and 20-way races, promote script; plain Postgres 16 with a shim, not a real project). The shim runs the migrations as a non-superuser `BYPASSRLS` stand-in for Supabase's `postgres` role and fires the sign-up trigger as `supabase_auth_admin`, matching the role attributes in Supabase's image (`supabase/postgres` repo, `nix/tests/expected/roles.out`, checked 2026-12-12). `force row level security` on both tables relies on `postgres` having `BYPASSRLS` there: without it, sign-ups would fail (shown by a negative control). Each migration stops if its table already has a policy it did not create (policies are OR'ed, so a stray one could expose rows).
 
 Tested on local PostgreSQL 16.15 with a shim for Supabase's roles and `auth.uid()`: **35 SQL checks and a 12-way race passed** (`01-run-tests.sh`). Before launch, re-run on `supabase start` or a staging project; then the owner applies it from `supabase/migrations/`. The Agent Console can never edit migrations (they're outside the allow-list, D-32).
 
@@ -72,7 +80,9 @@ Tested on local PostgreSQL 16.15 with a shim for Supabase's roles and `auth.uid(
 - Policies: select own row; update own row (`using` and `with check` on `(select auth.uid()) = id`).
 - `update profiles set role = ...` fails with `42501` (no column privilege). No insert or delete for clients.
 - A trigger on `auth.users` (`security definer set search_path = ''`) creates the row with role `user` and ignores user metadata, which users can edit.
-- **Making the owner `super_admin`** (one time, SQL editor): `update public.profiles set role = 'super_admin' where id = '<owner user id>';`
+- `service_role` (the secret key) has **no** grant on `profiles`: the secret key only writes `diagnostic_runs` (D-41), so a leaked key can't promote anyone through PostgREST.
+- A `before update` trigger also refuses any role change made as `anon`, `authenticated` or `service_role`, as defense in depth if a table-wide update grant is ever added by mistake.
+- **Making the owner `super_admin`** (one time, SQL editor): `supabase/manual/promote-super-admin.sql` (shows the account by email, then updates exactly one row, and only if its email is confirmed).
 
 ### 4.2 `diagnostic_runs` (source of truth for run limits, D-43)
 | Column | Type | Notes |
@@ -84,9 +94,9 @@ Tested on local PostgreSQL 16.15 with a shim for Supabase's roles and `auth.uid(
 | `status` | `running`, `succeeded`, `failed`, `refunded` | |
 | `started_at`, `finished_at` | timestamptz | |
 
-- RLS on; people can **read** their own rows ("2 of 3 runs left today"); clients have no write grants.
+- RLS on; people can **read** their own rows ("2 of 3 runs left today"); clients have no write grants. `service_role` gets only `select, insert, update` (no delete or truncate).
 - Writes only through three functions, `security invoker`, `search_path = ''`, `execute` revoked from `public`, `anon` and `authenticated` and granted only to `service_role`:
-  - `claim_diagnostic_run(user_id, run_id, user_limit = 3, global_limit = 15)`: takes `pg_advisory_xact_lock` on the Eastern date, counts the user's non-refunded runs and all runs that day, inserts if both are under the limit, and returns `allowed`, `reason` (`ok`, `user_daily_limit`, `global_daily_limit`), the counts and the day.
+  - `claim_diagnostic_run(user_id, run_id, user_limit = 3, global_limit = 15)`: refuses (`22023`) a null or negative limit, so an env var that fails to parse can't switch the limits off, and refuses (`55000`) to run above `read committed`; takes `pg_advisory_xact_lock` on the Eastern date, counts the user's non-refunded runs and all runs that day, inserts if both are under the limit, and returns `allowed`, `reason` (`ok`, `user_daily_limit`, `global_daily_limit`), the counts and the day.
   - `finish_diagnostic_run(run_id, 'succeeded' | 'failed')`.
   - `refund_diagnostic_run(run_id)`: only for runs that failed from our error (D-27); idempotent; a succeeded run can't be refunded.
 - A refund frees the **user's** slot but not the **global** one, because every API call already counted toward spend (D-27, D-42).
@@ -124,6 +134,9 @@ Reference code: `examples/02-function-auth-checks.mjs` (18 tests).
 | Browser gets the secret key | build check `sb_publishable_` only; secret key only in function env vars | example 02 `assertBrowserConfig` |
 | Client writes or forges run rows | no write grants; functions granted only to `service_role` | SQL checks "cannot insert a run row", "cannot call claim" |
 | Race past 3 per user | advisory lock + count + insert in one transaction | 12 parallel claims → exactly 3 |
+| Leaked `SUPABASE_SECRET_KEY` promotes an account through PostgREST | no `service_role` grant on `profiles`; role-change trigger also blocks `service_role` | SQL checks "service_role cannot change a role" |
+| Leaked `SUPABASE_SECRET_KEY` takes over the owner's account through the Auth admin API (reset password, then sign in) | **residual:** the database can't stop this; keep the key only in function env vars, rotate on exposure, consider MFA for the console (open item 7) | none yet |
+| Bad limit config switches limits off | `claim_diagnostic_run` refuses null or negative limits | SQL check "a null user limit is refused" |
 | Anonymous Supabase user runs diagnostics | anonymous sign-ins off; `is_anonymous` rejected | example 02 |
 | Stolen session approves a commit | Approve needs a real sign-in ≤ 900 s; 15 min idle; 8 h absolute | example 02 |
 | Removed admin keeps access until token expiry | role read from `profiles` per request | example 02 "role claim ignored" |
@@ -137,3 +150,4 @@ Reference code: `examples/02-function-auth-checks.mjs` (18 tests).
 4. **Password policy:** minimum length and the leaked-password check are dashboard settings the owner picks.
 5. **Retention job:** where the 90-day delete of `diagnostic_runs` runs (a scheduled Netlify Function with the secret key, or `pg_cron` in Supabase).
 6. **Shim vs Supabase:** re-run `01-run-tests.sh` against `supabase start` or a staging project.
+7. **Secret key and the console (security review 2026-12-12):** anyone holding `SUPABASE_SECRET_KEY` can use the Auth admin API to change the owner's password and sign in, which passes the 15-minute check on Approve. Options for the owner: require Supabase MFA (TOTP, `aal2` claim) for console functions, or accept the risk with the key kept only in function env vars.

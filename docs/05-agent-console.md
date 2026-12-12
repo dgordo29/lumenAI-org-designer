@@ -473,6 +473,8 @@ CSRF: console calls send the access token in a header, never an ambient cookie, 
 
 The console never uses `ANTHROPIC_API_KEY` (diagnostics) or `SUPABASE_SECRET_KEY` (diagnostic run records only, D-43). `CONSOLE_PASSWORD_HASH`, `CONSOLE_PEPPER` and `SESSION_SECRET` no longer exist (D-40).
 
+**Residual risk (security review, 2026-12-12):** `SUPABASE_SECRET_KEY` has no grant on `profiles`, so it can't promote an account through the database, but the same key can call the Supabase Auth admin API, set the owner's password and sign in, which passes the 15-minute check on Approve. A leaked secret key is therefore a console (and commit-to-`main`) compromise. Controls: the key lives only in function env vars, nothing in the Netlify build reads it (D-34), rotate it in Supabase on any suspicion. Open question for the owner: require Supabase MFA (`aal2`) for `/api/console/*` (doc 08 open item 7).
+
 Netlify secret env vars are write-only after they are set and are scoped to explicit deploy contexts (set them for **production only**, so deploy previews never hold them). Scoping a variable to Functions only is a paid feature, so on the Free plan (D-13) every variable is visible to builds and functions; front-end code must never read them. They cannot use the post-processing scope. Only code running on Netlify sees unmasked values. Secret scanning fails the build if a secret value (plain, base64 or URI-encoded) appears in repo or build output ([Secrets Controller](https://docs.netlify.com/build/environment-variables/secrets-controller.md)). Never prefix these vars with framework public prefixes (`VITE_`, `NEXT_PUBLIC_`), because that inlines them into the client bundle.
 
 ### 5.3 Output handling and prompt injection
