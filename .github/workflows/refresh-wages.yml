@@ -43,6 +43,18 @@ jobs:
         with:
           path: data/.oews-cursor.json
           key: oews-cursor-${{ github.run_id }}
+      # A re-fetch of the same BLS data only changes timestamps. Put the committed files back in that case, so the
+      # steps below see no change and no pull request is opened.
+      - name: Ignore a refresh that changed only timestamps
+        run: |
+          if git cat-file -e HEAD:data/wages-snapshot.json 2>/dev/null && [ -n "$(git status --porcelain data/wages-snapshot.json)" ]; then
+            git show HEAD:data/wages-snapshot.json > "$RUNNER_TEMP/previous-snapshot.json"
+            if [ "$(node scripts/wages-changed.mjs "$RUNNER_TEMP/previous-snapshot.json" data/wages-snapshot.json)" = unchanged ]; then
+              echo "Same wages as main (only fetch timestamps differ). Nothing to update."
+              git checkout -- data/wages-snapshot.json
+              git checkout -- data/wages-snapshot.report.md 2>/dev/null || true
+            fi
+          fi
       # The public sample report (site/sample/report.json) is built from the snapshot, and CI checks it is up to date,
       # so it is rebuilt here and goes into the same pull request.
       - name: Rebuild the public sample report from the new snapshot
