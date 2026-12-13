@@ -65,7 +65,7 @@ Details and reasons: [doc 08](docs/08-auth-and-roles.md) §2 to §4.
 
 1. Create a project at supabase.com. Note the **project ref** (the part before `.supabase.co`).
 2. *Authentication → Sign In / Providers*: **Email** on with **Confirm email** on; **Anonymous sign-ins**, phone and magic links **off**. Pick a password policy (minimum length, leaked-password check) while you are there.
-3. *Authentication → URL Configuration*: **Site URL** = your production origin (for example `https://your-site.netlify.app`). **Redirect URLs** = the exact `…/signin` URLs doc 08 §3.2 lists, plus `http://localhost:8888/**` for local development. No deploy-preview wildcards (previews run without production secrets, so they don't need sign-in).
+3. *Authentication → URL Configuration*: **Site URL** = `https://lumenailab.netlify.app` (the live site). **Redirect URLs** = `https://lumenailab.netlify.app/signin/**` (it covers the `/signin/` pages that sign-up confirmation, password reset and Continue with Google return to, doc 08 §3.2), plus `http://localhost:8888/**` for local development. No deploy-preview wildcards (previews run without production secrets, so they don't need sign-in).
 4. *Project Settings → JWT Keys*: switch to an **asymmetric (ES256) signing key**, so functions verify tokens locally against the JWKS endpoint.
 5. *Project Settings → API Keys*: copy the **publishable** key (`sb_publishable_...`) and create a **secret** key (`sb_secret_...`). After both work, disable the legacy `anon` and `service_role` keys.
 6. *SQL Editor*: run the four files in `supabase/migrations/` **one at a time, in filename order** (profiles, sign-up trigger, diagnostic_runs, run-ledger functions). Each is safe to re-run.
