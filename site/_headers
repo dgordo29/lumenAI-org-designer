@@ -2,17 +2,16 @@
 # Deny-listed for the Agent Console (D-22). Comment lines start with "#". Every CSP directive ends with ";"
 # because Netlify joins header lines into one value and drops line breaks.
 #
-# OWNER ACTION BEFORE THE FIRST DEPLOY: replace YOUR-PROJECT-REF (it appears twice, in the CSP line below)
-# with the Supabase project ref, the part before ".supabase.co" in SUPABASE_URL. A CSP cannot read env vars,
-# so this one value has to be typed in. Until you do, sign-in is blocked by the browser. Check with:
-#   grep -c YOUR-PROJECT-REF site/_headers      (must print 0)
+# Supabase project host: connect-src below names this project (https: for Auth, wss: for Realtime).
+# A CSP cannot read env vars, so the host is typed in here. It must match SUPABASE_URL in Netlify;
+# if the Supabase project ever changes, update both places or sign-in is blocked by the browser.
 # `_headers` applies only to static files. Function responses (/api/*) carry their own headers
 # (Cache-Control: no-store, X-Content-Type-Options: nosniff); the /api/* block below only covers
 # a static file or Netlify's own error page answering on an /api/ path.
 
 # ---- Block 1: security headers for every page (netlify-engineer) ----
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://YOUR-PROJECT-REF.supabase.co wss://YOUR-PROJECT-REF.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://rehqyzgjicsxbvmcogxe.supabase.co wss://rehqyzgjicsxbvmcogxe.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

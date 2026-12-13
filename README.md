@@ -105,15 +105,9 @@ GitHub → *Settings → Developer settings → Personal access tokens → Fine-
 
 In GitHub: *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* on. Then *Actions → Refresh wage snapshot → Run workflow*. It opens a pull request with `data/wages-snapshot.json` and a report; if BLS stops it early (daily limit), run it again the next day. Merge the PR (the merge is a deploy). It then refreshes by itself on the 3rd of each month and daily from April 8 to May 20 for the annual OEWS release (D-05, D-29).
 
-### 7. Put your Supabase project ref in the CSP
+### 7. Supabase project host in the CSP (done)
 
-A Content-Security-Policy can't read environment variables, so this one value is typed in. In `site/_headers` replace `YOUR-PROJECT-REF` (it appears **twice**, in the `connect-src` line) with your project ref, then check:
-
-```bash
-grep -c YOUR-PROJECT-REF site/_headers    # must print 0
-```
-
-Until you do, the browser blocks every call to Supabase and sign-in fails (D-18). Commit and push to `main`.
+A Content-Security-Policy can't read environment variables, so the Supabase host is typed into `site/_headers`. It is already set to this project: the `connect-src` line allows `https://rehqyzgjicsxbvmcogxe.supabase.co` and `wss://rehqyzgjicsxbvmcogxe.supabase.co`. It must match `SUPABASE_URL` in Netlify. If you ever move to another Supabase project, change both hosts in that line, then commit and push to `main`; otherwise the browser blocks every call to Supabase and sign-in fails (D-18).
 
 ### 8. First deploy
 
@@ -161,7 +155,7 @@ Ways it stays inside the budget:
 
 | Symptom | Likely cause and fix |
 |---|---|
-| Sign-in does nothing, console shows a CSP error | `YOUR-PROJECT-REF` is still in `site/_headers` (step 7), or the ref has a typo |
+| Sign-in does nothing, console shows a CSP error | the host in `site/_headers` (step 7) doesn't match `SUPABASE_URL` |
 | Google sign-in returns to the wrong page or errors | Redirect URL not listed exactly in Supabase *URL Configuration*, or Google's redirect URI isn't `https://<ref>.supabase.co/auth/v1/callback` |
 | Everyone gets "can't sign in", runs refused | Supabase project paused (dashboard → *Restore project*), or `SUPABASE_URL` / keys wrong |
 | Live run refused at once, a "daily limit" message | Per-user (3) or global (15) daily run limit, or a spend cap, reached. Resets at midnight Eastern. Check `GLOBAL_DAILY_RUNS` and the spend caps |

@@ -114,7 +114,7 @@ Neither problem affected the deployed app, whose Netlify build generates the man
    - Add the office manager and marketing assistant roles to the sample.
 7. **Netlify and Supabase setup:**
    - Set the environment variables listed in the README and `.env.example`.
-   - Replace `YOUR-PROJECT-REF` in `site/_headers`.
+   - ~~Replace `YOUR-PROJECT-REF` in `site/_headers`.~~ Done on 2026-12-13: the CSP now names `rehqyzgjicsxbvmcogxe.supabase.co`.
    - Match the Supabase password minimum to the sign-in screen (8).
 8. **Manual checks:** install on a real iPhone; a VoiceOver, TalkBack and keyboard-only pass.
 9. **Update CLAUDE.md:** it still says 14 agents and D-01..D-30, and lists the old caps (30 a day, 600 a month, $168) instead of D-42's.
