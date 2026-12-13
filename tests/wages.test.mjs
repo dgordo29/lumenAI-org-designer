@@ -10,6 +10,10 @@ import { buildReportEconomics } from '../scripts/apply-economics-lib.mjs';
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const plan = read('../docs/data/oews-series-plan.json');
 const pricing = read('../data/pricing.json');
+// The seed snapshot as first shipped (two recorded BLS values, every other cell pending). A fixed copy, so these tests
+// keep passing after the wage refresh replaces data/wages-snapshot.json with real data.
+const seedLookup = createWageLookup(read('./fixtures/wages/seed-snapshot.json'));
+const seedWage = seedLookup.wage;
 
 const entry = (soc, areaCode, over = {}) => ({
   key: `${soc}|${areaCode}`, seriesId: `S${soc}${areaCode}`, soc, title: 't', areaCode, areaType: AREAS[areaCode].type, areaName: AREAS[areaCode].name,
@@ -22,22 +26,22 @@ test('areas in wages.ts match docs/data/oews-series-plan.json', () => {
   for (const a of plan.areas) assert.equal(AREAS[a.areaCode].name, a.name);
 });
 
-test('bundled seed: the recorded Miami 43-3031 value exists, with provenance and derived figures (D-39)', () => {
-  const w = bundledWage('43-3031', '0033100');
+test('seed snapshot: the recorded Miami 43-3031 value exists, with provenance and derived figures (D-39)', () => {
+  const w = seedWage('43-3031', '0033100');
   assert.deepEqual([w.hourlyMedian, w.monthlyDerived, w.annualDerived], [24.18, 4191.12, 50294.4]);
   assert.equal(w.seriesId, 'OEUM003310000000043303108');
   assert.equal(w.dataYear, '2025');
   assert.equal(w.fallbackLevel, 'metro');
   assert.equal(w.status, 'published');
   assert.equal(w.derived, true);
-  const info = snapshotInfo();
+  const info = seedLookup.info();
   assert.equal(info.seed, true);
   assert.equal(info.banner, PENDING_NOTE);
   assert.equal(info.publishedCells, 2);
 });
 
-test('bundled seed: Tampa 43-3031 is the second recorded value (BLS API v1, retrieved 2026-12-12)', () => {
-  const w = bundledWage('43-3031', '0045300');
+test('seed snapshot: Tampa 43-3031 is the second recorded value (BLS API v1, retrieved 2026-12-12)', () => {
+  const w = seedWage('43-3031', '0045300');
   assert.equal(w.hourlyMedian, 24.08);
   assert.equal(w.status, 'published');
   assert.equal(w.fallbackLevel, 'metro');
@@ -47,15 +51,28 @@ test('bundled seed: Tampa 43-3031 is the second recorded value (BLS API v1, retr
   assert.equal(w.dataYear, '2025');
 });
 
-test('bundled seed: every other cell is pending, never guessed', () => {
-  const w = bundledWage('11-1021', '0033100');
+test('seed snapshot: every other cell is pending, never guessed', () => {
+  const w = seedWage('11-1021', '0033100');
   assert.equal(w.status, 'pending');
   assert.equal(w.hourlyMedian, null);
   assert.equal(w.monthlyDerived, null);
   assert.equal(w.seriesId, null);
   assert.match(w.note, /not loaded yet/);
   // The same SOC in Jacksonville must not borrow Miami's value.
-  assert.equal(bundledWage('43-3031', '0027260').hourlyMedian, null);
+  assert.equal(seedWage('43-3031', '0027260').hourlyMedian, null);
+});
+
+test('bundled snapshot (data/wages-snapshot.json): parses, and every published cell carries provenance and derived figures', () => {
+  const raw = read('../data/wages-snapshot.json');
+  const parsed = parseSnapshot(raw);
+  const info = snapshotInfo();
+  assert.ok(info.publishedCells >= 1);
+  for (const e of parsed.entries.filter((x) => x.published)) {
+    const w = bundledWage(e.soc, e.areaCode);
+    assert.equal(w.status, 'published', e.key);
+    assert.ok(w.seriesId && w.dataYear, e.key);
+    assert.equal(w.monthlyDerived, Math.round(w.hourlyMedian * 173.33 * 100) / 100, e.key);
+  }
 });
 
 test('fallback: metro -> Florida statewide -> national, each labeled', () => {
@@ -127,7 +144,7 @@ const workload = (over = {}) => ({
   assumptions: ['Penny assumption'], ...over,
 });
 const w25 = createWageLookup(snap([entry('43-3031', '0033100', { medianHourly: 25 })])).wage('43-3031', '0033100');
-const pend = bundledWage('11-1021', '0033100');
+const pend = seedWage('11-1021', '0033100');
 
 test('agent estimate: low/expected/high from step-5 workload, pricing.json and the approver wage', () => {
   const e = estimateAgentMonthly({ workload: workload(), models: pricing.models, pricingVersion: pricing.version, approverWage: w25 });

@@ -103,7 +103,7 @@ GitHub → *Settings → Developer settings → Personal access tokens → Fine-
 
 ### 6. Wage snapshot (once)
 
-In GitHub: *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* on. Then *Actions → Refresh wage snapshot → Run workflow*. It opens a pull request with `data/wages-snapshot.json` and a report; if BLS stops it early (daily limit), run it again the next day. Merge the PR (the merge is a deploy). It then refreshes by itself on the 3rd of each month and daily from April 8 to May 20 for the annual OEWS release (D-05, D-29).
+In GitHub: *Settings → Actions → General → Workflow permissions*, tick **Allow GitHub Actions to create and approve pull requests** and save. Without it the run fetches the wages but fails when it tries to open the pull request. Then *Actions → Refresh wage snapshot → Run workflow*. It opens a pull request with `data/wages-snapshot.json`, a report and the rebuilt public sample (`site/sample/report.json`); if BLS stops it early (daily limit), run it again the next day. Merge the PR (the merge is a deploy). It then refreshes by itself on the 3rd of each month and daily from April 8 to May 20 for the annual OEWS release (D-05, D-29).
 
 ### 7. Supabase project host in the CSP (done)
 

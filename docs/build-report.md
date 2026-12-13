@@ -103,7 +103,7 @@ Neither problem affected the deployed app, whose Netlify build generates the man
 
 ## Still left for you
 
-1. **Launch blocker: wages.** The sample shows a real BLS wage only for Tampa 43-3031; every other role says "not loaded yet". After deploying, run the wage-refresh workflow under GitHub Actions and merge the pull request it opens.
+1. **Launch blocker: wages.** The sample shows a real BLS wage only for Tampa 43-3031; every other role says "not loaded yet". After deploying, run the wage-refresh workflow under GitHub Actions and merge the pull request it opens. *Update 2026-12-13:* run #1 fetched all 528 cells but could not open the pull request because the Actions pull-request permission was off. The workflow now also rebuilds the sample in the same pull request; turn the permission on and run it again.
 2. **Confirm D-27:** a run stopped mid-way because the diagnostics spend cap was reached is refunded. This is currently an orchestrator call.
 3. **Confirm D-32:** the extra console deny paths (`src/web/console*`, `src/web/lib/console/**`, `site/console/**`).
 4. **Accept or reject T20:** a site script you approve runs with your signed-in session.

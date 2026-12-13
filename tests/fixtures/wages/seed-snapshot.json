@@ -1,0 +1,77 @@
+{
+  "$schemaVersion": 1,
+  "seed": true,
+  "seedNote": "SEED, not a full snapshot. Only values recorded from a real BLS API response are present; every other occupation and area is pending. To fill it: GitHub Actions, then Refresh wage snapshot, then Run workflow (or run `node scripts/fetch-oews.mjs`), and merge the pull request it opens. The app shows 'Local median wage not loaded yet for this occupation.' for any cell that is absent.",
+  "generatedAt": "2026-12-11",
+  "source": "Seed: two values recorded from BLS Public Data API v1 (Miami 2026-12-11, docs/02 section 3.3; Tampa 2026-12-12)",
+  "release": {
+    "label": "May 2025",
+    "apiYear": "2025",
+    "apiPeriod": "A01",
+    "releasedOn": "2026-05-15",
+    "nextRelease": {
+      "label": "May 2026",
+      "scheduledOn": "2027-04-08"
+    }
+  },
+  "formulas": {
+    "medianMonthly": "medianHourly * 173.33 (derived)",
+    "medianAnnual": "medianHourly * 2080 (derived)",
+    "annualOnly": "medianHourly = medianAnnual / 2080 (derived, D-37)"
+  },
+  "queriesUsed": 0,
+  "sources": {
+    "seed": 2
+  },
+  "complete": false,
+  "entries": [
+    {
+      "key": "43-3031|0033100",
+      "seriesId": "OEUM003310000000043303108",
+      "soc": "43-3031",
+      "title": "Bookkeeping, Accounting, and Auditing Clerks",
+      "areaCode": "0033100",
+      "areaType": "M",
+      "areaName": "Miami-Fort Lauderdale-West Palm Beach, FL",
+      "source": "bls-api-v1",
+      "fetchedAt": "2026-12-11",
+      "dataYear": "2025",
+      "published": true,
+      "medianHourly": 24.18,
+      "medianMonthly": 4191.12,
+      "medianAnnual": 50294.4,
+      "derivedFields": [
+        "medianMonthly",
+        "medianAnnual"
+      ],
+      "topCoded": false,
+      "seed": true,
+      "provenance": "BLS API v1 response for OEUM003310000000043303108, 2025 A01, value 24.18; recorded in docs/data/oews-series-plan.json (seriesIdFormat.example.verifiedValue) and docs/02 section 3.3; retrieved 2026-12-11. The annual-median series OEUM003310000000043303113 returned 50300 (published, rounded), so the derived 50,294.40 differs by about $6.",
+      "retrievedOn": "2026-12-11"
+    },
+    {
+      "key": "43-3031|0045300",
+      "seriesId": "OEUM004530000000043303108",
+      "soc": "43-3031",
+      "title": "Bookkeeping, Accounting, and Auditing Clerks",
+      "areaCode": "0045300",
+      "areaType": "M",
+      "areaName": "Tampa-St. Petersburg-Clearwater, FL",
+      "source": "bls-api-v1",
+      "fetchedAt": "2026-12-12",
+      "dataYear": "2025",
+      "published": true,
+      "medianHourly": 24.08,
+      "medianMonthly": 4173.79,
+      "medianAnnual": 50086.4,
+      "derivedFields": [
+        "medianMonthly",
+        "medianAnnual"
+      ],
+      "topCoded": false,
+      "seed": true,
+      "retrievedOn": "2026-12-12",
+      "provenance": "BLS Public Data API v1 (GET single series), retrieved 2026-12-12 via Firecrawl scrape by the orchestrator, with the owner's one-time permission. OEUM004530000000043303108: status REQUEST_SUCCEEDED, year 2025, period A01, latest true, value \"24.08\", footnotes [{}]."
+    }
+  ]
+}

@@ -357,9 +357,10 @@ test('script output is read by wages.ts: seed false, areaName on every entry, al
   }
 });
 
-test('the shipped seed snapshot is valid, marked seed, holds only the two recorded values (Miami, Tampa), and works as "previous" in report()', async () => {
+// Reads the fixed copy of the first shipped seed (tests/fixtures/wages/), not data/wages-snapshot.json, which the refresh replaces.
+test('the seed snapshot as first shipped is valid, marked seed, holds only the two recorded values (Miami, Tampa), and works as "previous" in report()', async () => {
   const { parseSnapshot } = await import('../netlify/functions/_lib/wages.ts');
-  const seed = parseSnapshot(JSON.parse(await readFile(new URL('../data/wages-snapshot.json', import.meta.url), 'utf8')));
+  const seed = parseSnapshot(JSON.parse(await readFile(new URL('../tests/fixtures/wages/seed-snapshot.json', import.meta.url), 'utf8')));
   assert.equal(seed.seed, true);
   assert.equal(seed.complete, false);
   assert.deepEqual(seed.entries.map((e) => [e.seriesId, e.medianHourly]), [['OEUM003310000000043303108', 24.18], ['OEUM004530000000043303108', 24.08]]);

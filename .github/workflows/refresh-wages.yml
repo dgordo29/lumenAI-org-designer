@@ -1,7 +1,8 @@
 # Refresh the BLS wage snapshot and open a pull request (D-05, D-19, D-29, D-38).
 # Runs monthly on the 3rd, daily from April 8 to May 20 to catch the annual OEWS release,
 # and on demand: Actions -> "Refresh wage snapshot" -> Run workflow.
-# Needs: Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests".
+# Needs: Settings -> Actions -> General -> Workflow permissions -> "Allow GitHub Actions to create and approve pull requests".
+# Without it the wages are still fetched and pushed to a wages/refresh-* branch, but the run fails at the pull-request step.
 name: Refresh wage snapshot
 on:
   schedule:
@@ -24,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Query budget check
         run: node scripts/fetch-oews.mjs --dry-run
       # D-38: the resume cursor survives between runs in the Actions cache (never committed).
@@ -41,6 +43,14 @@ jobs:
         with:
           path: data/.oews-cursor.json
           key: oews-cursor-${{ github.run_id }}
+      # The public sample report (site/sample/report.json) is built from the snapshot, and CI checks it is up to date,
+      # so it is rebuilt here and goes into the same pull request.
+      - name: Rebuild the public sample report from the new snapshot
+        if: hashFiles('data/.oews-cursor.json') == ''
+        run: |
+          if [ -z "$(git status --porcelain data/wages-snapshot.json)" ]; then echo "Snapshot unchanged; sample not rebuilt."; exit 0; fi
+          npm ci
+          node scripts/build-sample-report.mjs
       - name: Open a pull request if the snapshot changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -50,9 +60,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add data/wages-snapshot.json data/wages-snapshot.report.md
+          git add data/wages-snapshot.json data/wages-snapshot.report.md site/sample/report.json
           git commit -m "Refresh wage snapshot from BLS OEWS (API v1)"
           git push -u origin "$branch"
-          gh pr create --base main --head "$branch" \
+          if ! gh pr create --base main --head "$branch" \
             --title "Refresh wage snapshot ($(date -u +%Y-%m-%d))" \
-            --body-file data/wages-snapshot.report.md
+            --body-file data/wages-snapshot.report.md; then
+            echo "::error title=Pull request not opened::The new wages are saved on branch $branch, but GitHub would not let this workflow open the pull request. Turn on Settings -> Actions -> General -> Workflow permissions -> 'Allow GitHub Actions to create and approve pull requests', then run this workflow again. Or open the pull request yourself: https://github.com/${{ github.repository }}/compare/main...$branch"
+            exit 1
+          fi
