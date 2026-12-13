@@ -17,7 +17,7 @@
     "test:node": "node --test scripts/*.test.mjs tests/*.test.mjs tests/unit/*.test.mjs",
     "check:imports": "node scripts/check-function-imports.mjs",
     "sample:refresh": "node scripts/build-sample-report.mjs",
-    "dev": "node scripts/build-web.mjs --dev && node scripts/dev-server.mjs",
+    "dev": "node scripts/build-agents-manifest.mjs && node scripts/build-crew-manifest.mjs && node scripts/build-web.mjs --dev && node scripts/dev-server.mjs",
     "e2e": "playwright test -c playwright.config.mjs --trace off",
     "test:e2e": "playwright test -c playwright.config.mjs --trace off"
   },

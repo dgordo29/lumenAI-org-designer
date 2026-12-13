@@ -13,7 +13,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.E2E_PORT ?? 8889);
 const server = (offset, env = {}, build = false) => ({
-  command: `${build ? 'node scripts/build-web.mjs --dev && node scripts/stamp-sw.mjs && ' : ''}node scripts/dev-server.mjs --port ${PORT + offset}`,
+  command: `${build ? 'node scripts/build-agents-manifest.mjs && node scripts/build-crew-manifest.mjs && node scripts/build-web.mjs --dev && node scripts/stamp-sw.mjs && ' : ''}node scripts/dev-server.mjs --port ${PORT + offset}`,
   url: `http://localhost:${PORT + offset}/__dev`,
   reuseExistingServer: !process.env.CI,
   timeout: 90_000,
