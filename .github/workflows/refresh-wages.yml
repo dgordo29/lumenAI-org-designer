@@ -66,6 +66,6 @@ jobs:
           if ! gh pr create --base main --head "$branch" \
             --title "Refresh wage snapshot ($(date -u +%Y-%m-%d))" \
             --body-file data/wages-snapshot.report.md; then
-            echo "::error title=Pull request not opened::The new wages are saved on branch $branch, but GitHub would not let this workflow open the pull request. Turn on Settings -> Actions -> General -> Workflow permissions -> 'Allow GitHub Actions to create and approve pull requests', then run this workflow again. Or open the pull request yourself: https://github.com/${{ github.repository }}/compare/main...$branch"
+            echo "::error title=Pull request not opened::The new wages are saved on branch $branch, but GitHub would not let this workflow open the pull request. Turn on Settings -> Actions -> General -> Workflow permissions -> 'Allow GitHub Actions to create and approve pull requests', then start a NEW run from Actions -> Refresh wage snapshot -> Run workflow (the Re-run button repeats this run with its old copy of the workflow). Or open the pull request yourself: https://github.com/${{ github.repository }}/compare/main...$branch"
             exit 1
           fi
