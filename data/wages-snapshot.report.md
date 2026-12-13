@@ -1,6 +1,6 @@
 # Wage snapshot report
 
-Generated 2026-12-13T03:23:00.681Z. Data year 2025. Queries used today: 24 of 25.
+Generated 2026-12-13T03:53:13.982Z. Data year 2025. Queries used today: 24 of 25.
 
 - Cells: 528; published: 506; unpublished (suppressed by BLS): 22.
 - Sources: bls-api-v1 528.

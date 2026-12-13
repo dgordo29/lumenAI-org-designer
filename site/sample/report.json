@@ -2,7 +2,7 @@
   "schemaVersion": "report/1",
   "kind": "sample",
   "runId": null,
-  "generatedAt": "2026-12-13T03:23:00.681Z",
+  "generatedAt": "2026-12-13T03:53:13.982Z",
   "hypothetical": true,
   "business": {
     "name": "Bayside Keys Property Management",
@@ -761,7 +761,7 @@
       "period": "May 2025",
       "dataYear": "2025",
       "seed": false,
-      "generatedAt": "2026-12-13T03:23:00.681Z",
+      "generatedAt": "2026-12-13T03:53:13.982Z",
       "pendingBanner": null,
       "derivedNote": "Monthly = hourly median x 173.33 and annual = hourly median x 2,080, both derived."
     },
