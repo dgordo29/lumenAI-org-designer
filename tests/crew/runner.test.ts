@@ -6,7 +6,7 @@ import { createCrewClient, CrewStepError, decideRetry, runStep, type CrewDeps } 
 import { memoryStore, recordedMessage, scriptedClient } from '../../netlify/functions/_lib/crew/replay.ts';
 import { buildSystemPrompt, guardBlock, extractSystemPrompt } from '../../netlify/functions/_lib/crew/prompts.ts';
 import { CREW_STEPS, THINK_LINE, assertModelAllowed } from '../../netlify/functions/_lib/crew/config.ts';
-import { wireSchemaFor, type StepNumber } from '../../netlify/functions/_lib/crew/schemas.ts';
+import { wireSchemaFor, wireSchemaForStep1Part, type StepNumber } from '../../netlify/functions/_lib/crew/schemas.ts';
 import { scanOutput, wrapUntrusted } from '../../netlify/functions/_lib/crew/guard.ts';
 import { bayside, specPrompts, staticData } from './helpers.ts';
 
@@ -32,41 +32,48 @@ function deps(client: CrewDeps['client'], over: Partial<CrewDeps> = {}): CrewDep
 const ok = (step: StepNumber, over: Partial<Anthropic.Message> = {}) => recordedMessage(CREW_STEPS[step].model, fx.steps[String(step)], { usage, ...over });
 
 describe('success path', () => {
-  test('step 1 (Sonnet): pinned model, effort high, adaptive thinking, structured output, 45 s / no SDK retries', async () => {
+  test('step 1 (Sonnet): two calls, pinned model, effort high, thinking off, structured output, 24 s / no SDK retries (D-49)', async () => {
     const client = scriptedClient(() => ok(1));
     const store = await storeUpTo(1);
     const r = await runStep(RUN, 1, deps(client, { store }));
-    const { body, options } = client.calls[0]!;
-    expect(body.model).toBe('claude-sonnet-5-5');
-    expect(body.max_tokens).toBe(8000);
-    expect(body.output_config?.effort).toBe('high');
-    expect(body.thinking).toEqual({ type: 'adaptive' });
-    expect(body.output_config?.format).toEqual({ type: 'json_schema', schema: wireSchemaFor(1) });
-    expect((body as { tool_choice?: unknown }).tool_choice).toBeUndefined();
-    expect(options).toMatchObject({ timeout: 45_000, maxRetries: 0 });
-    expect(r.usage.output_tokens).toBe(2100);
+    expect(client.calls).toHaveLength(2);
+    const [list, assess] = client.calls;
+    for (const { body, options } of [list!, assess!]) {
+      expect(body.model).toBe('claude-sonnet-5-5');
+      expect(body.output_config?.effort).toBe('high');
+      expect(body.thinking).toEqual({ type: 'between_tools' }); // Sonnet 5.5's "no thinking" setting
+      expect((body as { tool_choice?: unknown }).tool_choice).toBeUndefined();
+      expect(options).toMatchObject({ timeout: 24_000, maxRetries: 0 });
+    }
+    expect(list!.body.max_tokens).toBe(2500);
+    expect(assess!.body.max_tokens).toBe(2000);
+    expect(list!.body.output_config?.format).toEqual({ type: 'json_schema', schema: wireSchemaForStep1Part('inventory') });
+    expect(assess!.body.output_config?.format).toEqual({ type: 'json_schema', schema: wireSchemaForStep1Part('assessment') });
+    expect(assess!.body.system).toContain('taskAssessments');
+    expect(JSON.stringify(assess!.body.messages)).toContain('<task_list>');
+    expect(r.usage.output_tokens).toBe(4200); // both calls count
     expect(r.output.business.metroAreaCode).toBe('0045300');
     expect(r.stopRun).toBe(false);
   });
 
-  test('step 3 (Haiku): no thinking param, max_tokens 4000; reads only text blocks', async () => {
+  test('step 3 (Haiku): thinking disabled (Haiku 5.5 thinks by default), max_tokens 2000; reads only text blocks', async () => {
     const store = await storeUpTo(3);
     const client = scriptedClient(() => ok(3, { content: [{ type: 'thinking', thinking: '', signature: 'x' } as never, { type: 'text', text: JSON.stringify(fx.steps['3']), citations: null }] }));
     const r = await runStep(RUN, 3, deps(client, { store }));
-    expect(client.calls[0]!.body.thinking).toBeUndefined();
-    expect(client.calls[0]!.body.max_tokens).toBe(4000);
+    expect(client.calls[0]!.body.thinking).toEqual({ type: 'disabled' });
+    expect(client.calls[0]!.body.max_tokens).toBe(2000);
     expect(client.calls[0]!.body.model).toBe('claude-haiku-5-5');
     // Code, not the model, resolves catalog ids: SmartMove (null in the output) maps to the catalog entry.
     expect(r.output.roleConnectors.find((rc) => rc.roleId === 'R2')!.connectors[1]!.catalogId).toBe('transunion-smartmove');
   });
 
-  test('system prompt: code guard first with the canary, spec prompt next, think line last for Sonnet; no persona names (D-30)', async () => {
+  test('system prompt: code guard first with the canary, spec prompt next, no think line with thinking off; no persona names (D-30)', async () => {
     const store = await storeUpTo(2);
     const client = scriptedClient(() => ok(2));
     await runStep(RUN, 2, deps(client, { store }));
     const system = client.calls[0]!.body.system as string;
     expect(system.startsWith(guardBlock(CANARY))).toBe(true);
-    expect(system.trimEnd().endsWith(THINK_LINE)).toBe(true);
+    expect(system).not.toContain(THINK_LINE);
     for (const name of ['Margo', 'Felix', 'Bridget', 'Grace', 'Penny']) expect(system).not.toContain(name);
   });
 
@@ -195,11 +202,11 @@ describe('client construction (D-21, D-42)', () => {
     expect(() => createCrewClient({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: 'https://gateway.example' })).toThrow(/ANTHROPIC_BASE_URL/);
     expect(() => createCrewClient({})).toThrow(/ANTHROPIC_API_KEY/);
   });
-  test('pins baseURL, maxRetries 0 and a 45 s timeout', () => {
+  test('pins baseURL, maxRetries 0 and a 24 s timeout (D-49: under the Netlify 30 s limit)', () => {
     const c = createCrewClient({ ANTHROPIC_API_KEY: 'test-key-not-real' }) as unknown as Anthropic;
     expect(c.baseURL).toBe('https://api.anthropic.com');
     expect(c.maxRetries).toBe(0);
-    expect(c.timeout).toBe(45_000);
+    expect(c.timeout).toBe(24_000);
   });
 });
 
@@ -244,5 +251,20 @@ describe('dev fixtures (tests/fixtures/dev/claude, used by scripts/dev-mocks.mjs
   test('step-N.json equal the Bayside Keys recorded outputs, so local runs pass every crew check', async () => {
     const { readJson } = await import('./helpers.ts');
     for (const n of [1, 2, 3, 4, 5]) expect(readJson(`tests/fixtures/dev/claude/step-${n}.json`)).toEqual(fx.steps[String(n)]);
+  });
+
+  test('the dev mock answers step 1 in two halves, the same split the app makes (D-49)', async () => {
+    const { readJson } = await import('./helpers.ts');
+    const { splitStep1 } = await import('../../netlify/functions/_lib/crew/schemas.ts');
+    // @ts-expect-error plain .mjs dev script, no types
+    const mocks = await import('../../scripts/dev-mocks.mjs');
+    const full = readJson(`tests/fixtures/dev/claude/step-1.json`) as Parameters<typeof splitStep1>[0];
+    const want = splitStep1(full);
+    expect(mocks.splitStep1Fixture(full, 'inventory')).toEqual(want.inventory);
+    expect(mocks.splitStep1Fixture(full, 'assessment')).toEqual(want.assessment);
+    const req = (part: 'inventory' | 'assessment') => ({ output_config: { format: { schema: { required: (wireSchemaForStep1Part(part) as { required: string[] }).required } } } });
+    expect(mocks.step1Part(req('inventory'))).toBe('inventory');
+    expect(mocks.step1Part(req('assessment'))).toBe('assessment');
+    expect(mocks.detectStep(req('assessment'))).toBe(1);
   });
 });

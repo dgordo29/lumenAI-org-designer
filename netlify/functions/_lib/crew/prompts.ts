@@ -15,16 +15,16 @@ import { z } from 'zod';
 import { CrewConfigError, THINK_LINE, pinFor } from './config.ts';
 import { catalogForPrompt, placeHintsForPrompt, type ConnectorCatalog, type PlaceHints } from './catalog.ts';
 import { wrapData, wrapUntrusted } from './guard.ts';
-import { HARD_GATES, RUNTIME_MODELS, type RunInput, type Step1Output, type Step2Output, type Step3Output, type Step4Output, type StepNumber } from './schemas.ts';
+import { HARD_GATES, RUNTIME_MODELS, type RunInput, type Step1Inventory, type Step1Output, type Step2Output, type Step3Output, type Step4Output, type StepNumber } from './schemas.ts';
 import { aiRoles, allTasks, enrichConnectors, READINESS_LABEL_TEXT, taskReadinessList, type Occupation } from './rules.ts';
 
 export const CREW_DISPLAY_NAMES = ['Margo', 'Felix', 'Bridget', 'Grace', 'Penny'] as const;
 const MAX_SPEC_PROMPT_CHARS = 8_000;
 
-/** Extract the fenced block under "## System prompt" from a crew spec. */
-export function extractSystemPrompt(markdown: string): string {
-  const m = markdown.match(/^## System prompt\s*\n```[a-z]*\n([\s\S]*?)\n```/m);
-  if (!m || !m[1]) throw new CrewConfigError('crew spec has no "## System prompt" code block');
+/** Extract the fenced block under "## System prompt" (or another heading) from a crew spec. */
+export function extractSystemPrompt(markdown: string, heading = 'System prompt'): string {
+  const m = markdown.match(new RegExp(`^## ${heading}\\s*\\n(?:[^\\n]*\\n)*?\`\`\`[a-z]*\\n([\\s\\S]*?)\\n\`\`\``, 'm'));
+  if (!m || !m[1]) throw new CrewConfigError(`crew spec has no "## ${heading}" code block`);
   return m[1].trim();
 }
 
@@ -67,7 +67,7 @@ export const CrewPromptManifest = z.object({
   schemaVersion: z.literal('1'),
   generatedFrom: z.string(),
   steps: z.object({
-    1: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
+    1: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string(), assessmentPrompt: z.string(), assessmentSha256: z.string() }),
     2: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
     3: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
     4: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
@@ -75,7 +75,8 @@ export const CrewPromptManifest = z.object({
   }),
 });
 export type CrewPromptManifest = z.infer<typeof CrewPromptManifest>;
-export type SpecPrompts = Record<StepNumber, string>;
+/** Spec prompt text per step, plus the second prompt of step 1 (its "## Assessment prompt" block, D-49). */
+export type SpecPrompts = Record<StepNumber, string> & { assessment1: string };
 
 /** Validate the generated manifest and return the spec prompt per step (checked for D-30 names). */
 export function specPromptsFromManifest(json: unknown): SpecPrompts {
@@ -86,6 +87,8 @@ export function specPromptsFromManifest(json: unknown): SpecPrompts {
     assertSpecPromptSafe(m.steps[step].systemPrompt);
     out[step] = m.steps[step].systemPrompt;
   }
+  assertSpecPromptSafe(m.steps[1].assessmentPrompt);
+  out.assessment1 = m.steps[1].assessmentPrompt;
   return out;
 }
 
@@ -193,4 +196,16 @@ export function buildUserContent(step: StepNumber, input: RunInput, prior: Prior
       ].join('\n\n');
     }
   }
+}
+
+/** User message of step 1's second call: the task list from the first call plus the description (D-49). */
+export function buildStep1AssessmentContent(input: RunInput, inventory: Step1Inventory): string {
+  return [
+    wrapData('business', { industry: inventory.business.industry, headcount: inventory.business.headcount, summary: inventory.business.summary }),
+    wrapData('task_list', inventory.processes.map((p) => ({ id: p.id, name: p.name, currentOwner: p.currentOwner,
+      tasks: p.tasks.map((t) => ({ id: t.id, name: t.name, description: t.description, frequency: t.frequency,
+        occurrencesPerMonth: t.occurrencesPerMonth, minutesPerOccurrence: t.minutesPerOccurrence, systemsMentioned: t.systemsMentioned })) }))),
+    wrapUntrusted('business_description', input.description),
+    'Assess every task in the task list and write the assumptions and open questions, following your instructions.',
+  ].join('\n\n');
 }

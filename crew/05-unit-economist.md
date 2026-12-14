@@ -4,9 +4,10 @@ step: 5
 display_name: Penny
 model: claude-haiku-5-5
 effort: high
-max_tokens: 4000
-target_p95_seconds: 15
-hard_timeout_seconds: 45
+thinking: none
+max_tokens: 2000
+target_p95_seconds: 10
+hard_timeout_seconds: 24
 output_schema_version: "1"
 ---
 
@@ -122,12 +123,13 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - `agentTasksPerMonth.expected`: within ±50% of the role's step-1 occurrences (clamped in code, not rejected).
 
 ## Retries (D-21, D-27)
-- The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; one attempt never runs past 45 s. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
+- The SDK client is created with `maxRetries: 0` and `timeout: 24_000`; one attempt never runs past 24 s, and the `/step` handler shortens it so the whole invocation ends by 27 s, inside Netlify's 30 s limit (D-49). A call that runs out is logged with reason code `STEP_TIMEOUT` and retried. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
 - Up to **2 retries** per step (3 attempts). Retry on: timeout, network error, HTTP 429, 500 or 529, `stop_reason: "max_tokens"`, and output that fails JSON parsing or the zod checks.
 - Never retry a `refusal`: the step fails with a clear, resumable error. Haiku 5.5 has no server-side refusal fallback.
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-14 (D-49): thinking off (Haiku 5.5 otherwise thinks by default), `max_tokens` 2,000, 24 s timeout per call, so the call ends well inside Netlify's 30 s function limit. Prompt unchanged.
 - 2026-12-12: round three: economics module path is `netlify/functions/_lib/economics.ts` (D-31); golden tests in `tests/economics-golden.mjs` (D-39). Prompt and schema unchanged (v1).
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).

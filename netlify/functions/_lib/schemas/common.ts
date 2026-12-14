@@ -18,6 +18,10 @@ export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
 export const LimitReason = z.enum(['user_daily', 'global_daily', 'spend_daily', 'spend_monthly']);
 export type LimitReason = z.infer<typeof LimitReason>;
 
+/** `error.reason` values: the limit reasons, plus `step_timeout` on upstream_unavailable / step_failed when our own per-call timeout fired (D-49). */
+export const ErrorReason = z.enum([...LimitReason.options, 'step_timeout']);
+export type ErrorReason = z.infer<typeof ErrorReason>;
+
 export const ApiError = z.strictObject({
   error: z.strictObject({
     code: z.string().min(1).max(64), // ApiErrorCode values; open string so new codes don't break old clients
@@ -25,7 +29,7 @@ export const ApiError = z.strictObject({
     retryable: z.boolean().optional(),
     retryAfterSeconds: z.number().int().min(0).max(86_400).optional(),
     resetsAt: z.iso.datetime({ offset: true }).optional(), // quota errors: next midnight America/New_York
-    reason: LimitReason.optional(),
+    reason: ErrorReason.optional(),
   }),
 });
 export type ApiError = z.infer<typeof ApiError>;

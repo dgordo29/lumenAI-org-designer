@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build netlify/functions/_generated/crew-prompts.json from crew/*.md (D-31, D-33).
 // Crew specs are console-editable Markdown, so functions get them only as TEXT through this
-// manifest: the "## System prompt" block of each spec, with a sha256. Model, effort, max_tokens
+// manifest: the "## System prompt" block of each spec, with a sha256 (and step 1's "## Assessment prompt", D-49). Model, effort, max_tokens
 // and thinking are NOT copied: the pins in netlify/functions/_lib/crew/config.ts win.
 // Fails (exit 1) if a spec has no system prompt block or names a crew persona (D-30).
 // Usage: node scripts/build-crew-manifest.mjs [--check]   (--check: exit 1 if the file is stale)
@@ -16,9 +16,9 @@ const out = path.join(root, 'netlify/functions/_generated/crew-prompts.json');
 const SPECS = ['01-process-archaeologist.md', '02-org-designer.md', '03-connector-architect.md', '04-approval-officer.md', '05-unit-economist.md'];
 const PERSONAS = ['Margo', 'Felix', 'Bridget', 'Grace', 'Penny'];
 
-export function extractSystemPrompt(markdown) {
-  const m = markdown.match(/^## System prompt\s*\n```[a-z]*\n([\s\S]*?)\n```/m);
-  if (!m || !m[1]) throw new Error('no "## System prompt" code block');
+export function extractSystemPrompt(markdown, heading = 'System prompt') {
+  const m = markdown.match(new RegExp(`^## ${heading}\\s*\\n(?:[^\\n]*\\n)*?\`\`\`[a-z]*\\n([\\s\\S]*?)\\n\`\`\``, 'm'));
+  if (!m || !m[1]) throw new Error(`no "## ${heading}" code block`);
   return m[1].trim();
 }
 
@@ -29,6 +29,11 @@ export async function buildManifest(rootDir = root) {
     const systemPrompt = extractSystemPrompt(md);
     for (const p of PERSONAS) if (new RegExp(`\\b${p}\\b`).test(systemPrompt)) throw new Error(`${file}: persona name "${p}" in the system prompt (D-30)`);
     steps[i + 1] = { specFile: file, systemPrompt, sha256: createHash('sha256').update(systemPrompt).digest('hex') };
+    if (i === 0) { // step 1 runs as two calls (D-49): its second prompt is the "## Assessment prompt" block
+      const assessmentPrompt = extractSystemPrompt(md, 'Assessment prompt');
+      for (const p of PERSONAS) if (new RegExp(`\\b${p}\\b`).test(assessmentPrompt)) throw new Error(`${file}: persona name "${p}" in the assessment prompt (D-30)`);
+      Object.assign(steps[1], { assessmentPrompt, assessmentSha256: createHash('sha256').update(assessmentPrompt).digest('hex') });
+    }
   }
   return { schemaVersion: '1', generatedFrom: 'crew/*.md "## System prompt" blocks (scripts/build-crew-manifest.mjs)', steps };
 }

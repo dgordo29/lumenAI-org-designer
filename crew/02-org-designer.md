@@ -4,10 +4,10 @@ step: 2
 display_name: Felix
 model: claude-sonnet-5-5
 effort: high
-thinking: adaptive
-max_tokens: 8000
-target_p95_seconds: 30
-hard_timeout_seconds: 45
+thinking: none
+max_tokens: 2500
+target_p95_seconds: 15
+hard_timeout_seconds: 24
 output_schema_version: "1"
 ---
 
@@ -65,10 +65,9 @@ triages requests or takes calls is hybrid, and a person sees anything urgent or 
 If the owner wrote a dollar limit, call it "the owner-set limit".
 Explain each verdict in one plain sentence. Never write any money amount, wage or cost.
 At most 12 roles. Return only JSON matching the schema.
-Think the problem through before you answer.
 ```
 
-**Effort and thinking (D-20):** effort `high` with adaptive thinking (`thinking: { type: "adaptive" }`). The system prompt ends with "Think the problem through before you answer." because at lower effort with structured outputs Sonnet 5.5 often answers rule-applying tasks without thinking first. The effort level is confirmed by the per-step sweep on the sample businesses before launch.
+**Effort and thinking (D-20, D-49):** effort `high`; thinking off (`thinking: { type: "between_tools" }`, the Sonnet 5.5 setting for no thinking). Netlify ends a synchronous function at 30 s, so the call has a 24 s timeout and writes its answer without a thinking pass first.
 
 ## Output JSON schema
 ```json
@@ -118,12 +117,13 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - `roles`: ≤ 12. `notes`: ≤ 5.
 
 ## Retries (D-21, D-27)
-- The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; one attempt never runs past 45 s. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
+- The SDK client is created with `maxRetries: 0` and `timeout: 24_000`; one attempt never runs past 24 s, and the `/step` handler shortens it so the whole invocation ends by 27 s, inside Netlify's 30 s limit (D-49). A call that runs out is logged with reason code `STEP_TIMEOUT` and retried. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
 - Up to **2 retries** per step (3 attempts). Retry on: timeout, network error, HTTP 429, 500 or 529, `stop_reason: "max_tokens"`, and output that fails JSON parsing or the zod checks.
 - Never retry a `refusal`: the step fails with a clear, resumable error. Sonnet steps may use the server-side fallbacks beta (`fallbacks: "default"`) before the refusal reaches us.
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-14 (D-49): thinking off, `max_tokens` 2,500, 24 s timeout per call, so the call ends well inside Netlify's 30 s function limit. Prompt unchanged apart from dropping the "think it through" line.
 - 2026-12-12: realism review (Rosa S1, S3): hybrid roles never hold human-led tasks; an agent never decides that something is not an emergency, so triage and call roles are hybrid. Prompt only; schema unchanged (v1). **Not yet measured on the eval set** (no API key): re-run the step-2 sweep before launch.
 - 2026-12-12: round three (D-45, D-46): no invented manager roles (Rosa's mistake 1); licensed SOCs 41-9021, 41-9022, 11-9141 only on human roles (mistake 4); screening decisions stay human (mistake 5); output-only currency check; larger-cap variant noted, not enabled (mistake 10). Schema unchanged (v1).
 - 2026-12-11: first version (schema v1).

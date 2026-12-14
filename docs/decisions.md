@@ -1,6 +1,6 @@
 # Decision log
 
-Owner decisions made on 2026-12-11 (D-01 to D-30) and 2026-12-12 (D-31 to D-48). **These override any research doc in `docs/` that says otherwise.** Research docs 01–07 record the options that were considered; this file records what was chosen. Every agent reads this file before starting work. A change to any decision needs the owner's approval, and is recorded here as a new entry. Old entries are not deleted.
+Owner decisions made on 2026-12-11 (D-01 to D-30), 2026-12-12 (D-31 to D-48) and 2026-12-14 (D-49). **These override any research doc in `docs/` that says otherwise.** Research docs 01–07 record the options that were considered; this file records what was chosen. Every agent reads this file before starting work. A change to any decision needs the owner's approval, and is recorded here as a new entry. Old entries are not deleted.
 
 | ID | Area | Decision |
 |---|---|---|
@@ -12,7 +12,7 @@ Owner decisions made on 2026-12-11 (D-01 to D-30) and 2026-12-12 (D-31 to D-48).
 | D-06 | Wage fallbacks | If the API can't cover a series: first the **BLS OEWS downloadable files**, then **PayCrunch** state JSON last, labeled lower fidelity. |
 | D-07 | Sign-in | **Supabase Auth** for signed-in users. **Not Netlify Identity.** *Amended by D-40, D-41, D-43 (email + password and Google sign-in; `profiles` and `diagnostic_runs` tables; a server-only secret key).* |
 | D-08 | Crew models | The diagnostic crew runs on **`claude-sonnet-5-5` by default**. Light steps run on **`claude-haiku-5-5`**: the Connector Architect and the Unit Economist. |
-| D-09 | Crew timing | Each crew step is timed to finish **well under Netlify's 60-second limit**. Target p95 ≤ 30 s, with a hard SDK timeout of 45 s. **Any step that can't meet this moves to a background function** (15-minute limit) with polling. |
+| D-09 | Crew timing | Each crew step is timed to finish **well under Netlify's 60-second limit**. Target p95 ≤ 30 s, with a hard SDK timeout of 45 s. **Any step that can't meet this moves to a background function** (15-minute limit) with polling. *Amended by D-49: the deployed limit is 30 s, so the per-call timeout is 24 s.* |
 | D-10 | Model aliases | **No agent uses the `fable` alias** or any Fable/Mythos model: not build-team subagents, not crew agents, not the console's model mapping. Allowed aliases are `opus`, `sonnet`, `haiku` and `inherit`. |
 | D-11 | Live-run limits | **3 live diagnostics per signed-in user per day** and **30 per day across all users**, both resetting at **midnight America/New_York**. A **monthly cap** applies on top of these. *Numbers superseded by D-42: 15 runs a day across all users, 3 per user, dollar caps instead of a monthly run cap. Run counting moved to Supabase by D-43.* |
 | D-12 | Agent Console commits | **Approve commits straight to `main`**, which triggers the Netlify production deploy. There is no PR step for console commits. *Amended by D-31, D-32, D-34 (enforcing code moved out of console reach, larger deny-list, body-only agent and skill edits).* |
@@ -24,7 +24,7 @@ Owner decisions made on 2026-12-11 (D-01 to D-30) and 2026-12-12 (D-31 to D-48).
 | D-18 | CSP for Supabase | The Content-Security-Policy `connect-src` allows the Supabase project origin over `https:` and `wss:`. `site/_headers` carries a placeholder host the owner replaces at deploy time. |
 | D-19 | Wage occupations | The wage snapshot covers **44 occupations**: the original 40 plus 11-9141, 49-9071, 41-9022 and 41-9021. The full list still fits the BLS v1 daily limit. |
 | D-20 | Cost and effort | Estimated cost per run is **$0.11–$0.28**. The global monthly spend cap is derived from it. Every crew step uses the effort level Claude's docs recommend for rule-applying JSON (`high`), and each step's effort is tested on the sample businesses before launch. *Cap derivation superseded by D-42 (dollar caps; no monthly run cap).* |
-| D-21 | SDK retries | The Anthropic SDK client is created with **`maxRetries: 0`**. Retries are handled by our own step runner, so the 45-second step timeout is a real limit. |
+| D-21 | SDK retries | The Anthropic SDK client is created with **`maxRetries: 0`**. Retries are handled by our own step runner, so the 45-second step timeout is a real limit. *Amended by D-49: 24 s.* |
 | D-22 | Console deny-list | The deny-list matches **secret file paths and names** (`.env` files, key and token files, Netlify config), not the words "secret", "credential" or "token". `design-tokens` and `secrets-least-privilege` stay editable, with tests for both. *Extended by D-32.* |
 | D-23 | Schema bounds | Schemas sent to the Claude API carry **no min/max keywords**. Bounds are enforced with zod after parsing. |
 | D-24 | Visual design | Role cards are **opaque**: Liquid Glass is for controls and navigation only. The default glass must pass contrast **without** relying on `prefers-reduced-transparency`. |
@@ -52,6 +52,7 @@ Owner decisions made on 2026-12-11 (D-01 to D-30) and 2026-12-12 (D-31 to D-48).
 | D-46 | Delray Beach test case | Test case only (Bayside Keys stays the public sample, D-15): a 14-person Delray Beach property manager whose owner is the broker of record **in addition** to the 14 staff, about **600 units on AppFolio** (connector marked unverified), repair approval limit **$500**. |
 | D-47 | Supabase auth engineer | A 15th build agent, `supabase-auth-engineer` (Hollis, **sonnet**), owns the Supabase Auth design, the `profiles` and `diagnostic_runs` schemas with row level security, and the token and role checks. Security-engineer reviews all of its work. Amends D-30. |
 | D-48 | Doc conflicts resolved | The team's resolutions of the round-three doc conflicts, recorded so docs can cite them; see the detail section. |
+| D-49 | Fit inside Netlify's 30 s limit | Live runs showed step 1 killed by Netlify at **30 s** (synchronous function limit on this site), before our 45 s timeout could fire. Every Claude call now has a **24 s** timeout (`STEP_TIMEOUT`, logged and retried), each invocation ends by about 27 s, thinking is off on every step (effort stays `high`), `max_tokens` is tightened, and step 1 is split into **two calls in two invocations** (task list, then assessment). No background functions. Amends D-09, D-20, D-21 and D-33; see the detail section. |
 
 ---
 
@@ -99,6 +100,16 @@ Owner decisions made on 2026-12-11 (D-01 to D-30) and 2026-12-12 (D-31 to D-48).
 | 3 | Connector Architect | `claude-haiku-5-5` | high | 4,000 | ≤ 15 s | 45 s |
 | 4 | Approval Officer | `claude-sonnet-5-5` | high | 8,000 | ≤ 30 s | 45 s |
 | 5 | Unit Economist | `claude-haiku-5-5` | high | 4,000 | ≤ 15 s | 45 s |
+
+**Superseded by D-49 (2026-12-14).** The current pins (in `netlify/functions/_lib/crew/config.ts`) are:
+
+| Step | Model | Effort | Thinking | `max_tokens` | Target p95 | Per-call timeout |
+|---|---|---|---|---|---|---|
+| 1 | `claude-sonnet-5-5` | high | off | 2,500 task list + 2,000 assessment (two calls) | ≤ 15 s each | 24 s |
+| 2 | `claude-sonnet-5-5` | high | off | 2,500 | ≤ 15 s | 24 s |
+| 3 | `claude-haiku-5-5` | high | off | 2,000 | ≤ 10 s | 24 s |
+| 4 | `claude-sonnet-5-5` | high | off | 3,000 | ≤ 20 s | 24 s |
+| 5 | `claude-haiku-5-5` | high | off | 2,000 | ≤ 10 s | 24 s |
 
 - **Effort (D-20):** every step runs at `high`, the effort Claude's docs recommend as the starting point for Sonnet 5.5 and for strict instruction following on Haiku 5.5. The docs warn that at `low`/`medium` with structured outputs Sonnet 5.5 often answers rule-applying tasks without thinking first. Sonnet steps also use adaptive thinking and end their system prompt with "Think the problem through before you answer." Before launch, the diagnostic-crew-engineer runs an effort sweep per step on the sample businesses (eval set), one variable at a time, and records the chosen level and its p95 here. A step that can't hold p95 ≤ 30 s at the chosen effort moves to a background function (D-09).
 - Every step uses structured outputs (`output_config.format` with a JSON schema) and zod validation. Forced `tool_choice` returns a 400 on Opus 5.5 and Sonnet 5.5, so it is never used.
@@ -281,3 +292,20 @@ Step handler order: verify token → load `runs/{runId}/meta` and check `ownerId
 | `SESSION_SECRET`, `CONSOLE_SESSION_SECRET`, `MONTHLY_SPEND_CAP_USD=150` | All removed: Supabase tokens replace the console session cookie (D-40); caps per D-42 |
 | `GITHUB_TOKEN_CONSOLE` | `GITHUB_TOKEN` (D-41) |
 | Background function auto-retries | Covered by D-35 |
+
+## 2026-12-14: D-49
+
+### D-49: fit every step inside Netlify's 30-second limit (amends D-09, D-20, D-21, D-33)
+
+**Why.** After commit `7150fd1`, live runs still failed at step 1. The Netlify log showed the `diagnostic-step` function ending at 30,000–30,356 ms: the platform's synchronous limit on this site is **30 s**, not the 60 s D-09 assumed. Our 45 s SDK timeout never fired, so nothing was logged, and the browser saw a bare 502 and wrongly said "You went offline during the run." Step 1's one answer was about 11,400 characters of JSON for the 14-person Tampa brokerage (about 3,500–3,800 output tokens before any thinking), which at Sonnet 5.5's typical output speed takes roughly 30 s or more.
+
+**What changed.**
+- **Time budget.** `NETLIFY_SYNC_LIMIT_MS = 30_000`, `STEP_FUNCTION_BUDGET_MS = 27_000`, `SDK_TIMEOUT_MS = 24_000`. Each call's timeout is the smaller of 24 s and what is left of the 27 s budget after the handler's own Blobs work (never under 5 s). A call that runs out fails as our own error, logged with `reasonCode: "STEP_TIMEOUT"`, answered as `503 upstream_unavailable` with `reason: "step_timeout"` (retryable) and, after the third attempt, `502 step_failed` with the same reason (refunded, D-27).
+- **Thinking off on every step.** Sonnet 5.5 rejects `{type: "disabled"}`, so Sonnet steps send `{type: "between_tools"}` (valid at effort `high`); Haiku steps send `{type: "disabled"}`. Effort stays `high` (D-20). The "Think the problem through" line is removed from the prompts. Thinking tokens count against `max_tokens` and add latency that the 30 s limit can't afford.
+- **Tighter `max_tokens`** per the table above, with prompt caps on list sizes and text lengths.
+- **Step 1 in two calls, each its own invocation.** Call 1 (`2-inventory`): business, processes and tasks (at most 8 processes and 15 tasks asked for; more than 20 are cut with a note). Call 2 (`2-assessment`): the risk flags and readiness scores per task, assumptions and gaps. Code merges them into the unchanged Step1Output v2, so steps 2–5, the report and the sample are unchanged. `/api/diagnostic/step` answers the first call with `status: "continue"`; the browser calls step 1 again. Each call counts toward spend; each part has its own attempt counter (3 each).
+- **Error screen.** "You went offline" only when `navigator.onLine` is false. A server timeout (our `step_timeout`, or Netlify's bare 502/504) shows "This step took too long. Try again." with Resume.
+- **Background functions** were not used: Netlify's docs list them for credit-based plans including Free, but this account's plan type was not confirmed, so the synchronous design stays.
+
+**Expected durations** (estimates at about 127 output tokens/s for Sonnet 5.5 and 1–2 s to the first token; to be replaced by measured p95): step 1 task list about 12–15 s, step 1 assessment about 10–13 s, step 2 about 8–10 s, step 3 and step 5 about 4–6 s, step 4 about 14–16 s (the largest). No call can run past 24 s, and no invocation past about 27 s.
+

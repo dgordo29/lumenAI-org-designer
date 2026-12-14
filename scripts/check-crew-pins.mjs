@@ -20,7 +20,8 @@ export function frontmatter(md) {
 /** Returns a list of problems (empty = ok). */
 export function comparePin(pin, fm) {
   const want = { name: pin.name, step: pin.step, model: pin.model, effort: pin.effort,
-    thinking: pin.thinking ?? null, max_tokens: pin.maxTokens };
+    thinking: pin.thinking ?? null, max_tokens: pin.maxTokens,
+    ...(pin.assessmentMaxTokens !== undefined ? { max_tokens_assessment: pin.assessmentMaxTokens } : {}) };
   const out = [];
   for (const [k, v] of Object.entries(want)) {
     const got = k === 'thinking' ? (fm[k] ?? null) : fm[k];

@@ -2,8 +2,11 @@
 // POST /api/diagnostic/step for steps 1..5; a failed step is retried as a NEW call, up to 2 retries (3 tries), which
 // is free (D-27). Leaving the page pauses the run: reopening it reads GET /api/diagnostic/report and continues at the
 // first unfinished step. Progress text comes from progress[] (public crew names and a short hand-off line, never money).
+// Step 1 is two short calls (D-49): its first answer is status 'continue', and the same step is called once more.
+// "You went offline" is shown only when the browser says it is offline; a step that ran out of time on the server
+// (our own step_timeout, or Netlify ending the function at 30 s) says "This step took too long" instead.
 import { clear, focusEl, h } from './lib/dom';
-import { failureMessage, getRunReport, RUN_ID_RE, runStep, type ApiFailure, type StepProgress } from './lib/api';
+import { failureMessage, getRunReport, isServerTimeout, RUN_ID_RE, runStep, type ApiFailure, type StepProgress } from './lib/api';
 import { announce, announceAlert, copy, copyArray, mountShell, signInHref } from './lib/shell';
 import { clearDraft, runLabel, updateRun } from './lib/store';
 
@@ -12,7 +15,7 @@ type UiState = 'waiting' | 'working' | 'retrying' | 'done' | 'failed';
 
 const CREW_IDS = ['margo', 'felix', 'bridget', 'grace', 'penny'];
 const MAX_TRIES = 3;
-const SLOW_MS = 30_000;
+const SLOW_MS = 18_000; // a step call ends on the server by about 27 s (D-49)
 
 let runId = '';
 let defs: StepDef[] = [];
@@ -116,7 +119,7 @@ function showComplete(): void {
   focusEl(heading);
 }
 
-type FailKind = 'failed' | 'exhausted' | 'network' | 'refused' | 'stopped' | 'spendDay' | 'spendMonth' | 'signedout' | 'notfound';
+type FailKind = 'failed' | 'exhausted' | 'network' | 'slow' | 'refused' | 'stopped' | 'spendDay' | 'spendMonth' | 'signedout' | 'notfound';
 
 function showFailure(step: number, kind: FailKind, last?: ApiFailure): void {
   clear(resultHost); setNotice(null);
@@ -128,15 +131,24 @@ function showFailure(step: number, kind: FailKind, last?: ApiFailure): void {
   const lines: string[] = [];
   const buttons: HTMLElement[] = [];
   const startNew = () => h('a', { class: 'btn', href: '/diagnose/' }, copy('run.btn.startNew'));
-  if (kind === 'failed' || kind === 'exhausted') {
-    // 502 step_failed / 409 attempts_exhausted / run_ended: the server ended the run from our side and refunded it (D-27).
-    lines.push(copy('run.failure.refunded'));
-    buttons.push(startNew());
-  } else if (kind === 'network') {
-    lines.push(last ? failureMessage(last) : copy('apiErrors.network'), copy('run.offlineMidRun'));
+  const resume = () => {
     const b = h('button', { class: 'btn btn--primary', type: 'button' }, copy('run.btn.resume'));
     b.addEventListener('click', () => location.reload());
-    buttons.push(b, startNew());
+    return b;
+  };
+  if (kind === 'failed' || kind === 'exhausted') {
+    // 502 step_failed / 409 attempts_exhausted / run_ended: the server ended the run from our side and refunded it (D-27).
+    lines.push(last && isServerTimeout(last) ? copy('run.failure.tooSlowEnded') : copy('run.failure.refunded'));
+    buttons.push(startNew());
+  } else if (kind === 'slow') {
+    // The server took too long (our step_timeout, or Netlify's 30 s limit). The browser is online: never say offline here.
+    lines.push(copy('run.failure.tooSlow'), copy('run.failure.resumeNote'));
+    buttons.push(resume(), startNew());
+  } else if (kind === 'network') {
+    // Only an offline browser is told it went offline (navigator.onLine); otherwise the server could not be reached.
+    if (navigator.onLine === false) lines.push(copy('apiErrors.offline'), copy('run.offlineMidRun'));
+    else lines.push(copy('run.failure.notReached'), copy('run.failure.resumeNote'));
+    buttons.push(resume(), startNew());
   } else if (kind === 'refused') {
     title = copy('run.failure.refusedTitle'); lines.push(copy('run.failure.refusedBody'), copy('run.failure.startOver')); buttons.push(startNew());
   } else if (kind === 'stopped') {
@@ -186,6 +198,8 @@ async function attemptStep(step: number): Promise<StepOutcome> {
     if (leaving) return { kind: 'leaving' };
     if (res.ok) {
       if (res.data.status === 'stopped') return { kind: 'stopped' };
+      // Step 1's first half is done (D-49): call the same step again for the second half. Not a retry.
+      if (res.data.status === 'continue') { tries = 0; netFails = 0; continue; }
       return { kind: 'ok', progress: res.data.progress, reportReady: res.data.reportReady };
     }
     last = res;
@@ -209,9 +223,10 @@ async function attemptStep(step: number): Promise<StepOutcome> {
         if (res.retryable) { tries += 1; await sleep(Math.min(Math.max(res.retryAfterSeconds ?? 2, 1), 10) * 1000); continue; }
         return { kind: 'exhausted', last };
       default:
-        // No answer from the server (network, timeout) or an unexpected status: a small number of fresh calls, then stop.
+        // No answer from the server (network, timeout), Netlify ending the function at its time limit, or an unexpected
+        // status: a small number of fresh calls, then stop with the right words (too slow vs. not reached).
         netFails += 1;
-        if (netFails >= MAX_TRIES) return { kind: 'network', last };
+        if (netFails >= MAX_TRIES) return { kind: isServerTimeout(res) ? 'slow' : 'network', last };
         await sleep(1000);
     }
   }

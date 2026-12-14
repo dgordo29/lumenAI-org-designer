@@ -160,12 +160,44 @@ export async function createSupabaseMock({ baseUrl, now = () => Date.now() }) {
 /** Which crew step a structured-output request is for, from its schema's top-level required keys. */
 export function detectStep(body) {
   const req = body?.output_config?.format?.schema?.required ?? [];
-  if (req.includes('processes')) return 1;
+  if (req.includes('processes') || req.includes('taskAssessments')) return 1;
   if (req.includes('ownerTitle') || (req.includes('roles') && !req.includes('roleEstimates'))) return 2;
   if (req.includes('roleConnectors')) return 3;
   if (req.includes('gates')) return 4;
   if (req.includes('roleEstimates')) return 5;
   return null;
+}
+
+/** Step 1 is two calls (D-49): the task list, then the assessment. Which one a request is, from its schema. */
+export function step1Part(body) {
+  const req = body?.output_config?.format?.schema?.required ?? [];
+  if (req.includes('taskAssessments')) return 'assessment';
+  if (req.includes('processes') && !req.includes('assumptions')) return 'inventory';
+  return null;
+}
+
+const FLAG_FIELDS = {
+  customer_facing: 'customerFacing', moves_money: 'movesMoney', sends_external_messages: 'sendsExternalMessages',
+  legal_or_tax: 'legalOrTax', personal_data: 'personalData', publishes_public_content: 'publishesPublicContent',
+};
+
+/** The half of a full step 1 fixture (schema v2) that answers one of step 1's two calls. */
+export function splitStep1Fixture(out, part) {
+  if (part === 'inventory') {
+    return {
+      schemaVersion: '2-inventory', business: out.business, inputFlags: out.inputFlags,
+      processes: out.processes.map((p) => ({ id: p.id, name: p.name, description: p.description, currentOwner: p.currentOwner,
+        tasks: p.tasks.map((t) => ({ id: t.id, name: t.name, description: t.description, frequency: t.frequency,
+          occurrencesPerMonth: t.occurrencesPerMonth, minutesPerOccurrence: t.minutesPerOccurrence, systemsMentioned: t.systemsMentioned })) })),
+    };
+  }
+  return {
+    schemaVersion: '2-assessment',
+    taskAssessments: out.processes.flatMap((p) => p.tasks.map((t) => ({
+      taskId: t.id, flags: Object.keys(FLAG_FIELDS).filter((f) => t[FLAG_FIELDS[f]] === true), readiness: t.readiness,
+    }))),
+    assumptions: out.assumptions, gaps: out.gaps,
+  };
 }
 
 function sse(events) {
@@ -302,12 +334,14 @@ export function createFetchInterceptor(realFetch, { fixturesDir, delayMs = 600, 
     if (!step) return jsonRes(400, { type: 'error', error: { type: 'invalid_request_error', message: 'dev mock: unknown request shape' } }, { 'request-id': id });
     let text;
     try {
-      text = JSON.stringify(JSON.parse(await readFile(path.join(fixturesDir, `step-${step}.json`), 'utf8')));
+      const fixture = JSON.parse(await readFile(path.join(fixturesDir, `step-${step}.json`), 'utf8'));
+      const part = step === 1 ? step1Part(body) : null;
+      text = JSON.stringify(part ? splitStep1Fixture(fixture, part) : fixture);
     } catch {
       log(`[mock] Claude step ${step}: no fixture at ${path.join(fixturesDir, `step-${step}.json`)}`);
       return jsonRes(500, { type: 'error', error: { type: 'api_error', message: `dev mock: missing fixture step-${step}.json` } }, { 'request-id': id });
     }
-    log(`[mock] Claude step ${step} (${body.model})`);
+    log(`[mock] Claude step ${step}${step === 1 && step1Part(body) ? ` ${step1Part(body)}` : ''} (${body.model})`);
     return jsonRes(200, { id, type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text }],
       stop_reason: 'end_turn', stop_sequence: null, stop_details: null, usage }, { 'request-id': id });
   };

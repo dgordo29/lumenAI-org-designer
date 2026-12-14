@@ -1,5 +1,5 @@
 // The Anthropic client used for crew steps (D-21, D-41, D-42).
-// - maxRetries 0 and a 45 s timeout: one attempt never runs past 45 s; our step runner retries.
+// - maxRetries 0 and a 24 s timeout (D-49, inside Netlify's 30 s limit): one attempt never runs past it; our step runner retries.
 // - baseURL pinned to https://api.anthropic.com, and we refuse to start when ANTHROPIC_BASE_URL is
 //   set, so Netlify's AI Gateway can never bill model use in credits or receive our key.
 // - The key comes from the ANTHROPIC_API_KEY env var (diagnostics workspace), set in the Netlify UI.

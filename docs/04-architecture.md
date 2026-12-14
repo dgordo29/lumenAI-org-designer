@@ -51,6 +51,8 @@ Key platform limits that shape the design (from [Functions configuration → Def
 
 The old figures (10 s by default, raisable to 26 s) are out of date. The sync limit is now a flat 60 s and cannot be changed.
 
+> **D-49 (2026-12-14):** on the live site the `diagnostic-step` function was ended at **30 s** (log durations 30,000 and 30,356 ms), whatever the docs say. Plan every synchronous function for 30 s: each Claude call has a 24 s timeout, and each step invocation ends by about 27 s.
+
 ---
 
 ## 2. Repo layout and `netlify.toml`
@@ -177,7 +179,7 @@ One function running all five Claude calls would need roughly 5 × (call latency
 | Edge Functions | 50 ms CPU per request, 40 s response-header timeout, 512 MB ([Edge limits](https://docs.netlify.com/build/edge-functions/limits/)) | Close to users | Deno runtime, header timeout lower than the 60 s functions get | No |
 | Async Workloads (multi-step) | see [docs](https://docs.netlify.com/build/async-workloads/overview/) | Durable steps | More platform surface than v1 needs | Revisit later |
 
-**Latency is the main risk. Measure it in week 1.** The crew runs on `claude-sonnet-5-5` (steps 1, 2, 4) and `claude-haiku-5-5` (steps 3, 5) (D-08). Every step uses effort `high` through `output_config.effort` (D-20); Sonnet steps also use adaptive thinking and end their system prompt with "Think the problem through before you answer." Before launch, run an effort sweep per step on the sample businesses, one variable at a time, and record p50/p95 and cost per step. Target p95 ≤ 30 s (≤ 15 s for Haiku) under the 45 s SDK timeout (D-09). If a step can't hold that, keep the same `runStep()` core and flip `diagnostic-step` to `config.background = true`. The client then polls `GET /api/diagnostic/report?runId=` every 2–3 s until `step-n` appears.
+**Latency is the main risk. Measure it in week 1.** The crew runs on `claude-sonnet-5-5` (steps 1, 2, 4) and `claude-haiku-5-5` (steps 3, 5) (D-08). Every step uses effort `high` through `output_config.effort` (D-20); Sonnet steps also use adaptive thinking and end their system prompt with "Think the problem through before you answer." Before launch, run an effort sweep per step on the sample businesses, one variable at a time, and record p50/p95 and cost per step. Target p95 ≤ 30 s (≤ 15 s for Haiku) under the 45 s SDK timeout (D-09). **Superseded by D-49:** thinking is off on every step, the per-call timeout is 24 s, targets are 10–20 s per call, and step 1 is two calls in two invocations (task list, then assessment). If a step can't hold that, keep the same `runStep()` core and flip `diagnostic-step` to `config.background = true`. The client then polls `GET /api/diagnostic/report?runId=` every 2–3 s until `step-n` appears.
 
 ### 3.3 Step handler sketch
 
@@ -203,7 +205,7 @@ export default async (req: Request, ctx: Context) => {
       return json(409, "prior_step_missing");
     if (!(await claimAttempt(runId, step, 3))) return json(409, "attempts_exhausted"); // D-35, before any Claude call
     await assertDiagSpendOk();                                    // $5/day, $20/month (D-42)
-    const result = await runStep(step, await runs.loadContext(runId)); // ≤ 45 s (SDK timeout, D-21)
+    const result = await runStep(step, await runs.loadContext(runId)); // ≤ 24 s (SDK timeout, D-49)
     ctx.waitUntil(recordDiagSpend(result.usage, result.model));  // every attempt counts (D-27)
     await runs.putStep(runId, step, result.output, result.usage);  // set(..., {onlyIfNew:true})
     return Response.json({ step, output: result.output });
@@ -228,9 +230,9 @@ import { z } from "zod";
 import pricing from "../../../data/pricing.json" with { type: "json" };
 // D-42: never follow ANTHROPIC_BASE_URL (AI Gateway billing, or a key sent to another host).
 if (process.env.ANTHROPIC_BASE_URL) throw new Error("ANTHROPIC_BASE_URL must not be set");
-// D-21: no SDK retries, so one attempt can never run past 45 s. Our step runner retries.
+// D-21: no SDK retries, so one attempt can never run past its timeout (24 s, D-49). Our step runner retries.
 export const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: "https://api.anthropic.com",
-                                      timeout: 45_000, maxRetries: 0 }); // TS timeout is ms
+                                      timeout: 24_000, maxRetries: 0 }); // TS timeout is ms (D-49)
 
 // D-23: zod 4's native z.toJSONSchema, minus every bound keyword the API rejects.
 // Bounds stay in the zod schema and are checked after parsing.
@@ -433,7 +435,7 @@ The human side uses the OEWS median for the SOC (e.g. 43-3031) in the chosen met
 
 | Concern | Rule |
 |---|---|
-| Time budget | Function limit 60 s. SDK `timeout: 45_000`, `maxRetries: 0` (D-21). Blob I/O plus validation fit in the remaining ~15 s. |
+| Time budget | Function limit 30 s as observed live (D-49; docs say 60 s). SDK `timeout: 24_000`, shortened so the invocation ends by 27 s, `maxRetries: 0` (D-21). Blob I/O plus validation fit in the remaining time. |
 | Idempotency | Step output written with `onlyIfNew`. A repeated `POST step` returns the stored output. The run is charged once, in `/start`, through `claim_diagnostic_run`, and refunded for the user with `refund_diagnostic_run` if it fails from our error (D-27, D-43, doc 06). Attempts are claimed before each Claude call (D-35). |
 | Step retry (D-21, D-27) | The step runner allows **up to 2 retries per step** (3 attempts), each a separate `/api/diagnostic/step` call, with backoff 2 s, 5 s. Retryable: timeout, network error, HTTP 429/500/529, `max_tokens`, validation failure. Not retryable: `refusal`, 400. Retries are free for the user but every call counts toward the daily and monthly spend caps. After the last attempt, show a "Resume" button. A `runId` can be resumed for 24 h. |
 | Anthropic errors | 429/529/overloaded → return `503 {retryAfter}` so the runner retries. 400 → log and return `500 schema_bug` (no retry). Catch typed SDK errors (`Anthropic.RateLimitError`, `APIConnectionError`, …), never string-match. |

@@ -56,7 +56,9 @@ export type DiagnosticStepRequest = z.infer<typeof DiagnosticStepRequest>;
 export const DiagnosticStepResponse = z.strictObject({
   runId: RunId,
   step: StepNumber,
-  status: StepStatus.extract(['done', 'stopped']), // stopped = input flags ended the run (crew/01), not charged further
+  // stopped = input flags ended the run (crew/01), not charged further. continue = step 1's first call (the task
+  // list) is done; call the same step again for its second call (D-49). Each call is its own function invocation.
+  status: z.enum(['done', 'stopped', 'continue']),
   cached: z.boolean(), // true when the step was already stored (idempotent replay)
   progress: z.array(StepProgress).length(5),
   reportReady: z.boolean(), // true after step 5: GET /api/diagnostic/report

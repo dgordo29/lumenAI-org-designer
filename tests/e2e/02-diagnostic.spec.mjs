@@ -359,6 +359,48 @@ test.describe('run driver failure branches (mocked API)', () => {
     expect(calls.steps.filter((s) => s === 2).length).toBeGreaterThanOrEqual(2);
   });
 
+  test('network errors while the browser is online never say "you went offline"', async ({ page }, testInfo) => {
+    await startMockedRun(page, testInfo, { onStep: (s) => (s === 2 ? 'abort' : undefined) });
+    await expect(page.locator('#run-failure')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#run-result')).not.toContainText(/went offline/i);
+    await expect(page.locator('#run-result')).toContainText(/LumenAI didn.t answer/i);
+  });
+
+  test('step 1 answers "continue" after its first call (D-49): called once more, then the run carries on', async ({ page }, testInfo) => {
+    const calls = await startMockedRun(page, testInfo, {
+      onStep: (s, n) => (s === 1 && n === 1
+        ? { status: 200, json: { runId: RUN_ID, step: 1, status: 'continue', cached: false, progress: progress(0, {}).map((p, i) => (i === 0 ? { ...p, status: 'running', attempts: 1 } : p)), reportReady: false, counts: null } }
+        : undefined),
+    });
+    await expect(page.locator('#run-complete')).toBeVisible({ timeout: 30_000 });
+    expect(calls.steps).toEqual([1, 1, 2, 3, 4, 5]);
+    await expect(page.locator('#run-failure')).toHaveCount(0);
+  });
+
+  test('Netlify ends the function at 30 s (502/504, no JSON): "This step took too long. Try again." with Resume, never "offline"', async ({ page }, testInfo) => {
+    const calls = await startMockedRun(page, testInfo, {
+      onStep: (s, n) => (s === 1 ? { status: n % 2 ? 502 : 504, contentType: 'text/plain', body: 'Task timed out' } : undefined),
+    });
+    await expect(page.locator('#run-failure')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#run-failure').locator('..')).toContainText('This step took too long. Try again.');
+    await expect(page.getByRole('button', { name: /resume/i })).toBeVisible();
+    await expect(page.locator('#run-result')).not.toContainText(/offline/i);
+    expect(calls.steps.filter((s) => s === 1).length, 'bounded: at most 3 fresh calls').toBeLessThanOrEqual(3);
+  });
+
+  test('our own step timeout: 503 step_timeout retries, then 502 step_failed step_timeout says too long and refunded', async ({ page }, testInfo) => {
+    const calls = await startMockedRun(page, testInfo, {
+      onStep: (s, n) => (s === 1
+        ? (n < 3 ? err(503, 'upstream_unavailable', { retryable: true, retryAfterSeconds: 1, reason: 'step_timeout' }) : err(502, 'step_failed', { reason: 'step_timeout' }))
+        : undefined),
+    });
+    await expect(page.locator('#run-failure')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#run-failure').locator('..')).toContainText(/took too long/i);
+    await expect(page.locator('#run-failure').locator('..')).toContainText(/won.t count/i);
+    await expect(page.locator('#run-result')).not.toContainText(/offline/i);
+    expect(calls.steps).toEqual([1, 1, 1]);
+  });
+
   test('a 503 that is not retryable ends the run', async ({ page }, testInfo) => {
     await startMockedRun(page, testInfo, { onStep: (s) => (s === 1 ? err(503, 'bad_config') : undefined) });
     await expect(page.locator('#run-failure')).toBeVisible({ timeout: 30_000 });

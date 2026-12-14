@@ -6,7 +6,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { pinFor } from './config.ts';
 import type { MessagesClient } from './client.ts';
 import { runStep, type CrewDeps, type RunStore, type StepResult, type StoredStepRecord } from './runner.ts';
-import { STEP_NUMBERS, type StepNumber } from './schemas.ts';
+import { STEP_NUMBERS, splitStep1, type Step1Output, type StepNumber } from './schemas.ts';
 
 export interface RecordedCall { body: Anthropic.MessageCreateParamsNonStreaming; options: Anthropic.RequestOptions | undefined }
 
@@ -20,6 +20,42 @@ export function recordedMessage(model: string, output: unknown, over: Partial<An
   } as Anthropic.Message;
 }
 
+/** Which of step 1's two calls a request is (D-49), from its wire schema; null for steps 2 to 5. */
+export function step1PartOf(body: Anthropic.MessageCreateParamsNonStreaming): 'inventory' | 'assessment' | null {
+  const req = ((body.output_config?.format as { schema?: { required?: unknown } } | undefined)?.schema?.required ?? []) as unknown[];
+  if (req.includes('taskAssessments')) return 'assessment';
+  if (req.includes('processes') && !req.includes('assumptions')) return 'inventory';
+  return null;
+}
+
+/**
+ * The answer a recorded step 1 output (schema v2) gives to each of step 1's two calls: the task list or the
+ * assessment half of it. Anything that is not a valid v2 output (a deliberately broken fixture) is returned as is.
+ */
+export function step1Answer(body: Anthropic.MessageCreateParamsNonStreaming, output: unknown): unknown {
+  const part = step1PartOf(body);
+  if (!part || typeof output === 'string') return output;
+  const o = output as Partial<Step1Output> | null;
+  const looksV2 = !!o && typeof o === 'object' && Array.isArray(o.processes)
+    && o.processes.every((p) => !!p && typeof p === 'object' && Array.isArray(p.tasks));
+  if (!looksV2) return output;
+  return splitStep1(o as Step1Output)[part]; // unvalidated on purpose: out-of-range values still reach the real checks
+}
+
+/**
+ * Recordings and test fixtures hold step 1 as one v2 output. When a request is one of step 1's two calls, answer it
+ * with the matching half (step1Answer); any other message (a refusal, broken JSON, another step) passes unchanged.
+ */
+function splitRecordedStep1(body: Anthropic.MessageCreateParamsNonStreaming, msg: Anthropic.Message): Anthropic.Message {
+  if (!step1PartOf(body) || !msg || !Array.isArray(msg.content)) return msg;
+  return { ...msg, content: msg.content.map((b) => {
+    if (b.type !== 'text') return b;
+    let parsed: unknown;
+    try { parsed = JSON.parse(b.text); } catch { return b; }
+    return { ...b, text: JSON.stringify(step1Answer(body, parsed)) };
+  }) };
+}
+
 /** A client whose responses come from `respond`; every call is recorded for assertions. */
 export function scriptedClient(respond: (body: Anthropic.MessageCreateParamsNonStreaming, options: Anthropic.RequestOptions | undefined, n: number) => unknown): MessagesClient & { calls: RecordedCall[] } {
   const calls: RecordedCall[] = [];
@@ -28,7 +64,7 @@ export function scriptedClient(respond: (body: Anthropic.MessageCreateParamsNonS
     messages: {
       async create(body, options) {
         calls.push({ body, options });
-        return (await respond(body, options, calls.length)) as Anthropic.Message;
+        return splitRecordedStep1(body, (await respond(body, options, calls.length)) as Anthropic.Message);
       },
     },
   };
@@ -68,7 +104,7 @@ export async function replayRun(args: {
   for (const step of STEP_NUMBERS) {
     const output = args.outputs[step];
     if (output === undefined) break;
-    const client = scriptedClient(() => recordedMessage(pinFor(step).model, output));
+    const client = scriptedClient(() => recordedMessage(pinFor(step).model, output)); // step 1 is split per call
     const r = await runStep(args.runId, step, { ...args.deps, client, store });
     store.putStep(args.runId, step, { output: r.output, codeNotes: r.codeNotes, annotations: r.annotations });
     (results as Record<StepNumber, StepResult>)[step] = r;

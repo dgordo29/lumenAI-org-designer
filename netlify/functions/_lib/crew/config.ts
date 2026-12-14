@@ -2,8 +2,9 @@
 // crew specs are console-editable text; this file is under netlify/** (never console-editable,
 // D-31). scripts/check-crew-pins.mjs compares the two at build time.
 //
-// Values: D-08 (models), D-09 (timing), D-20 (effort high; Sonnet steps adaptive thinking),
-// D-21 (SDK maxRetries 0, 45 s timeout), D-27/D-35 (≤ 2 retries per step = 3 attempts).
+// Values: D-08 (models), D-09 (timing), D-20 (effort high), D-21 (SDK maxRetries 0), D-27/D-35 (≤ 2 retries
+// per step = 3 attempts). 2026-12-14 owner change (D-49): Netlify kills a synchronous function at 30 s, so every
+// call has a 24 s timeout, thinking is off on every step and max_tokens is sized to finish well inside it.
 import type { StepNumber } from './schemas.ts';
 
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
@@ -16,8 +17,14 @@ export interface CrewStepPin {
   readonly model: 'claude-sonnet-5-5' | 'claude-haiku-5-5';
   readonly maxTokens: number;
   readonly effort: Effort;
-  /** Sonnet steps send thinking {type:"adaptive"} and end the prompt with THINK_LINE (D-20). */
-  readonly thinking: 'adaptive' | null;
+  /**
+   * 'adaptive' sends thinking {type:"adaptive"} and ends the prompt with THINK_LINE. 'none' turns thinking off:
+   * {type:"between_tools"} on Sonnet 5.5 (it rejects "disabled"), {type:"disabled"} on Haiku 5.5 (whose default is
+   * adaptive). Both are accepted at effort high (D-49).
+   */
+  readonly thinking: 'adaptive' | 'none';
+  /** Step 1 only: max_tokens of its second call (risk flags, readiness, assumptions, open questions). */
+  readonly assessmentMaxTokens?: number;
   readonly targetP95Seconds: number;
   readonly hardTimeoutMs: number;
   /**
@@ -28,7 +35,12 @@ export interface CrewStepPin {
   readonly serverFallback: false;
 }
 
-export const SDK_TIMEOUT_MS = 45_000;            // D-09, D-21
+/** Netlify ends a synchronous function at 30 s (observed 2026-12-14: invocations killed at 30,000 ms). */
+export const NETLIFY_SYNC_LIMIT_MS = 30_000;
+/** Per-call timeout: below the platform limit, so a slow call fails with our own logged STEP_TIMEOUT (D-49). */
+export const SDK_TIMEOUT_MS = 24_000;
+/** Whole-invocation budget for /step: the call's timeout shrinks so Blobs work before and after still fits. */
+export const STEP_FUNCTION_BUDGET_MS = 27_000;
 export const SDK_MAX_RETRIES = 0;                // D-21
 export const MAX_RETRIES_PER_STEP = 2;           // D-27: up to 2 retries, 3 attempts (D-35)
 export const MAX_ATTEMPTS_PER_STEP = MAX_RETRIES_PER_STEP + 1;
@@ -36,12 +48,18 @@ export const ANTHROPIC_BASE_URL = 'https://api.anthropic.com'; // D-42: explicit
 export const THINK_LINE = 'Think the problem through before you answer.';
 
 export const CREW_STEPS: Readonly<Record<StepNumber, CrewStepPin>> = Object.freeze({
-  1: { step: 1, name: 'process-archaeologist', specFile: '01-process-archaeologist.md', model: 'claude-sonnet-5-5', maxTokens: 8000, effort: 'high', thinking: 'adaptive', targetP95Seconds: 30, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
-  2: { step: 2, name: 'org-designer', specFile: '02-org-designer.md', model: 'claude-sonnet-5-5', maxTokens: 8000, effort: 'high', thinking: 'adaptive', targetP95Seconds: 30, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
-  3: { step: 3, name: 'connector-architect', specFile: '03-connector-architect.md', model: 'claude-haiku-5-5', maxTokens: 4000, effort: 'high', thinking: null, targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
-  4: { step: 4, name: 'approval-officer', specFile: '04-approval-officer.md', model: 'claude-sonnet-5-5', maxTokens: 8000, effort: 'high', thinking: 'adaptive', targetP95Seconds: 30, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
-  5: { step: 5, name: 'unit-economist', specFile: '05-unit-economist.md', model: 'claude-haiku-5-5', maxTokens: 4000, effort: 'high', thinking: null, targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  1: { step: 1, name: 'process-archaeologist', specFile: '01-process-archaeologist.md', model: 'claude-sonnet-5-5', maxTokens: 2500, assessmentMaxTokens: 2000, effort: 'high', thinking: 'none', targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  2: { step: 2, name: 'org-designer', specFile: '02-org-designer.md', model: 'claude-sonnet-5-5', maxTokens: 2500, effort: 'high', thinking: 'none', targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  3: { step: 3, name: 'connector-architect', specFile: '03-connector-architect.md', model: 'claude-haiku-5-5', maxTokens: 2000, effort: 'high', thinking: 'none', targetP95Seconds: 10, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  4: { step: 4, name: 'approval-officer', specFile: '04-approval-officer.md', model: 'claude-sonnet-5-5', maxTokens: 3000, effort: 'high', thinking: 'none', targetP95Seconds: 20, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  5: { step: 5, name: 'unit-economist', specFile: '05-unit-economist.md', model: 'claude-haiku-5-5', maxTokens: 2000, effort: 'high', thinking: 'none', targetP95Seconds: 10, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
 });
+
+/** The thinking field sent for a pin (D-20, D-49). */
+export function thinkingParam(pin: CrewStepPin): { type: 'adaptive' } | { type: 'between_tools' } | { type: 'disabled' } {
+  if (pin.thinking === 'adaptive') return { type: 'adaptive' };
+  return pin.model.startsWith('claude-sonnet-') ? { type: 'between_tools' } : { type: 'disabled' };
+}
 
 export function pinFor(step: number): CrewStepPin {
   const pin = (CREW_STEPS as Record<number, CrewStepPin | undefined>)[step];

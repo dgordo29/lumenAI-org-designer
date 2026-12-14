@@ -79,7 +79,7 @@ export function findMoney(value: unknown): string[] {
 /** Tag names the crew uses to wrap data. Any of them inside untrusted text is neutralized. */
 export const DATA_TAGS = [
   'business_description', 'form_hints', 'metro_list', 'place_hints', 'step1_output', 'task_readiness',
-  'occupations', 'roles', 'industry', 'catalog', 'business', 'tasks', 'role_connectors', 'hard_gate_list',
+  'occupations', 'roles', 'industry', 'catalog', 'business', 'tasks', 'task_list', 'role_connectors', 'hard_gate_list',
   'connectors', 'gates', 'runtime_models', 'owner_title', 'instructions', 'system',
 ] as const;
 const TAG_RE = new RegExp(`<\\s*/?\\s*(?:${DATA_TAGS.join('|')})\\b[^>]*>`, 'gi');

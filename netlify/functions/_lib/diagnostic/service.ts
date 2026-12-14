@@ -10,9 +10,11 @@
 //         Failures: retryable → 503 (the browser's step runner calls again); exhausted from our side →
 //         run failed + refund_diagnostic_run (D-27); refusal / input → run stopped, no refund.
 // /report: sign-in → meta + ownership → {runId, status, progress, report|null}.
-import { CrewStepError, decideRetry, runStep, safeLogText, type CrewDeps, type RunStore } from '../crew/runner.ts';
+import {
+  CrewStepError, decideRetry, runStep, runStep1Assessment, runStep1Inventory, safeLogText, type CrewDeps, type RunStore, type StepResult,
+} from '../crew/runner.ts';
 import { assembleReport, buildEconomicsInputs, reportAreaCode, type AssembledSteps } from '../crew/assemble.ts';
-import { pinFor, MAX_ATTEMPTS_PER_STEP } from '../crew/config.ts';
+import { pinFor, MAX_ATTEMPTS_PER_STEP, STEP_FUNCTION_BUDGET_MS } from '../crew/config.ts';
 import { RunInput, type StepNumber as CrewStepNumber } from '../crew/schemas.ts';
 import type { StaticData, SpecPrompts } from '../crew/prompts.ts';
 import type { MessagesClient } from '../crew/client.ts';
@@ -117,10 +119,13 @@ function runStore(d: DiagnosticDeps): RunStore {
   };
 }
 
-/** Claims the next attempt for a step (D-35). Returns its number (1..3) or null when all 3 are used. */
-async function claimAttempt(d: DiagnosticDeps, runId: string, step: StepNumber): Promise<number | null> {
+/**
+ * Claims the next attempt for a step (D-35). Returns its number (1..3) or null when all 3 are used. `key` is the
+ * attempts key: runKeys().attempts(step), or attemptsStep1Assessment for step 1's second call (D-49).
+ */
+async function claimAttempt(d: DiagnosticDeps, runId: string, step: StepNumber, key: string): Promise<number | null> {
   const at = d.now().toISOString();
-  const r = await casUpdate<StepAttempts>(d.attempts, runKeys(runId as never).attempts(step), (cur) => {
+  const r = await casUpdate<StepAttempts>(d.attempts, key, (cur) => {
     const used = cur?.used ?? 0;
     if (used >= MAX_ATTEMPTS_PER_STEP) return undefined;
     return { schemaVersion: 'attempts/1', runId: runId as never, step, used: used + 1,
@@ -131,9 +136,9 @@ async function claimAttempt(d: DiagnosticDeps, runId: string, step: StepNumber):
   throw new HttpError(503, 'upstream_unavailable', 'Please try again.', { retryable: true, retryAfterSeconds: 2 });
 }
 
-async function recordAttemptOutcome(d: DiagnosticDeps, runId: string, step: StepNumber, n: number,
+async function recordAttemptOutcome(d: DiagnosticDeps, key: string, n: number,
   outcome: StepAttempts['claims'][number]['outcome']): Promise<void> {
-  await casUpdate<StepAttempts>(d.attempts, runKeys(runId as never).attempts(step), (cur) =>
+  await casUpdate<StepAttempts>(d.attempts, key, (cur) =>
     cur ? { ...cur, claims: cur.claims.map((c) => (c.n === n ? { ...c, outcome } : c)) } : undefined).catch(() => {});
 }
 
@@ -205,7 +210,7 @@ export async function handleStart(req: Request, d: DiagnosticDeps): Promise<Resp
 // POST /api/diagnostic/step
 // ---------------------------------------------------------------------------------------------
 
-function stepResponse(meta: RunMeta, step: StepNumber, cached: boolean, status: 'done' | 'stopped'): Response {
+function stepResponse(meta: RunMeta, step: StepNumber, cached: boolean, status: 'done' | 'stopped' | 'continue'): Response {
   const p = meta.steps.find((s) => s.step === step);
   return json(200, { runId: meta.runId, step, status, cached, progress: meta.steps,
     reportReady: meta.status === 'complete', counts: p?.counts ?? {} });
@@ -244,6 +249,7 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
   try {
     const bad = allowMethods(req, 'POST') ?? checkOrigin(req, d.env);
     if (bad) return bad;
+    const startedAt = d.now().getTime(); // the invocation's own clock: Netlify ends it at 30 s (D-49)
     const { runId, step } = await readJson(req, DiagnosticStepRequest);
     const user = await d.authenticate(req);
     let meta = await ownedMeta(d, runId, user.userId);
@@ -265,13 +271,18 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
       if (!(await d.runs.get(keys.step(s)))) return error(409, 'prior_step_missing', `Step ${s} has not finished yet.`);
     }
 
+    // Step 1 runs as two calls, one invocation each (D-49): the task list first, then flags, scores and questions.
+    const phase: 'inventory' | 'assessment' | null = step !== 1 ? null
+      : (await d.runs.get(keys.step1Inventory)) ? 'assessment' : 'inventory';
+    const attemptsKey = phase === 'assessment' ? keys.attemptsStep1Assessment : keys.attempts(step);
+
     const caps = readDiagCaps(d.env);
     if (!caps) return error(503, 'bad_config', 'Live diagnostics are not available right now.');
     const now = d.now();
     // A spend cap reached mid-run is our capacity limit, not the user's input: the run ends and its claim is
     // refunded, the same path as step_failed (D-27 clarification, orchestrator call 2026-12-12, owner to confirm).
     const capStop = async (reason: 'spend_daily' | 'spend_monthly', attempt: number | null): Promise<Response> => {
-      if (attempt !== null) await recordAttemptOutcome(d, runId, step, attempt, 'fatal');
+      if (attempt !== null) await recordAttemptOutcome(d, attemptsKey, attempt, 'fatal');
       await failRun(d, runId, step, `spend_cap_reached:${reason}`, true);
       logEvent({ event: 'diag_step_spend_cap', runId, step, reason });
       return spendRefusal(reason, now, true);
@@ -280,15 +291,16 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
     if (blocked) return capStop(blocked, null);
 
     // D-35: claim the attempt BEFORE any Claude call. A 4th claim is refused without a call.
-    const n = await claimAttempt(d, runId, step);
+    const n = await claimAttempt(d, runId, step, attemptsKey);
     if (n === null) return error(409, 'attempts_exhausted', 'This step has used all its tries.');
 
     const pin = pinFor(step);
     const price = priceFor(d, pin.model);
-    const reservation = await reserveDiagSpend(d.spend, caps, worstCaseUsd(price, pin.maxTokens), now);
+    const maxTokens = phase === 'assessment' ? pin.assessmentMaxTokens ?? pin.maxTokens : pin.maxTokens;
+    const reservation = await reserveDiagSpend(d.spend, caps, worstCaseUsd(price, maxTokens), now);
     if (!reservation.ok) {
       if (reservation.reason === 'ledger_busy') {
-        await recordAttemptOutcome(d, runId, step, n, 'fatal');
+        await recordAttemptOutcome(d, attemptsKey, n, 'fatal');
         return error(503, 'upstream_unavailable', 'Please try again.', { retryable: true, retryAfterSeconds: 2 });
       }
       return capStop(reservation.reason === 'day' ? 'spend_daily' : 'spend_monthly', n);
@@ -301,17 +313,37 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
       crew = d.crew();
     } catch (e) {
       await settleDiagSpend(d.spend, reservation, 0, d.now(), false);
-      await recordAttemptOutcome(d, runId, step, n, 'fatal');
+      await recordAttemptOutcome(d, attemptsKey, n, 'fatal');
       await failRun(d, runId, step, 'config', true);
       logEvent({ event: 'diag_step_config_error', runId, step, name: e instanceof Error ? e.name : 'unknown' });
       return error(500, 'internal', 'Live diagnostics are misconfigured. Your run was not counted.');
     }
 
-    let result;
+    let result: StepResult;
+    // The call's deadline: 24 s (D-49), shortened so the whole invocation, Blobs work included, ends by 27 s. A call
+    // that runs out fails as our own STEP_TIMEOUT (logged, retried) instead of being killed by Netlify at 30 s.
+    const left = STEP_FUNCTION_BUDGET_MS - (d.now().getTime() - startedAt);
+    const timeoutMs = Math.min(crew.timeoutMs ?? pin.hardTimeoutMs, Math.max(5_000, left));
     try {
-      const deps: CrewDeps = { client: crew.client, prompts: crew.prompts, data: crew.data, store: runStore(d),
-        ...(crew.timeoutMs !== undefined ? { timeoutMs: crew.timeoutMs } : {}) };
-      result = await runStep(runId, step as CrewStepNumber, deps);
+      const deps: CrewDeps = { client: crew.client, prompts: crew.prompts, data: crew.data, store: runStore(d), timeoutMs };
+      if (phase === 'inventory') {
+        const a = await runStep1Inventory(runId, deps);
+        if (a.kind === 'inventory') {
+          await settleDiagSpend(d.spend, reservation, usageCostUsd(price, a.usage), d.now(), true);
+          await recordAttemptOutcome(d, attemptsKey, n, 'ok');
+          await d.runs.set(keys.step1Inventory, a.record, { onlyIfNew: true }); // a lost race keeps the first list
+          meta = await updateMeta(d, runId, (m) => ({ ...setStep(m, step, { errorCode: null }),
+            models: [...m.models, { step, model: a.model }].slice(-15) }));
+          logEvent({ event: 'diag_step_part_done', runId, step, part: 'inventory', attempt: n, model: a.model, ms: a.elapsedMs,
+            outputTokens: a.usage.output_tokens ?? null });
+          return stepResponse(meta, step, false, 'continue');
+        }
+        result = a.result;
+      } else if (phase === 'assessment') {
+        result = await runStep1Assessment(runId, (await d.runs.get(keys.step1Inventory))?.value ?? null, deps);
+      } else {
+        result = await runStep(runId, step as CrewStepNumber, deps);
+      }
     } catch (e) {
       const err = e instanceof CrewStepError ? e : null;
       // Every call counts (D-27): actual usage if a response came back; the whole reservation on a timeout.
@@ -327,34 +359,36 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
       // Why the step was rejected, for the function log: code, a safe reason (zod paths and limits, guard paths and
       // kinds, rule messages from IDs), token counts and timing. Never the model's output, the description or a secret.
       logEvent({
-        event: 'diag_step_error', runId, step, attempt: n, code: err?.code ?? 'unknown', cause: err?.failureCause ?? 'ours',
+        event: 'diag_step_error', runId, step, ...(phase ? { part: phase } : {}), attempt: n,
+        reasonCode: err ? err.reasonCode() : 'UNKNOWN', code: err?.code ?? 'unknown', cause: err?.failureCause ?? 'ours', timeoutMs,
         reason: err ? err.reason() : safeLogText(e instanceof Error ? e.name : 'unknown error', 80),
         outputTokens: err?.details.usage?.output_tokens ?? null, inputTokens: err?.details.usage?.input_tokens ?? null,
         ms: err?.details.elapsedMs ?? null, model: err?.details.model ?? null,
       });
       const decision = decideRetry(e, n);
+      const timedOut = err?.code === 'timeout' ? { reason: 'step_timeout' } : {};
       if (decision.retry) {
-        await recordAttemptOutcome(d, runId, step, n, 'retryable_error');
+        await recordAttemptOutcome(d, attemptsKey, n, 'retryable_error');
         await updateMeta(d, runId, (m) => setStep(m, step, { errorCode: err?.code ?? 'error' }));
-        return error(503, 'upstream_unavailable', 'That step did not finish. Trying again.', { retryable: true, retryAfterSeconds: n === 1 ? 2 : 5 });
+        return error(503, 'upstream_unavailable', 'That step did not finish. Trying again.', { retryable: true, retryAfterSeconds: n === 1 ? 2 : 5, ...timedOut });
       }
       if (err?.code === 'refusal') {
-        await recordAttemptOutcome(d, runId, step, n, 'refused');
+        await recordAttemptOutcome(d, attemptsKey, n, 'refused');
         await failRun(d, runId, step, 'refused', false);
         return error(422, 'refused', 'We could not analyse this description. Try rephrasing it.');
       }
       if (err?.failureCause === 'input') {
-        await recordAttemptOutcome(d, runId, step, n, 'fatal');
+        await recordAttemptOutcome(d, attemptsKey, n, 'fatal');
         await failRun(d, runId, step, 'input_stopped', false);
         return error(422, 'input_stopped', 'This description could not be analysed. Please describe a small business and who does what.');
       }
-      await recordAttemptOutcome(d, runId, step, n, 'fatal');
+      await recordAttemptOutcome(d, attemptsKey, n, 'fatal');
       await failRun(d, runId, step, 'step_failed', true); // our side: refund the user's run (D-27)
-      return error(502, 'step_failed', 'This step could not finish after several tries. Your run was not counted against your daily limit.');
+      return error(502, 'step_failed', 'This step could not finish after several tries. Your run was not counted against your daily limit.', timedOut);
     }
 
     await settleDiagSpend(d.spend, reservation, usageCostUsd(price, result.usage), d.now(), true);
-    await recordAttemptOutcome(d, runId, step, n, 'ok');
+    await recordAttemptOutcome(d, attemptsKey, n, 'ok');
     const blob: StoredStepBlob = { output: result.output, codeNotes: result.codeNotes, annotations: result.annotations as Record<string, unknown>,
       counts: result.counts as Record<string, number>, model: result.model, finishedAt: d.now().toISOString() };
     await d.runs.set(keys.step(step), blob, { onlyIfNew: true }); // a lost race keeps the first output
@@ -381,7 +415,8 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
       await d.ledger.finish(runId, 'succeeded');
       meta = await updateMeta(d, runId, (m) => ({ ...m, status: 'complete' }));
     }
-    logEvent({ event: 'diag_step_done', runId, step, attempt: n, model: result.model, ms: result.elapsedMs });
+    logEvent({ event: 'diag_step_done', runId, step, ...(phase ? { part: phase } : {}), attempt: n, model: result.model, ms: result.elapsedMs,
+      outputTokens: result.usage.output_tokens ?? null });
     return stepResponse(meta, step, false, 'done');
   } catch (e) {
     return errorResponse(e);

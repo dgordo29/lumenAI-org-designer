@@ -380,6 +380,9 @@
       "notAnswering": "The service didn't answer after 3 tries. The steps that finished are kept for 24 hours.",
       "resumeNote": "Trying again doesn't use another run.",
       "timeout": "This step took longer than expected and stopped.",
+      "tooSlow": "This step took too long. Try again.",
+      "tooSlowEnded": "This step took too long, 3 times. The run won't count toward your 3 a day.",
+      "notReached": "LumenAI didn't answer. Try again.",
       "startOver": "What you typed is kept. Start a new run when you're ready.",
       "refusedTitle": "The AI declined this description.",
       "refusedBody": "Rewrite it as a plain description of your business and what your team does. This run still counts toward today's 3.",
@@ -1338,6 +1341,7 @@
     "not_found": "That item isn't available.",
     "unavailable": "This isn't available right now. Try again in a few minutes.",
     "server": "A problem on LumenAI's side stopped this. Try again in a minute.",
-    "network": "Couldn't reach LumenAI. Check your connection and try again."
+    "network": "Couldn't reach LumenAI. Check your connection and try again.",
+    "step_timeout": "This step took too long. Try again."
   }
 }

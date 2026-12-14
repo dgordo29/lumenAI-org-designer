@@ -43,10 +43,10 @@ function fakeLedger(limits = { user: 3, global: 15 }) {
 type Respond = (step: number, n: number) => unknown;
 const okReply: Respond = (step) => recordedMessage(CREW_STEPS[step as 1].model, fx.steps[String(step)], { usage });
 const stepOf = (body: Anthropic.MessageCreateParamsNonStreaming) =>
-  Number(Object.values(CREW_STEPS).find((p) => p.model === body.model && body.max_tokens === p.maxTokens
+  Number(Object.values(CREW_STEPS).find((p) => p.model === body.model && (body.max_tokens === p.maxTokens || body.max_tokens === p.assessmentMaxTokens)
     && JSON.stringify(body.system).includes(specPrompts()[p.step].slice(0, 60)))?.step ?? 0);
 
-function makeDeps(over: { respond?: Respond; env?: Record<string, string>; ledger?: ReturnType<typeof fakeLedger> } = {}) {
+function makeDeps(over: { respond?: Respond; env?: Record<string, string>; ledger?: ReturnType<typeof fakeLedger>; timeoutMs?: number; now?: () => Date } = {}) {
   const respond = over.respond ?? okReply;
   const client = scriptedClient((body, _o, n) => respond(stepOf(body), n));
   const ledger = over.ledger ?? fakeLedger();
@@ -61,12 +61,12 @@ function makeDeps(over: { respond?: Respond; env?: Record<string, string>; ledge
       throw new AuthError(401, 'unauthenticated', 'Sign in to continue.');
     },
     ledger,
-    crew: () => ({ client, prompts: specPrompts(), data: staticData() }),
+    crew: () => ({ client, prompts: specPrompts(), data: staticData(), ...(over.timeoutMs !== undefined ? { timeoutMs: over.timeoutMs } : {}) }),
     pricing: { version: pricing.version, models: pricing.models },
     wages: { wage: wages.wage, info: wages.info },
     connectorsVersion: readJson('data/connectors.json').version,
     env: { URL: ORIGIN, ...(over.env ?? {}) },
-    now: () => NOW,
+    now: over.now ?? (() => NOW),
   };
   return { deps, client, ledger };
 }
@@ -78,7 +78,16 @@ function post(path: string, body: unknown, { user = 'a', origin = ORIGIN as stri
   return new Request(`${ORIGIN}${path}`, { method: 'POST', headers, body: raw ?? JSON.stringify(body) });
 }
 const start = (d: DiagnosticDeps, user = 'a') => handleStart(post('/api/diagnostic/start', startBody, { user }), d);
-const step = (d: DiagnosticDeps, runId: string, n: number, user = 'a') => handleStep(post('/api/diagnostic/step', { runId, step: n }, { user }), d);
+/** One /step request: one function invocation. */
+const stepOnce = (d: DiagnosticDeps, runId: string, n: number, user = 'a') => handleStep(post('/api/diagnostic/step', { runId, step: n }, { user }), d);
+/** Like the browser's run driver: step 1 answers "continue" after its first call (D-49), so call it again. */
+async function step(d: DiagnosticDeps, runId: string, n: number, user = 'a'): Promise<Response> {
+  for (let i = 0; i < 4; i++) {
+    const r = await stepOnce(d, runId, n, user);
+    if (r.status !== 200 || (await r.clone().json() as { status?: string }).status !== 'continue') return r;
+  }
+  throw new Error('step kept answering continue');
+}
 const errOf = async (r: Response) => ApiError.parse(await r.json()).error;
 
 async function startedRun(d: DiagnosticDeps): Promise<string> {
@@ -97,12 +106,12 @@ describe('happy path', () => {
       const body = DiagnosticStepResponse.parse(await r.json());
       expect(body).toMatchObject({ step: n, status: 'done', cached: false, reportReady: n === 5 });
     }
-    expect(client.calls).toHaveLength(5);
+    expect(client.calls).toHaveLength(6); // step 1 is two calls (D-49)
     expect(ledger.runs.get(runId)?.status).toBe('succeeded');
 
     const again = DiagnosticStepResponse.parse(await (await step(deps, runId, 3)).json());
     expect(again.cached).toBe(true);
-    expect(client.calls).toHaveLength(5);
+    expect(client.calls).toHaveLength(6);
 
     const rep = await handleReport(new Request(`${ORIGIN}/api/diagnostic/report?id=${runId}`, { headers: { authorization: 'Bearer a' } }), deps);
     expect(rep.status).toBe(200);
@@ -112,7 +121,7 @@ describe('happy path', () => {
     expect(report.kind).toBe('live');
     // Every call counted toward spend (D-27).
     const day = (await deps.spend.get<{ calls: number; spentUsd: number; reservedUsd: number }>(diagSpendKeys(NOW).day))?.value;
-    expect(day?.calls).toBe(5);
+    expect(day?.calls).toBe(6);
     expect(day?.spentUsd).toBeGreaterThan(0);
     expect(day?.reservedUsd).toBeCloseTo(0, 9);
   });
@@ -186,7 +195,7 @@ describe('spend caps (D-27, D-42)', () => {
     const r = await step(deps, runId, 2);
     expect(r.status).toBe(429);
     expect(await errOf(r)).toMatchObject({ code: 'spend_cap_reached', reason: 'spend_monthly' });
-    expect(client.calls).toHaveLength(1); // step 1 only
+    expect(client.calls).toHaveLength(2); // step 1's two calls only
     expect(ledger.runs.get(runId)?.status).toBe('refunded');
     const meta = (await deps.runs.get<{ status: string; refunded: boolean; steps: { step: number; status: string; errorCode: string | null }[] }>(runKeys(runId as never).meta))?.value;
     expect(meta).toMatchObject({ status: 'failed', refunded: true });
@@ -250,7 +259,7 @@ describe('attempts and refunds (D-27, D-35)', () => {
     const meta = (await deps.runs.get<{ status: string; refunded: boolean }>(runKeys(runId as never).meta))?.value;
     expect(meta).toMatchObject({ status: 'failed', refunded: true });
     const day = (await deps.spend.get<{ calls: number }>(diagSpendKeys(NOW).day))?.value;
-    expect(day?.calls).toBe(4); // every call counts, failed ones too
+    expect(day?.calls).toBe(5); // every call counts, failed ones too (step 1 is two calls)
   });
 
   test('a rejected step logs its code and a safe reason, never the output or the description', async () => {
@@ -301,6 +310,65 @@ describe('attempts and refunds (D-27, D-35)', () => {
     expect((await errOf(r)).code).toBe('refused');
     expect(client.calls).toHaveLength(1);
     expect(ledger.runs.get(runId)?.status).toBe('failed');
+  });
+});
+
+describe('Netlify 30 s limit (D-49): step 1 in two invocations, our own timeout, clear reasons', () => {
+  const brokerage = readJson<{ input: { description: string }; step1: unknown }>('tests/fixtures/claude/brokerage-step1.json');
+  const brokerageStart = { industry: 'Residential real estate brokerage', headcount: 14, metroAreaCode: '0045300', description: brokerage.input.description, consent: true };
+  const brokerageReply: Respond = (s) => (s === 1 ? recordedMessage(CREW_STEPS[1].model, brokerage.step1, { usage }) : okReply(s, 0));
+  const startBrokerage = async (d: DiagnosticDeps) => {
+    const r = await handleStart(post('/api/diagnostic/start', brokerageStart), d);
+    expect(r.status).toBe(201);
+    return DiagnosticStartResponse.parse(await r.json()).runId;
+  };
+
+  test('the 14-person Tampa brokerage: step 1 answers "continue" after the task list, then "done" after the assessment; one call each', async () => {
+    const { deps, client } = makeDeps({ respond: brokerageReply });
+    const runId = await startBrokerage(deps);
+    const first = DiagnosticStepResponse.parse(await (await stepOnce(deps, runId, 1)).json());
+    expect(first).toMatchObject({ step: 1, status: 'continue', reportReady: false });
+    expect(first.progress[0]).toMatchObject({ status: 'running', attempts: 1 });
+    expect(client.calls).toHaveLength(1);
+    expect((await deps.runs.get(runKeys(runId as never).step1Inventory))?.value).toMatchObject({ schemaVersion: 'step1-inventory/1' });
+    const second = DiagnosticStepResponse.parse(await (await stepOnce(deps, runId, 1)).json());
+    expect(second).toMatchObject({ step: 1, status: 'done', counts: { processes: 6, tasks: 16 } });
+    expect(client.calls).toHaveLength(2);
+    for (const c of client.calls) expect((c.options as { timeout?: number }).timeout).toBeLessThanOrEqual(24_000);
+  });
+
+  test('a call that runs out of time: 503 with reason step_timeout and a logged STEP_TIMEOUT; after 3 tries 502 step_failed, refunded', async () => {
+    const hang: Respond = (s) => (s === 1 ? new Promise(() => {}) : okReply(s, 0));
+    const { deps, ledger } = makeDeps({ respond: hang, timeoutMs: 40 });
+    const runId = await startBrokerage(deps);
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => { lines.push(String(line)); });
+    const got: Array<[number, string, string | undefined]> = [];
+    try {
+      for (let i = 0; i < 3; i++) {
+        const r = await stepOnce(deps, runId, 1);
+        const e = await errOf(r);
+        got.push([r.status, e.code, (e as { reason?: string }).reason]);
+      }
+    } finally { spy.mockRestore(); }
+    expect(got).toEqual([[503, 'upstream_unavailable', 'step_timeout'], [503, 'upstream_unavailable', 'step_timeout'], [502, 'step_failed', 'step_timeout']]);
+    const errors = lines.map((l) => JSON.parse(l) as Record<string, unknown>).filter((l) => l.event === 'diag_step_error');
+    expect(errors).toHaveLength(3);
+    for (const e of errors) expect(e).toMatchObject({ step: 1, part: 'inventory', reasonCode: 'STEP_TIMEOUT', code: 'timeout', timeoutMs: 40 });
+    expect(errors[0]!.reason).toBe('step 1 exceeded 40 ms');
+    expect(ledger.runs.get(runId)?.status).toBe('refunded');
+  });
+
+  test('the call timeout shrinks so the whole invocation ends by 27 s, whatever the Blobs work before it took', async () => {
+    let t = NOW.getTime();
+    // Each read of the clock moves it on 2 s, as if every Blobs round trip were very slow.
+    const { deps, client } = makeDeps({ respond: brokerageReply, now: () => { const d = new Date(t); t += 2_000; return d; } });
+    const runId = await startBrokerage(deps);
+    t = NOW.getTime();
+    await stepOnce(deps, runId, 1);
+    const timeout = (client.calls[0]!.options as { timeout: number }).timeout;
+    expect(timeout).toBeLessThan(24_000);
+    expect(timeout).toBeGreaterThanOrEqual(5_000);
   });
 });
 

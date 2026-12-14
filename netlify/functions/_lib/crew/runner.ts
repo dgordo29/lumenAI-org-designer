@@ -12,15 +12,19 @@
 // spend caps (D-27, D-42).
 import Anthropic from '@anthropic-ai/sdk';
 import { randomBytes } from 'node:crypto';
-import { assertModelAllowed, CrewConfigError, MAX_RETRIES_PER_STEP, pinFor } from './config.ts';
+import { z } from 'zod';
+import { assertModelAllowed, CrewConfigError, MAX_RETRIES_PER_STEP, pinFor, thinkingParam } from './config.ts';
 import type { MessagesClient } from './client.ts';
 import { scanOutput, type GuardIssue } from './guard.ts';
-import { buildSystemPrompt, buildUserContent, type PriorOutputs, type SpecPrompts, type StaticData } from './prompts.ts';
+import { buildStep1AssessmentContent, buildSystemPrompt, buildUserContent, type PriorOutputs, type SpecPrompts, type StaticData } from './prompts.ts';
 import {
   CrewRuleError, processStep1, processStep2, processStep3, processStep4, processStep5, shouldStopAfterStep1, stepCounts,
   type Annotations, type Processed, type StepCounts,
 } from './rules.ts';
-import { RunInput, STEP_SCHEMAS, StoredStep, wireSchemaFor, type StepNumber, type StepOutputs } from './schemas.ts';
+import {
+  RunInput, STEP_SCHEMAS, STEP1_TASKS_MAX, Step1Assessment, Step1Inventory, StoredStep, mergeStep1, neutralAssessment,
+  wireSchemaFor, wireSchemaForStep1Part, type StepNumber, type StepOutputs,
+} from './schemas.ts';
 
 export { createCrewClient, type MessagesClient } from './client.ts';
 
@@ -81,6 +85,10 @@ export class CrewStepError extends Error {
     if (d.status !== undefined) parts.push(`status ${d.status}${d.apiErrorType ? ` ${d.apiErrorType}` : ''}`);
     if (d.refusalCategory) parts.push(`refusal category ${d.refusalCategory}`);
     return safeLogText(parts.join('; '));
+  }
+  /** Upper-case code for the function log: STEP_TIMEOUT for our own deadline, else the code (SCHEMA_VIOLATION, ...). */
+  reasonCode(): string {
+    return this.code === 'timeout' ? 'STEP_TIMEOUT' : this.code.toUpperCase();
   }
   /** Safe for logs and API responses: no model text, no description (doc 04 §5). */
   toLog() {
@@ -149,7 +157,7 @@ export interface CrewDeps {
   data: StaticData;
   /** Per-call canary; defaults to a random marker. */
   makeCanary?: () => string;
-  /** Hard deadline per attempt; defaults to the pin (45 s). Tests shorten it. */
+  /** Hard deadline per call; defaults to the pin (24 s, D-49). The /step handler shrinks it to fit the invocation. */
   timeoutMs?: number;
   now?: () => number;
 }
@@ -168,28 +176,141 @@ export interface StepResult<N extends StepNumber = StepNumber> extends StoredSte
 }
 
 export async function runStep<N extends StepNumber>(runId: string, step: N, deps: CrewDeps): Promise<StepResult<N>> {
+  if (step === 1) {
+    // Offline replay, tests and evals run both halves of step 1 here; the /step handler calls them separately,
+    // one function invocation each, so neither call has to fit with the other inside Netlify's 30 s limit.
+    const a = await runStep1Inventory(runId, deps);
+    if (a.kind === 'done') return a.result as StepResult<N>;
+    const b = await runStep1Assessment(runId, a.record, deps);
+    return { ...b, usage: addUsage(a.usage, b.usage), elapsedMs: a.elapsedMs + b.elapsedMs } as StepResult<N>;
+  }
   const pin = pinFor(step);
-  assertModelAllowed(pin.model, deps.data.pricingModels);
+  const input = await loadInput(deps, runId);
+  const prior = await loadPrior(deps.store, runId, step);
+  const canary = newCanary(deps);
+  const call = await callClaude(step, {
+    maxTokens: pin.maxTokens, schema: wireSchemaFor(step),
+    system: buildSystemPrompt(step, deps.prompts[step], canary),
+    userContent: buildUserContent(step, input, prior, deps.data),
+  }, deps, canary);
+  const processed = finalize(step, normalizeEnums(call.json), call.meta, canary, input, prior, deps.data, []);
+  return stepResult(step, processed, call);
+}
 
+// ---------------------------------------------------------------------------------------------
+// Step 1 in two calls (2026-12-14, D-49)
+// ---------------------------------------------------------------------------------------------
+
+/** Part 1 as stored between the two /step invocations (Blobs `runs`, key runKeys().step1Inventory). */
+export const Step1InventoryRecord = z.object({
+  schemaVersion: z.literal('step1-inventory/1'),
+  inventory: z.unknown(),
+  notes: z.array(z.string()),
+  model: z.string(),
+});
+export type Step1InventoryRecord = z.infer<typeof Step1InventoryRecord>;
+
+export type Step1InventoryResult =
+  | { kind: 'inventory'; record: Step1InventoryRecord; usage: Anthropic.Usage; model: string; elapsedMs: number; requestId: string | null }
+  | { kind: 'done'; result: StepResult<1>; usage: Anthropic.Usage; model: string; elapsedMs: number; requestId: string | null };
+
+/**
+ * Part 1: business, processes and tasks. Checked on its own by merging it with a placeholder assessment and running
+ * the full step 1 checks (repairs, zod, output guard, rules), so a problem in the task list is retried here, where a
+ * retry can fix it. A description that is not a business ends step 1 here (no second call).
+ */
+export async function runStep1Inventory(runId: string, deps: CrewDeps): Promise<Step1InventoryResult> {
+  const input = await loadInput(deps, runId);
+  const canary = newCanary(deps);
+  const pin = pinFor(1);
+  const call = await callClaude(1, {
+    maxTokens: pin.maxTokens, schema: wireSchemaForStep1Part('inventory'),
+    system: buildSystemPrompt(1, deps.prompts[1], canary),
+    userContent: buildUserContent(1, input, {}, deps.data),
+  }, deps, canary);
+  const trimmed = trimInventory(normalizeEnums(call.json));
+  const parsed = Step1Inventory.safeParse(trimmed.value);
+  if (!parsed.success) {
+    throw new CrewStepError('schema_violation', 'task list failed schema validation', { ...call.meta, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
+  }
+  const trial = finalize(1, mergeStep1(parsed.data, neutralAssessment(parsed.data)).value, call.meta, canary, input, {}, deps.data, trimmed.notes);
+  const base = { usage: call.res.usage, model: call.res.model, elapsedMs: call.meta.elapsedMs ?? 0, requestId: call.meta.requestId ?? null };
+  if (shouldStopAfterStep1(trial.output as StepOutputs[1])) return { kind: 'done', result: stepResult(1, trial, call), ...base };
+  return { kind: 'inventory', record: { schemaVersion: 'step1-inventory/1', inventory: parsed.data, notes: trimmed.notes, model: call.res.model }, ...base };
+}
+
+/** Part 2: risk flags and readiness per task, assumptions and open questions; merged with part 1 into Step1Output v2. */
+export async function runStep1Assessment(runId: string, recordRaw: unknown, deps: CrewDeps): Promise<StepResult<1>> {
+  const rec = Step1InventoryRecord.safeParse(recordRaw);
+  const inv = rec.success ? Step1Inventory.safeParse(rec.data.inventory) : undefined;
+  if (!rec.success || !inv?.success) throw new CrewStepError('prior_step_missing', 'stored step 1 task list failed validation');
+  const input = await loadInput(deps, runId);
+  const canary = newCanary(deps);
+  const pin = pinFor(1);
+  const call = await callClaude(1, {
+    maxTokens: pin.assessmentMaxTokens ?? pin.maxTokens, schema: wireSchemaForStep1Part('assessment'),
+    system: buildSystemPrompt(1, deps.prompts.assessment1, canary),
+    userContent: buildStep1AssessmentContent(input, inv.data),
+  }, deps, canary);
+  const json = normalizeEnums(call.json);
+  const shape = Step1Assessment.safeParse(json);
+  if (!shape.success) {
+    throw new CrewStepError('schema_violation', 'assessment failed schema validation', { ...call.meta, issues: shape.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
+  }
+  const merged = mergeStep1(inv.data, shape.data);
+  if (merged.missingTaskIds.length) {
+    throw new CrewStepError('schema_violation', 'assessment skipped tasks', { ...call.meta, issues: [`no assessment for ${merged.missingTaskIds.length} task(s): ${merged.missingTaskIds.slice(0, 10).join(', ')}`] });
+  }
+  const processed = finalize(1, merged.value, call.meta, canary, input, {}, deps.data, rec.data.notes);
+  return stepResult(1, processed, call);
+}
+
+/** Keep at most STEP1_TASKS_MAX tasks (in order) instead of failing; drops processes left empty. */
+function trimInventory(value: unknown): { value: unknown; notes: string[] } {
+  if (!value || typeof value !== 'object' || !Array.isArray((value as { processes?: unknown }).processes)) return { value, notes: [] };
+  const out = structuredClone(value) as { processes: Array<{ tasks?: unknown }> };
+  let total = 0, kept = 0;
+  for (const p of out.processes) {
+    if (!p || typeof p !== 'object' || !Array.isArray(p.tasks)) continue;
+    total += p.tasks.length;
+    const room = Math.max(0, STEP1_TASKS_MAX - kept);
+    p.tasks = p.tasks.slice(0, room);
+    kept += (p.tasks as unknown[]).length;
+  }
+  if (total <= STEP1_TASKS_MAX) return { value, notes: [] };
+  out.processes = out.processes.filter((p) => !p || typeof p !== 'object' || !Array.isArray(p.tasks) || p.tasks.length > 0);
+  return { value: out, notes: [`Only the first ${STEP1_TASKS_MAX} of ${total} tasks are analysed.`] };
+}
+
+// ---------------------------------------------------------------------------------------------
+// One Claude call, and the checks every answer goes through
+// ---------------------------------------------------------------------------------------------
+
+interface CallSpec { maxTokens: number; schema: unknown; system: string; userContent: string }
+interface CallResult { res: Anthropic.Message; meta: CrewErrorDetails; json: unknown }
+
+async function loadInput(deps: CrewDeps, runId: string): Promise<RunInput> {
   const inputParsed = RunInput.safeParse(await deps.store.getInput(runId));
   if (!inputParsed.success) throw new CrewStepError('input_invalid', 'run input missing or invalid');
-  const input = inputParsed.data;
-  const prior = await loadPrior(deps.store, runId, step);
+  return inputParsed.data;
+}
 
-  const canary = (deps.makeCanary ?? (() => `LMN-${randomBytes(6).toString('hex')}`))();
-  const system = buildSystemPrompt(step, deps.prompts[step], canary);
-  const userContent = buildUserContent(step, input, prior, deps.data);
+const newCanary = (deps: CrewDeps): string => (deps.makeCanary ?? (() => `LMN-${randomBytes(6).toString('hex')}`))();
 
+/** One messages.create with structured output and our own deadline (D-21, D-49), then stop_reason, canary and JSON checks. */
+async function callClaude(step: StepNumber, spec: CallSpec, deps: CrewDeps, canary: string): Promise<CallResult> {
+  const pin = pinFor(step);
+  assertModelAllowed(pin.model, deps.data.pricingModels);
   const body: Anthropic.MessageCreateParamsNonStreaming = {
     model: pin.model,
-    max_tokens: pin.maxTokens,
-    system,
-    messages: [{ role: 'user', content: userContent }],
+    max_tokens: spec.maxTokens,
+    system: spec.system,
+    messages: [{ role: 'user', content: spec.userContent }],
     output_config: {
       effort: pin.effort,
-      format: { type: 'json_schema', schema: wireSchemaFor(step) as Record<string, unknown> },
+      format: { type: 'json_schema', schema: spec.schema as Record<string, unknown> },
     },
-    ...(pin.thinking === 'adaptive' ? { thinking: { type: 'adaptive' as const } } : {}),
+    thinking: thinkingParam(pin),
   };
 
   const timeoutMs = deps.timeoutMs ?? pin.hardTimeoutMs;
@@ -198,7 +319,7 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => { controller.abort(); reject(new CrewStepError('timeout', `step ${step} exceeded ${timeoutMs} ms`)); }, timeoutMs);
+    timer = setTimeout(() => { controller.abort(); reject(timeoutError(step, timeoutMs, now() - started)); }, timeoutMs);
   });
 
   let res: Anthropic.Message;
@@ -208,7 +329,7 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
       deadline,
     ]);
   } catch (e) {
-    throw toCrewError(e, step, timeoutMs, controller.signal.aborted);
+    throw toCrewError(e, step, timeoutMs, controller.signal.aborted, now() - started);
   } finally {
     clearTimeout(timer);
   }
@@ -224,7 +345,7 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
       throw new CrewStepError('refusal', 'The model declined this request', { ...meta, refusalCategory: res.stop_details?.category ?? null });
     case 'max_tokens':
     case 'model_context_window_exceeded':
-      throw new CrewStepError('max_tokens', `output truncated (${res.stop_reason}) at ${res.usage?.output_tokens ?? '?'} of ${pin.maxTokens} output tokens`, meta);
+      throw new CrewStepError('max_tokens', `output truncated (${res.stop_reason}) at ${res.usage?.output_tokens ?? '?'} of ${spec.maxTokens} output tokens`, meta);
     default:
       throw new CrewStepError('unexpected_stop', `unexpected stop_reason ${String(res.stop_reason)}`, meta);
   }
@@ -233,8 +354,13 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
   if (text.includes(canary)) throw new CrewStepError('prompt_leak', 'output contained the prompt canary', meta);
   let json: unknown;
   try { json = JSON.parse(text); } catch { throw new CrewStepError('invalid_json', 'response text was not valid JSON', meta); }
+  return { res, meta, json };
+}
 
-  const repaired = step === 1 ? repairStep1Bounds(normalizeEnums(json)) : { value: normalizeEnums(json), notes: [] as string[] };
+/** Repairs (step 1) → zod (bounds, D-23) → output guard → cross-step rules. `extraNotes` go first in the code notes. */
+function finalize<N extends StepNumber>(step: N, value: unknown, meta: CrewErrorDetails, canary: string, input: RunInput,
+  prior: PriorOutputs, data: StaticData, extraNotes: string[]): Processed<StepOutputs[N]> {
+  const repaired = step === 1 ? repairStep1Bounds(value) : { value, notes: [] as string[] };
   const parsed = STEP_SCHEMAS[step].safeParse(repaired.value);
   if (!parsed.success) {
     throw new CrewStepError('schema_violation', 'output failed schema validation', { ...meta, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
@@ -245,26 +371,41 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
 
   let processed: Processed<StepOutputs[N]>;
   try {
-    processed = applyRules(step, parsed.data as StepOutputs[N], input, prior, deps.data);
-    if (repaired.notes.length) processed = { ...processed, codeNotes: [...repaired.notes, ...processed.codeNotes] };
+    processed = applyRules(step, parsed.data as StepOutputs[N], input, prior, data);
   } catch (e) {
     if (e instanceof CrewRuleError) throw new CrewStepError('rule_violation', e.message, { ...meta, issues: e.issues });
     throw e;
   }
+  const notes = [...extraNotes, ...repaired.notes];
+  return notes.length ? { ...processed, codeNotes: [...notes, ...processed.codeNotes] } : processed;
+}
 
+function stepResult<N extends StepNumber>(step: N, processed: Processed<StepOutputs[N]>, call: CallResult): StepResult<N> {
   return {
     step,
     output: processed.output,
     codeNotes: processed.codeNotes,
     annotations: processed.annotations,
     stopRun: step === 1 && shouldStopAfterStep1(processed.output as StepOutputs[1]),
-    model: res.model,
-    usage: res.usage,
-    requestId: meta.requestId ?? null,
-    elapsedMs: meta.elapsedMs ?? 0,
-    stopReason: res.stop_reason,
+    model: call.res.model,
+    usage: call.res.usage,
+    requestId: call.meta.requestId ?? null,
+    elapsedMs: call.meta.elapsedMs ?? 0,
+    stopReason: call.res.stop_reason ?? 'end_turn',
     counts: stepCounts(step, processed.output),
   };
+}
+
+function addUsage(a: Anthropic.Usage, b: Anthropic.Usage): Anthropic.Usage {
+  const n = (x: number | null | undefined) => x ?? 0;
+  return { ...b, input_tokens: n(a.input_tokens) + n(b.input_tokens), output_tokens: n(a.output_tokens) + n(b.output_tokens),
+    cache_creation_input_tokens: n(a.cache_creation_input_tokens) + n(b.cache_creation_input_tokens),
+    cache_read_input_tokens: n(a.cache_read_input_tokens) + n(b.cache_read_input_tokens) };
+}
+
+/** Our own deadline (D-49). The log reason code is STEP_TIMEOUT (see CrewStepError.reasonCode). */
+function timeoutError(step: number, timeoutMs: number, elapsedMs: number): CrewStepError {
+  return new CrewStepError('timeout', `step ${step} exceeded ${timeoutMs} ms`, { elapsedMs });
 }
 
 function applyRules<N extends StepNumber>(step: N, out: StepOutputs[N], input: RunInput, prior: PriorOutputs, data: StaticData): Processed<StepOutputs[N]> {
@@ -341,7 +482,7 @@ export function repairStep1Bounds(value: unknown): { value: unknown; notes: stri
 }
 
 /** Enum casing can drift on structured outputs (knowledge: structured-outputs.md); lower-case known enum fields. */
-const ENUM_KEYS = new Set(['frequency', 'staffing', 'access', 'gateType', 'hardGate', 'reversibility', 'severity', 'inputFlags']);
+const ENUM_KEYS = new Set(['flags', 'frequency', 'staffing', 'access', 'gateType', 'hardGate', 'reversibility', 'severity', 'inputFlags']);
 export function normalizeEnums(v: unknown, key?: string): unknown {
   if (typeof v === 'string') return key && ENUM_KEYS.has(key) ? v.toLowerCase() : v;
   if (Array.isArray(v)) return v.map((x) => normalizeEnums(x, key));
@@ -349,10 +490,10 @@ export function normalizeEnums(v: unknown, key?: string): unknown {
   return v;
 }
 
-function toCrewError(e: unknown, step: number, timeoutMs: number, aborted: boolean): CrewStepError {
+function toCrewError(e: unknown, step: number, timeoutMs: number, aborted: boolean, elapsedMs: number): CrewStepError {
   if (e instanceof CrewStepError) return e;
   if (aborted || e instanceof Anthropic.APIConnectionTimeoutError || e instanceof Anthropic.APIUserAbortError) {
-    return new CrewStepError('timeout', `step ${step} exceeded ${timeoutMs} ms`);
+    return timeoutError(step, timeoutMs, elapsedMs);
   }
   if (e instanceof Anthropic.APIConnectionError) return new CrewStepError('api_error', 'network error');
   if (e instanceof Anthropic.APIError) {

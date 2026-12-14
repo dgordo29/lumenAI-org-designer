@@ -102,5 +102,9 @@ export const runKeys = (runId: RunId) => {
     step: (n: StepNumber) => `${base}/step-${n}`,
     report: `${base}/report`,
     attempts: (n: StepNumber) => `${base}/step-${n}`, // in the "attempts" store
+    /** Step 1 runs as two calls (D-49): the task list from the first call, read by the second. */
+    step1Inventory: `${base}/step-1-inventory`,
+    /** Attempts of step 1's second call (the first call uses attempts(1)); in the "attempts" store. */
+    attemptsStep1Assessment: `${base}/step-1-assessment`,
   } as const;
 };

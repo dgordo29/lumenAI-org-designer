@@ -10,8 +10,9 @@
 #     deploy log (post-processing) and confirm both rules are listed; an invalid rule does not fail the deploy.
 #   - The daily retention sweep: `config.schedule = "@daily"` inside netlify/functions/retention-sweep.mts
 #     (do not repeat it here; two schedules would be two sources of truth).
-#   - Function timeout, memory and region: fixed on Free (sync 60 s, scheduled 30 s, background 15 min,
-#     1024 MB, region cmh). Nothing to set. Crew steps stay under 45 s via the SDK timeout (D-09, D-21).
+#   - Function timeout, memory and region: fixed on Free (docs say sync 60 s, but the live diagnostic-step
+#     function was ended at 30 s, so we plan for 30 s; scheduled 30 s, background 15 min, 1024 MB, region cmh).
+#     Nothing to set. Each Claude call has a 24 s timeout and each step invocation ends by ~27 s (D-49).
 
 [build]
   # D-34: typecheck + build only. NEVER tests (every env var, secrets included, is visible to the build on Free).
