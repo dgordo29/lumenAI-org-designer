@@ -1,0 +1,83 @@
+{
+  "_note": "Realistic step 1 (Process Archaeologist) output for a 14-person residential real estate brokerage, written the way the step-1 prompt asks. Hand-written test data, not a recorded API response. Used by tests/crew/step1-brokerage.test.ts.",
+  "input": {
+    "description": "We are a residential real estate sales and brokerage firm in Tampa with 14 people: the broker-owner, 9 licensed agents, a transaction coordinator, a marketing assistant, an office manager and a part-time bookkeeper. Leads come in from Zillow, Realtor.com, our website and open houses into Follow Up Boss, and agents are supposed to call new leads within 5 minutes. The marketing assistant writes listing descriptions, orders photos and posts new listings to the MLS and social media. Agents book showings through ShowingTime and write offers in dotloop. Once a contract is signed the transaction coordinator tracks every deadline (inspection, appraisal, financing, title) until closing, chases signatures and keeps the file compliant for the broker's review. The bookkeeper pays out agent commission splits after each closing in QuickBooks. We close about 15 deals a month and the broker reviews every contract and every listing agreement.",
+    "metroAreaCode": "0045300",
+    "headcountHint": 14
+  },
+  "step1": {
+    "schemaVersion": "2",
+    "business": {
+      "name": null,
+      "industry": "Residential real estate sales and brokerage",
+      "headcount": 14,
+      "locations": 1,
+      "metroAreaCode": "0045300",
+      "summary": "A 14-person Tampa brokerage: a broker-owner, 9 agents and 4 support staff handling leads, listings, showings, contracts and about 15 closings a month."
+    },
+    "processes": [
+      {
+        "id": "P1", "name": "Lead intake and follow-up", "description": "Online and open-house leads are routed to agents and followed up until they meet an agent or go cold.", "currentOwner": "Licensed agents",
+        "tasks": [
+          { "id": "T1", "name": "Assign new leads to agents", "description": "Route each new Zillow, Realtor.com or website lead in Follow Up Boss to an agent.", "frequency": "daily", "occurrencesPerMonth": 300, "minutesPerOccurrence": 2, "systemsMentioned": ["Follow Up Boss", "Zillow", "Realtor.com"], "customerFacing": false, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": false, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 5, "ruleBoundedness": 4, "dataAccess": 5, "errorCost": 4, "reversibility": 5, "regulatoryExposure": 4, "humanTouch": 5 } },
+          { "id": "T2", "name": "First reply to a new lead", "description": "Call or text a new lead within minutes to qualify their timeline and budget range.", "frequency": "daily", "occurrencesPerMonth": 300, "minutesPerOccurrence": 8, "systemsMentioned": ["Follow Up Boss"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": true, "legalOrTax": false, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 5, "ruleBoundedness": 3, "dataAccess": 4, "errorCost": 3, "reversibility": 3, "regulatoryExposure": 3, "humanTouch": 2 } },
+          { "id": "T3", "name": "Nurture follow-ups", "description": "Send scheduled check-in messages to leads who are not ready to buy or sell yet.", "frequency": "weekly", "occurrencesPerMonth": 600, "minutesPerOccurrence": 3, "systemsMentioned": ["Follow Up Boss"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": true, "legalOrTax": false, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 5, "ruleBoundedness": 4, "dataAccess": 5, "errorCost": 4, "reversibility": 3, "regulatoryExposure": 4, "humanTouch": 3 } }
+        ]
+      },
+      {
+        "id": "P2", "name": "Listings and marketing", "description": "New listings are priced with the seller, photographed, written up and published to the MLS and social media.", "currentOwner": "Marketing assistant",
+        "tasks": [
+          { "id": "T4", "name": "Prepare a comparative market analysis", "description": "Pull recent nearby sales from the MLS so the agent and seller can agree a list price.", "frequency": "weekly", "occurrencesPerMonth": 20, "minutesPerOccurrence": 90, "systemsMentioned": ["MLS"], "customerFacing": false, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": false, "personalData": false, "publishesPublicContent": false, "readiness": { "volume": 3, "ruleBoundedness": 3, "dataAccess": 4, "errorCost": 3, "reversibility": 4, "regulatoryExposure": 4, "humanTouch": 4 } },
+          { "id": "T5", "name": "Write the listing description", "description": "Draft the public listing remarks from the agent's notes and the property details.", "frequency": "weekly", "occurrencesPerMonth": 18, "minutesPerOccurrence": 45, "systemsMentioned": ["MLS"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": true, "personalData": false, "publishesPublicContent": true, "readiness": { "volume": 3, "ruleBoundedness": 3, "dataAccess": 4, "errorCost": 3, "reversibility": 4, "regulatoryExposure": 2, "humanTouch": 4 } },
+          { "id": "T6", "name": "Publish the listing and social posts", "description": "Enter the listing in the MLS and post it to the brokerage's social media accounts.", "frequency": "weekly", "occurrencesPerMonth": 18, "minutesPerOccurrence": 40, "systemsMentioned": ["MLS", "Instagram", "Facebook"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": true, "personalData": false, "publishesPublicContent": true, "readiness": { "volume": 3, "ruleBoundedness": 4, "dataAccess": 4, "errorCost": 2, "reversibility": 3, "regulatoryExposure": 2, "humanTouch": 4 } },
+          { "id": "T7", "name": "Host an open house", "description": "An agent hosts a weekend open house and signs in visitors as new leads.", "frequency": "weekly", "occurrencesPerMonth": 12, "minutesPerOccurrence": 240, "systemsMentioned": ["Follow Up Boss"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": false, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 2, "ruleBoundedness": 2, "dataAccess": 2, "errorCost": 3, "reversibility": 2, "regulatoryExposure": 3, "humanTouch": 1 } }
+        ]
+      },
+      {
+        "id": "P3", "name": "Showings and offers", "description": "Agents schedule showings, then write and negotiate offers for buyers and sellers.", "currentOwner": "Licensed agents",
+        "tasks": [
+          { "id": "T8", "name": "Schedule showings", "description": "Book showing times with listing agents and confirm them with buyers.", "frequency": "daily", "occurrencesPerMonth": 160, "minutesPerOccurrence": 10, "systemsMentioned": ["ShowingTime"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": true, "legalOrTax": false, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 5, "ruleBoundedness": 4, "dataAccess": 4, "errorCost": 4, "reversibility": 4, "regulatoryExposure": 4, "humanTouch": 3 } },
+          { "id": "T9", "name": "Write and negotiate an offer", "description": "Prepare the purchase contract in dotloop and negotiate terms with the other agent.", "frequency": "weekly", "occurrencesPerMonth": 30, "minutesPerOccurrence": 150, "systemsMentioned": ["dotloop"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": true, "legalOrTax": true, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 3, "ruleBoundedness": 2, "dataAccess": 3, "errorCost": 1, "reversibility": 1, "regulatoryExposure": 1, "humanTouch": 1 } },
+          { "id": "T10", "name": "Broker review of contracts", "description": "The broker-owner reviews every contract and listing agreement before it is final.", "frequency": "weekly", "occurrencesPerMonth": 33, "minutesPerOccurrence": 20, "systemsMentioned": ["dotloop"], "customerFacing": false, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": true, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 3, "ruleBoundedness": 3, "dataAccess": 4, "errorCost": 1, "reversibility": 2, "regulatoryExposure": 1, "humanTouch": 3 } }
+        ]
+      },
+      {
+        "id": "P4", "name": "Transaction management", "description": "After a contract is signed, the transaction coordinator runs the file to closing.", "currentOwner": "Transaction coordinator",
+        "tasks": [
+          { "id": "T11", "name": "Coordinate a transaction from contract to close", "description": "Track inspection, appraisal, financing and title deadlines for one deal across 30 to 45 days.", "frequency": "monthly", "occurrencesPerMonth": 15, "minutesPerOccurrence": 720, "systemsMentioned": ["dotloop", "email"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": true, "legalOrTax": true, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 3, "ruleBoundedness": 4, "dataAccess": 3, "errorCost": 2, "reversibility": 2, "regulatoryExposure": 2, "humanTouch": 3 } },
+          { "id": "T12", "name": "Chase missing signatures and documents", "description": "Remind clients, lenders and the other side about documents and signatures still due.", "frequency": "daily", "occurrencesPerMonth": 120, "minutesPerOccurrence": 6, "systemsMentioned": ["dotloop", "email"], "customerFacing": true, "movesMoney": false, "sendsExternalMessages": true, "legalOrTax": false, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 5, "ruleBoundedness": 5, "dataAccess": 4, "errorCost": 4, "reversibility": 4, "regulatoryExposure": 4, "humanTouch": 4 } },
+          { "id": "T13", "name": "Compliance check of the deal file", "description": "Check every closed file has the required signed disclosures before the broker signs off.", "frequency": "monthly", "occurrencesPerMonth": 15, "minutesPerOccurrence": 30, "systemsMentioned": ["dotloop"], "customerFacing": false, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": true, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 3, "ruleBoundedness": 5, "dataAccess": 4, "errorCost": 2, "reversibility": 3, "regulatoryExposure": 1, "humanTouch": 5 } }
+        ]
+      },
+      {
+        "id": "P5", "name": "Commissions and bookkeeping", "description": "Commission splits are paid out to agents after each closing and recorded.", "currentOwner": "Part-time bookkeeper",
+        "tasks": [
+          { "id": "T14", "name": "Pay out agent commission splits", "description": "Calculate each agent's split from the settlement statement and pay it in QuickBooks.", "frequency": "monthly", "occurrencesPerMonth": 15, "minutesPerOccurrence": 25, "systemsMentioned": ["QuickBooks"], "customerFacing": false, "movesMoney": true, "sendsExternalMessages": false, "legalOrTax": true, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 3, "ruleBoundedness": 4, "dataAccess": 4, "errorCost": 1, "reversibility": 2, "regulatoryExposure": 2, "humanTouch": 5 } },
+          { "id": "T15", "name": "Monthly reconciliation", "description": "Reconcile the escrow and operating accounts and close the month in QuickBooks.", "frequency": "monthly", "occurrencesPerMonth": 1, "minutesPerOccurrence": 300, "systemsMentioned": ["QuickBooks"], "customerFacing": false, "movesMoney": false, "sendsExternalMessages": false, "legalOrTax": true, "personalData": false, "publishesPublicContent": false, "readiness": { "volume": 1, "ruleBoundedness": 4, "dataAccess": 4, "errorCost": 2, "reversibility": 3, "regulatoryExposure": 2, "humanTouch": 5 } }
+        ]
+      },
+      {
+        "id": "P6", "name": "Agent recruiting and onboarding", "description": "The broker recruits new agents and the office manager sets them up.", "currentOwner": "Office manager",
+        "tasks": [
+          { "id": "T16", "name": "Onboard a new agent", "description": "Transfer the agent's license, set up MLS, Follow Up Boss and dotloop access and run training.", "frequency": "ad_hoc", "occurrencesPerMonth": 0.5, "minutesPerOccurrence": 600, "systemsMentioned": ["MLS", "Follow Up Boss", "dotloop"], "customerFacing": false, "movesMoney": false, "sendsExternalMessages": true, "legalOrTax": true, "personalData": true, "publishesPublicContent": false, "readiness": { "volume": 1, "ruleBoundedness": 4, "dataAccess": 3, "errorCost": 3, "reversibility": 4, "regulatoryExposure": 2, "humanTouch": 3 } }
+        ]
+      }
+    ],
+    "assumptions": [
+      { "id": "A1", "text": "About 300 new online leads a month, based on 9 agents and the lead sources named.", "appliesTo": ["T1", "T2"] },
+      { "id": "A2", "text": "Roughly 18 new listings a month for 15 closings, since some deals are buyer-side only.", "appliesTo": ["T5", "T6"] },
+      { "id": "A3", "text": "Transaction coordination time is counted for the whole file, not per day.", "appliesTo": ["T11"] },
+      { "id": "A4", "text": "Estimates apply across the whole brokerage.", "appliesTo": ["all"] }
+    ],
+    "gaps": [
+      { "question": "How many leads arrive in a typical month?", "whyItMatters": "Lead volume drives how much follow-up work an agent could take on." },
+      { "question": "Who writes the listing descriptions today?", "whyItMatters": "Listing copy is public and must follow MLS and fair-housing rules." },
+      { "question": "Do agents use a shared script for first replies?", "whyItMatters": "A script makes first replies more rule-bound." },
+      { "question": "How are open-house sign-ins captured?", "whyItMatters": "Paper sign-ins need typing in before any follow-up." },
+      { "question": "Does the broker review every offer or only contracts?", "whyItMatters": "It sets where a human approval is required." },
+      { "question": "Who checks the escrow account each month?", "whyItMatters": "Escrow handling is regulated and needs a named owner." },
+      { "question": "How many agents join in a typical year?", "whyItMatters": "Onboarding volume decides whether it is worth streamlining." }
+    ],
+    "inputFlags": []
+  }
+}

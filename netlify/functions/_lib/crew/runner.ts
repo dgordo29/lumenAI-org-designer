@@ -66,12 +66,34 @@ export class CrewStepError extends Error {
       : RETRYABLE.has(code);
     this.failureCause = code === 'refusal' ? 'refusal' : code === 'prompt_leak' || code === 'input_invalid' ? 'input' : 'ours';
   }
+  /**
+   * One short line saying why the step was rejected, safe for the function log: error code facts, zod paths and
+   * limits, guard paths and kinds, rule messages built from IDs. Never the model's text, the description or a key.
+   */
+  reason(): string {
+    const d = this.details;
+    const parts: string[] = [];
+    if (d.issues?.length) parts.push(...d.issues.slice(0, 6));
+    if (d.guardIssues?.length) parts.push(...d.guardIssues.slice(0, 6).map((g) => `${g.path}: ${g.kind}`));
+    const more = (d.issues?.length ?? 0) + (d.guardIssues?.length ?? 0) - parts.length;
+    if (more > 0) parts.push(`+${more} more`);
+    if (!parts.length) parts.push(this.message);
+    if (d.status !== undefined) parts.push(`status ${d.status}${d.apiErrorType ? ` ${d.apiErrorType}` : ''}`);
+    if (d.refusalCategory) parts.push(`refusal category ${d.refusalCategory}`);
+    return safeLogText(parts.join('; '));
+  }
   /** Safe for logs and API responses: no model text, no description (doc 04 §5). */
   toLog() {
     const { usage, model, requestId, elapsedMs, status, apiErrorType, refusalCategory } = this.details;
     return { code: this.code, retryable: this.retryable, cause: this.failureCause, status, apiErrorType, refusalCategory, model, requestId, elapsedMs, usage,
       issueCount: (this.details.issues?.length ?? 0) + (this.details.guardIssues?.length ?? 0) };
   }
+}
+
+/** Keep a log reason short and plain: printable ASCII only, capped (a zod key name is model text, so cap it). */
+export function safeLogText(text: string, max = 600): string {
+  const clean = text.replace(/[^\x20-\x7e]/g, '?').replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
 }
 
 /**
@@ -202,7 +224,7 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
       throw new CrewStepError('refusal', 'The model declined this request', { ...meta, refusalCategory: res.stop_details?.category ?? null });
     case 'max_tokens':
     case 'model_context_window_exceeded':
-      throw new CrewStepError('max_tokens', `output truncated (${res.stop_reason})`, meta);
+      throw new CrewStepError('max_tokens', `output truncated (${res.stop_reason}) at ${res.usage?.output_tokens ?? '?'} of ${pin.maxTokens} output tokens`, meta);
     default:
       throw new CrewStepError('unexpected_stop', `unexpected stop_reason ${String(res.stop_reason)}`, meta);
   }
@@ -212,7 +234,8 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
   let json: unknown;
   try { json = JSON.parse(text); } catch { throw new CrewStepError('invalid_json', 'response text was not valid JSON', meta); }
 
-  const parsed = STEP_SCHEMAS[step].safeParse(normalizeEnums(json));
+  const repaired = step === 1 ? repairStep1Bounds(normalizeEnums(json)) : { value: normalizeEnums(json), notes: [] as string[] };
+  const parsed = STEP_SCHEMAS[step].safeParse(repaired.value);
   if (!parsed.success) {
     throw new CrewStepError('schema_violation', 'output failed schema validation', { ...meta, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
   }
@@ -223,6 +246,7 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
   let processed: Processed<StepOutputs[N]>;
   try {
     processed = applyRules(step, parsed.data as StepOutputs[N], input, prior, deps.data);
+    if (repaired.notes.length) processed = { ...processed, codeNotes: [...repaired.notes, ...processed.codeNotes] };
   } catch (e) {
     if (e instanceof CrewRuleError) throw new CrewStepError('rule_violation', e.message, { ...meta, issues: e.issues });
     throw e;
@@ -253,6 +277,67 @@ function applyRules<N extends StepNumber>(step: N, out: StepOutputs[N], input: R
     case 5: return processStep5(out as StepOutputs[5], { step1: p[1], step2: p[2] }) as Processed<StepOutputs[N]>;
     default: throw new CrewConfigError(`unknown step ${String(step)}`);
   }
+}
+
+/** Step 1 limits from crew/01 that are size or range limits, not safety rules (D-23 strips them from the wire schema). */
+export const STEP1_LIMITS = { minutesMax: 480, occurrencesMax: 20_000, gapsMax: 6, assumptionsMax: 15 } as const;
+
+/**
+ * Bring step 1's numbers and list lengths inside the zod limits instead of failing the whole step, because a retry
+ * repeats the same estimate (a brokerage's "coordinate one deal to closing" really is more than 8 hours). Each change
+ * is recorded as a code note shown with the report. Safety rules (money, URLs, HTML, secrets, the canary, banned
+ * wording) are never repaired: the output guard still rejects them. Too many processes or tasks still fail (zod).
+ */
+export function repairStep1Bounds(value: unknown): { value: unknown; notes: string[] } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { value, notes: [] };
+  const out = structuredClone(value) as Record<string, unknown>;
+  const notes: string[] = [];
+  let longTasks = 0, shortTasks = 0, busyTasks = 0, scores = 0;
+  const processes = Array.isArray(out.processes) ? out.processes : [];
+  for (const p of processes) {
+    const tasks = p && typeof p === 'object' && Array.isArray((p as { tasks?: unknown }).tasks) ? (p as { tasks: unknown[] }).tasks : [];
+    for (const t of tasks) {
+      if (!t || typeof t !== 'object') continue;
+      const task = t as Record<string, unknown>;
+      const m = task.minutesPerOccurrence;
+      if (typeof m === 'number' && Number.isFinite(m)) {
+        if (m > STEP1_LIMITS.minutesMax) {
+          // Same total time a month, in 8-hour blocks: 15 deals x 720 min = 22.5 blocks x 480 min.
+          const o = task.occurrencesPerMonth;
+          if (typeof o === 'number' && Number.isFinite(o) && o >= 0) task.occurrencesPerMonth = Math.round((o * m / STEP1_LIMITS.minutesMax) * 100) / 100;
+          task.minutesPerOccurrence = STEP1_LIMITS.minutesMax;
+          longTasks++;
+        }
+        else if (m <= 0) { task.minutesPerOccurrence = 1; shortTasks++; }
+      }
+      const o = task.occurrencesPerMonth;
+      if (typeof o === 'number' && Number.isFinite(o)) {
+        if (o > STEP1_LIMITS.occurrencesMax) { task.occurrencesPerMonth = STEP1_LIMITS.occurrencesMax; busyTasks++; }
+        else if (o < 0) { task.occurrencesPerMonth = 0; busyTasks++; }
+      }
+      const r = task.readiness;
+      if (r && typeof r === 'object') {
+        for (const [k, v] of Object.entries(r as Record<string, unknown>)) {
+          if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+          const fixed = Math.min(5, Math.max(1, Math.round(v)));
+          if (fixed !== v) { (r as Record<string, unknown>)[k] = fixed; scores++; }
+        }
+      }
+    }
+  }
+  if (longTasks) notes.push(`${longTasks} task${longTasks === 1 ? ' takes' : 's take'} more than 8 hours each time; counted in 8-hour blocks (480 minutes each) with the same total hours a month.`);
+  if (shortTasks) notes.push(`${shortTasks} task${shortTasks === 1 ? ' had' : 's had'} no time per occurrence; counted as 1 minute.`);
+  if (busyTasks) notes.push(`${busyTasks} task volume${busyTasks === 1 ? ' was' : 's were'} outside 0 to 20,000 a month and ${busyTasks === 1 ? 'was' : 'were'} capped.`);
+  if (scores) notes.push(`${scores} readiness score${scores === 1 ? ' was' : 's were'} outside the 1 to 5 scale and ${scores === 1 ? 'was' : 'were'} moved onto it.`);
+  if (Array.isArray(out.gaps) && out.gaps.length > STEP1_LIMITS.gapsMax) {
+    notes.push(`Only the first ${STEP1_LIMITS.gapsMax} of ${out.gaps.length} open questions are shown.`);
+    out.gaps = out.gaps.slice(0, STEP1_LIMITS.gapsMax);
+  }
+  if (Array.isArray(out.assumptions) && out.assumptions.length > STEP1_LIMITS.assumptionsMax) {
+    notes.push(`Only the first ${STEP1_LIMITS.assumptionsMax} of ${out.assumptions.length} assumptions are shown.`);
+    out.assumptions = out.assumptions.slice(0, STEP1_LIMITS.assumptionsMax);
+  }
+  return { value: out, notes };
 }
 
 /** Enum casing can drift on structured outputs (knowledge: structured-outputs.md); lower-case known enum fields. */

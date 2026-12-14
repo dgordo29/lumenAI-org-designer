@@ -146,9 +146,17 @@ describe('failures', () => {
     }
   });
 
-  test('schema violation (bound broken) → schema_violation', async () => {
-    const bad = structuredClone(fx.steps['1']) as any; bad.processes[0].tasks[0].readiness.volume = 9;
+  test('schema violation (a hard bound broken: more than 10 processes) → schema_violation', async () => {
+    const bad = structuredClone(fx.steps['1']) as any;
+    bad.processes = Array.from({ length: 11 }, (_, i) => ({ ...structuredClone(bad.processes[0]), id: `P${i + 1}`, tasks: [] }));
     await expect(run1(() => recordedMessage('claude-sonnet-5-5', bad))).rejects.toMatchObject({ code: 'schema_violation', retryable: true });
+  });
+
+  test('a range bound (readiness score 9) is repaired onto the scale with a code note, not failed (2026-12-14)', async () => {
+    const off = structuredClone(fx.steps['1']) as any; off.processes[0].tasks[0].readiness.volume = 9;
+    const r = await run1(() => recordedMessage('claude-sonnet-5-5', off));
+    expect(r.output.processes[0]!.tasks[0]!.readiness.volume).toBe(5);
+    expect(r.codeNotes).toContain('1 readiness score was outside the 1 to 5 scale and was moved onto it.');
   });
 
   test('cross-step rule broken (task in no role) → rule_violation', async () => {

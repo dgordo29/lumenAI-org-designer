@@ -88,13 +88,21 @@ export function processStep1(out: Step1Output, ctx: { input: RunInput; placeHint
   idFormat(allTasks(out).map((t) => t.id), 'T', 'task', issues);
   idFormat(out.assumptions.map((a) => a.id), 'A', 'assumption', issues);
   const known = new Set([...out.processes.map((p) => p.id), ...allTasks(out).map((t) => t.id)]);
-  for (const a of out.assumptions) for (const id of a.appliesTo) if (!known.has(id)) issues.push(`assumption ${a.id} refers to unknown id ${id}`);
   const modelCode = out.business.metroAreaCode;
   if (modelCode !== null && !VALID_AREA_CODES.has(modelCode)) issues.push(`metroAreaCode ${modelCode} is not one of the 10 metros or 1200000`);
   fail(issues);
 
   const decision = decideMetro({ formCode: ctx.input.metroAreaCode, modelCode, description: ctx.input.description, hints: ctx.placeHints });
   const output: Step1Output = structuredClone(out);
+  // An assumption may name an ID that doesn't exist (for example "all" for the whole business). Drop that ID and keep
+  // the assumption, which then applies to the business as a whole; failing the step for it would only repeat on retry.
+  let dropped = 0;
+  for (const a of output.assumptions) {
+    const keep = a.appliesTo.filter((id) => known.has(id));
+    dropped += a.appliesTo.length - keep.length;
+    a.appliesTo = keep;
+  }
+  if (dropped) notes.push(`${dropped} assumption reference${dropped === 1 ? '' : 's'} to unknown process or task IDs ${dropped === 1 ? 'was' : 'were'} removed; ${dropped === 1 ? 'that assumption applies' : 'those assumptions apply'} to the whole business.`);
   output.business.metroAreaCode = decision.code;
   if (decision.note) {
     notes.push(decision.note);

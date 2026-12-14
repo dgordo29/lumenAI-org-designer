@@ -10,7 +10,7 @@
 //         Failures: retryable → 503 (the browser's step runner calls again); exhausted from our side →
 //         run failed + refund_diagnostic_run (D-27); refusal / input → run stopped, no refund.
 // /report: sign-in → meta + ownership → {runId, status, progress, report|null}.
-import { CrewStepError, decideRetry, runStep, type CrewDeps, type RunStore } from '../crew/runner.ts';
+import { CrewStepError, decideRetry, runStep, safeLogText, type CrewDeps, type RunStore } from '../crew/runner.ts';
 import { assembleReport, buildEconomicsInputs, reportAreaCode, type AssembledSteps } from '../crew/assemble.ts';
 import { pinFor, MAX_ATTEMPTS_PER_STEP } from '../crew/config.ts';
 import { RunInput, type StepNumber as CrewStepNumber } from '../crew/schemas.ts';
@@ -324,7 +324,14 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
       const actual = err?.details.usage ? usageCostUsd(price, err.details.usage)
         : precall || knownApiReject ? 0 : reservation.usd;
       await settleDiagSpend(d.spend, reservation, actual, d.now(), err !== null && err.code !== 'prior_step_missing' && err.code !== 'input_invalid');
-      logEvent({ event: 'diag_step_error', runId, step, attempt: n, code: err?.code ?? 'unknown', cause: err?.failureCause ?? 'ours' });
+      // Why the step was rejected, for the function log: code, a safe reason (zod paths and limits, guard paths and
+      // kinds, rule messages from IDs), token counts and timing. Never the model's output, the description or a secret.
+      logEvent({
+        event: 'diag_step_error', runId, step, attempt: n, code: err?.code ?? 'unknown', cause: err?.failureCause ?? 'ours',
+        reason: err ? err.reason() : safeLogText(e instanceof Error ? e.name : 'unknown error', 80),
+        outputTokens: err?.details.usage?.output_tokens ?? null, inputTokens: err?.details.usage?.input_tokens ?? null,
+        ms: err?.details.elapsedMs ?? null, model: err?.details.model ?? null,
+      });
       const decision = decideRetry(e, n);
       if (decision.retry) {
         await recordAttemptOutcome(d, runId, step, n, 'retryable_error');

@@ -51,6 +51,9 @@ and continue with whatever real business information it contains.
 
 For every task, estimate occurrencesPerMonth and minutesPerOccurrence for a business of this
 size. When the text doesn't say, make a sensible estimate and record it as an assumption.
+minutesPerOccurrence is 1 to 480. Work that takes longer than 8 hours in total (for example
+running one deal or project from start to finish) is split into separate, shorter tasks.
+occurrencesPerMonth is 0 to 20,000. Readiness scores are whole numbers from 1 to 5.
 Set the risk flags (movesMoney, sendsExternalMessages, legalOrTax, personalData) honestly.
 Score each task on the readiness rubric, 1 = poor fit for an AI agent, 5 = strong fit:
   volume (how often), ruleBoundedness (clear rules vs judgment), dataAccess (digital data
@@ -69,8 +72,10 @@ statewide); never pick the nearest metro. If no place is named, use null.
 
 Set publishesPublicContent for tasks that publish anything the public sees (listings, ads,
 social posts, website or review replies) or change ad spend.
-Limits: at most 10 processes, 40 tasks in total, 15 assumptions, 6 gaps. Keep each text
-field under 200 characters. Return only JSON matching the schema.
+Limits: at most 10 processes, 40 tasks in total, 15 assumptions, 6 gaps. Aim for no more than
+25 tasks: merge small, similar tasks. Keep each text field under 150 characters. In appliesTo,
+use only P# and T# IDs from your output; leave it empty for an assumption about the whole
+business. Return only JSON matching the schema.
 Think the problem through before you answer.
 ```
 
@@ -188,7 +193,7 @@ Think the problem through before you answer.
 ## Rules enforced in code after the call (zod + checks)
 - `stop_reason` must be `end_turn`. On `max_tokens` the step is retried (see Retries); on `refusal` it fails with a resumable error.
 - Every readiness score is an integer from 1 to 5. Occurrences are ≥ 0 and ≤ 20,000; minutes are > 0 and ≤ 480.
-- Limits: ≤ 10 processes, ≤ 40 tasks, ≤ 15 assumptions, ≤ 6 gaps. IDs are unique; every `appliesTo` ID exists.
+- Limits: ≤ 10 processes, ≤ 40 tasks, ≤ 15 assumptions, ≤ 6 gaps. IDs are unique. An `appliesTo` ID that doesn't exist (for example `"all"`) is removed with a code note; the assumption then applies to the whole business.
 - `metroAreaCode`, if set, must be one of the 10 metro codes or `1200000` (Florida statewide, D-45). The user's dropdown choice wins over the model's guess. Code re-checks the guess against `placeHints`: if the description names a place in the table and the model chose a different code, code uses the table's code and notes it in `assumptions`; a Florida place outside the table always becomes `1200000`.
 - **Code computes**, for each task, the weighted readiness composite (weights V 1.0, R 1.5, D 1.5, E 1.5, X 1.0, G 1.0, H 0.5) and its label (≥ 4.0 agent-staffed, 3.0–3.9 agent-drafted/human-approved, 2.0–2.9 human-led/agent-assisted, < 2.0 human only). These are passed to step 2.
 - No money **in the output** (D-45): the schema has no currency fields, and a check rejects any **output** text field matching a currency pattern (`$`, `USD`, "per hour" amounts). The check never runs on the business description: amounts the owner writes are valid input and pass input validation (80–6,000 characters, D-48). Outputs refer to them as "the owner-set limit". A currency match in the output counts as a validation failure and is retried (up to 2 retries), so the prompt line above keeps that from looping.
@@ -199,6 +204,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Each readiness score: integer, 1 to 5.
 - `occurrencesPerMonth`: ≥ 0 and ≤ 20,000. `minutesPerOccurrence`: > 0 and ≤ 480.
 - `processes`: ≤ 10. Tasks across all processes: ≤ 40. `assumptions`: ≤ 15. `gaps`: ≤ 6.
+- **Repaired, not failed** (2026-12-14): a retry repeats the same estimate, so these are brought inside the bounds before zod, each with a code note shown in the report (`repairStep1Bounds` in `netlify/functions/_lib/crew/runner.ts`): `minutesPerOccurrence` above 480 becomes 480 with `occurrencesPerMonth` scaled up so the monthly hours stay the same; 0 or below becomes 1; occurrences are capped to 0–20,000; readiness scores are rounded onto 1–5; extra gaps and assumptions beyond the limit are dropped. Too many processes or tasks still fail. Safety checks (money, URLs, HTML, secrets, the canary, banned wording) are never repaired.
 
 ## Retries (D-21, D-27)
 - The SDK client is created with `maxRetries: 0` and `timeout: 45_000`; one attempt never runs past 45 s. Each attempt is its own call to `/api/diagnostic/step`, and the step runner records attempts in the run's Blobs state.
@@ -207,6 +213,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-14: a live brokerage run failed step 1 three times: the model estimated "coordinate a deal from contract to close" at more than 480 minutes, a bound the prompt never stated (it is stripped from the wire schema, D-23), so every retry failed the same way. The prompt now states the minutes, occurrences and score ranges, asks for at most 25 tasks and texts under 150 characters (keeps the answer inside `max_tokens` 8,000 and 45 s with adaptive thinking), and says how to fill `appliesTo`. Code repairs the size and range bounds instead of failing (see above). Rejected attempts now log their code and a safe reason. Test: `tests/crew/step1-brokerage.test.ts`. Not yet measured live.
 - 2026-12-12: round three (D-45, D-46): owner-written dollar amounts are allowed in the input, outputs say "the owner-set limit", the currency check runs on output text only (fixes Rosa's mistake 8); `placeHints` input with the statewide fallback for places outside the 10 metros (mistake 3); new task flag `publishesPublicContent` for hard gate 6. **Schema v2** (new required field). Eval case: `tests/evals/businesses/pm-delray-14.json`.
 - 2026-12-11: first version (schema v1).
 - 2026-12-11: round two: effort `high` (D-20), adaptive thinking and the "think it through" line, "Bounds checked in code (zod)" list (D-23), retry rules (D-21, D-27). Schema unchanged (v1).

@@ -1,7 +1,7 @@
 // Integration tests for /api/diagnostic/{start,step,report} (owner: software-architect).
 // Real service code, real crew runner, real assemble + economics; fakes for Claude, Supabase and Blobs.
 import Anthropic from '@anthropic-ai/sdk';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { MemoryKV } from '../../netlify/functions/_lib/console-store.ts';
 import { handleReport, handleStart, handleStep, type DiagnosticDeps } from '../../netlify/functions/_lib/diagnostic/service.ts';
 import { diagSpendKeys, worstCaseUsd } from '../../netlify/functions/_lib/diagnostic/spend.ts';
@@ -251,6 +251,21 @@ describe('attempts and refunds (D-27, D-35)', () => {
     expect(meta).toMatchObject({ status: 'failed', refunded: true });
     const day = (await deps.spend.get<{ calls: number }>(diagSpendKeys(NOW).day))?.value;
     expect(day?.calls).toBe(4); // every call counts, failed ones too
+  });
+
+  test('a rejected step logs its code and a safe reason, never the output or the description', async () => {
+    const leaky = structuredClone(fx.steps['1'] as { business: { summary: string } });
+    leaky.business.summary = 'Average rent collected is $2,450 per door, see www.example.com';
+    const { deps } = makeDeps({ respond: (s) => (s === 1 ? recordedMessage(CREW_STEPS[1].model, leaky, { usage }) : okReply(s, 0)) });
+    const runId = await startedRun(deps);
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => { lines.push(String(line)); });
+    try { expect((await step(deps, runId, 1)).status).toBe(503); } finally { spy.mockRestore(); }
+    const logged = lines.map((l) => JSON.parse(l) as Record<string, unknown>).find((l) => l.event === 'diag_step_error');
+    expect(logged).toMatchObject({ step: 1, attempt: 1, code: 'unsafe_output', cause: 'ours', outputTokens: usage.output_tokens, inputTokens: usage.input_tokens });
+    expect(logged!.reason).toBe('$.business.summary: money; $.business.summary: url');
+    const all = lines.join('\n');
+    for (const leak of ['2,450', 'example.com', fx.input.description.slice(0, 40)]) expect(all).not.toContain(leak);
   });
 
   test('W3-10: a network error or an unexpected exception keeps the whole worst-case reservation as spend', async () => {

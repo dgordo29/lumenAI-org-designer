@@ -17,7 +17,7 @@
  * this file's bytes and triggers the update flow.
  */
 // STAMP:START
-const VERSION = '0fa85a5e8fe3';
+const VERSION = '2a741dfe9766';
 const PRECACHE_URLS = [
   "/",
   "/assets/brand/app-icon.svg",
@@ -32,13 +32,13 @@ const PRECACHE_URLS = [
   "/assets/css/print.css",
   "/assets/css/tokens.css",
   "/assets/js/auth.js",
-  "/assets/js/chunks/chunk-B6EFGMK7.js",
-  "/assets/js/chunks/chunk-C6ILURSG.js",
-  "/assets/js/chunks/chunk-HBYMLE45.js",
-  "/assets/js/chunks/chunk-HQ7ORSRR.js",
-  "/assets/js/chunks/chunk-HQLTLQCN.js",
-  "/assets/js/chunks/chunk-PP6K6EAT.js",
-  "/assets/js/chunks/chunk-QZGETUYT.js",
+  "/assets/js/chunks/chunk-7VAN3CBE.js",
+  "/assets/js/chunks/chunk-IVACHKAJ.js",
+  "/assets/js/chunks/chunk-PIOMOU7E.js",
+  "/assets/js/chunks/chunk-SKPDSU5Z.js",
+  "/assets/js/chunks/chunk-WNLJ2L3Y.js",
+  "/assets/js/chunks/chunk-YL3OW3AK.js",
+  "/assets/js/chunks/chunk-ZOMOPTGQ.js",
   "/assets/js/crew.js",
   "/assets/js/diagnose.js",
   "/assets/js/home.js",
