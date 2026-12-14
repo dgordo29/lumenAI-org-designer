@@ -9,7 +9,7 @@ export const ApiErrorCode = z.enum([
   'bad_request', 'invalid_body', 'payload_too_large', 'unsupported_media_type', 'method_not_allowed',
   'bad_origin', 'unauthenticated', 'forbidden', 'reauth_required', 'session_expired', 'not_found',
   'conflict', 'prior_step_missing', 'attempts_exhausted', 'step_failed', 'refused', 'input_stopped',
-  'quota_exceeded', 'spend_cap_reached', 'rate_limited', 'upstream_unavailable', 'ledger_unavailable',
+  'quota_exceeded', 'spend_cap_reached', 'rate_limited', 'upstream_unavailable', 'output_truncated', 'ledger_unavailable',
   'run_ended', 'bad_config', 'console_disabled', 'stale_proposal', 'hash_mismatch', 'path_denied', 'offline', 'internal',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
@@ -18,8 +18,11 @@ export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
 export const LimitReason = z.enum(['user_daily', 'global_daily', 'spend_daily', 'spend_monthly']);
 export type LimitReason = z.infer<typeof LimitReason>;
 
-/** `error.reason` values: the limit reasons, plus `step_timeout` on upstream_unavailable / step_failed when our own per-call timeout fired (D-49). */
-export const ErrorReason = z.enum([...LimitReason.options, 'step_timeout']);
+/**
+ * `error.reason` values: the limit reasons, plus `step_timeout` on upstream_unavailable / step_failed when our own
+ * per-call timeout fired (D-49), and `output_truncated` on output_truncated / step_failed when the answer hit max_tokens (D-51).
+ */
+export const ErrorReason = z.enum([...LimitReason.options, 'step_timeout', 'output_truncated']);
 export type ErrorReason = z.infer<typeof ErrorReason>;
 
 export const ApiError = z.strictObject({

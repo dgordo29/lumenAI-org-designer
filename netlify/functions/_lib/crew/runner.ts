@@ -16,14 +16,15 @@ import { z } from 'zod';
 import { assertModelAllowed, CrewConfigError, MAX_RETRIES_PER_STEP, pinFor, thinkingParam } from './config.ts';
 import type { MessagesClient } from './client.ts';
 import { scanOutput, type GuardIssue } from './guard.ts';
-import { buildStep1AssessmentContent, buildSystemPrompt, buildUserContent, type PriorOutputs, type SpecPrompts, type StaticData } from './prompts.ts';
+import { buildStep1AssessmentContent, buildStep4PlanContent, buildSystemPrompt, buildUserContent, type PriorOutputs, type SpecPrompts, type StaticData } from './prompts.ts';
 import {
   CrewRuleError, processStep1, processStep2, processStep3, processStep4, processStep5, shouldStopAfterStep1, stepCounts,
   type Annotations, type Processed, type StepCounts,
 } from './rules.ts';
 import {
-  RunInput, STEP_SCHEMAS, STEP1_TASKS_MAX, Step1Assessment, Step1Inventory, StoredStep, mergeStep1, neutralAssessment,
-  wireSchemaFor, wireSchemaForStep1Part, type StepNumber, type StepOutputs,
+  RunInput, STEP_SCHEMAS, STEP1_TASKS_MAX, STEP4_LIMITS, Step1Assessment, Step1Inventory, Step4Gates, Step4Plan, StoredStep,
+  mergeStep1, mergeStep4, neutralAssessment, wireSchemaFor, wireSchemaForStep1Part, wireSchemaForStep4Part,
+  type StepNumber, type StepOutputs,
 } from './schemas.ts';
 
 export { createCrewClient, type MessagesClient } from './client.ts';
@@ -50,6 +51,9 @@ export interface CrewErrorDetails {
   model?: string;
   requestId?: string | null;
   elapsedMs?: number;
+  /** For a truncated answer (code max_tokens): the max_tokens sent and the stop_reason that came back. */
+  maxTokens?: number;
+  stopReason?: string;
 }
 
 const RETRYABLE: ReadonlySet<CrewErrorCode> = new Set(['timeout', 'max_tokens', 'invalid_json', 'schema_violation', 'rule_violation', 'unsafe_output']);
@@ -86,14 +90,19 @@ export class CrewStepError extends Error {
     if (d.refusalCategory) parts.push(`refusal category ${d.refusalCategory}`);
     return safeLogText(parts.join('; '));
   }
-  /** Upper-case code for the function log: STEP_TIMEOUT for our own deadline, else the code (SCHEMA_VIOLATION, ...). */
+  /**
+   * Upper-case code for the function log: STEP_TIMEOUT for our own deadline, OUTPUT_TRUNCATED when the answer hit
+   * max_tokens (D-51; never an upstream outage), else the code (SCHEMA_VIOLATION, ...).
+   */
   reasonCode(): string {
-    return this.code === 'timeout' ? 'STEP_TIMEOUT' : this.code.toUpperCase();
+    if (this.code === 'timeout') return 'STEP_TIMEOUT';
+    if (this.code === 'max_tokens') return 'OUTPUT_TRUNCATED';
+    return this.code.toUpperCase();
   }
   /** Safe for logs and API responses: no model text, no description (doc 04 §5). */
   toLog() {
-    const { usage, model, requestId, elapsedMs, status, apiErrorType, refusalCategory } = this.details;
-    return { code: this.code, retryable: this.retryable, cause: this.failureCause, status, apiErrorType, refusalCategory, model, requestId, elapsedMs, usage,
+    const { usage, model, requestId, elapsedMs, status, apiErrorType, refusalCategory, maxTokens, stopReason } = this.details;
+    return { code: this.code, retryable: this.retryable, cause: this.failureCause, status, apiErrorType, refusalCategory, model, requestId, elapsedMs, usage, maxTokens, stopReason,
       issueCount: (this.details.issues?.length ?? 0) + (this.details.guardIssues?.length ?? 0) };
   }
 }
@@ -182,6 +191,12 @@ export async function runStep<N extends StepNumber>(runId: string, step: N, deps
     const a = await runStep1Inventory(runId, deps);
     if (a.kind === 'done') return a.result as StepResult<N>;
     const b = await runStep1Assessment(runId, a.record, deps);
+    return { ...b, usage: addUsage(a.usage, b.usage), elapsedMs: a.elapsedMs + b.elapsedMs } as StepResult<N>;
+  }
+  if (step === 4) {
+    // Same for step 4 (D-51): gates first, then risks and pilot steps; the /step handler runs them one invocation each.
+    const a = await runStep4Gates(runId, deps);
+    const b = await runStep4Plan(runId, a.record, deps);
     return { ...b, usage: addUsage(a.usage, b.usage), elapsedMs: a.elapsedMs + b.elapsedMs } as StepResult<N>;
   }
   const pin = pinFor(step);
@@ -283,6 +298,205 @@ function trimInventory(value: unknown): { value: unknown; notes: string[] } {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Step 4 in two calls (2026-12-14, D-51)
+// ---------------------------------------------------------------------------------------------
+
+/** Part 1 as stored between the two /step invocations (Blobs `runs`, key runKeys().step4Gates). */
+export const Step4GatesRecord = z.object({
+  schemaVersion: z.literal('step4-gates/1'),
+  gates: z.unknown(),
+  notes: z.array(z.string()),
+  model: z.string(),
+});
+export type Step4GatesRecord = z.infer<typeof Step4GatesRecord>;
+
+export interface Step4GatesResult { record: Step4GatesRecord; usage: Anthropic.Usage; model: string; elapsedMs: number; requestId: string | null }
+
+/**
+ * Part 1: the approval gates. Checked on its own by merging it with an empty plan and running the full step 4 checks
+ * (zod, output guard, rules), so a bad gate is retried here, where a retry can fix it.
+ */
+export async function runStep4Gates(runId: string, deps: CrewDeps): Promise<Step4GatesResult> {
+  const input = await loadInput(deps, runId);
+  const prior = await loadPrior(deps.store, runId, 4);
+  const canary = newCanary(deps);
+  const pin = pinFor(4);
+  const call = await callClaude(4, {
+    maxTokens: pin.maxTokens, schema: wireSchemaForStep4Part('gates'),
+    system: buildSystemPrompt(4, deps.prompts[4], canary),
+    userContent: buildUserContent(4, input, prior, deps.data),
+  }, deps, canary);
+  const repaired = repairStep4Gates(normalizeEnums(call.json));
+  const parsed = Step4Gates.safeParse(repaired.value);
+  if (!parsed.success) {
+    throw new CrewStepError('schema_violation', 'gates failed schema validation', { ...call.meta, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
+  }
+  finalize(4, mergeStep4(parsed.data, { roleRisks: [], pilotSuggestions: [] }), call.meta, canary, input, prior, deps.data, []);
+  return {
+    record: { schemaVersion: 'step4-gates/1', gates: parsed.data, notes: repaired.notes, model: call.res.model },
+    usage: call.res.usage, model: call.res.model, elapsedMs: call.meta.elapsedMs ?? 0, requestId: call.meta.requestId ?? null,
+  };
+}
+
+/** Part 2: risks and the first pilot step per agent or hybrid role; merged with part 1 into Step4Output v2. */
+export async function runStep4Plan(runId: string, recordRaw: unknown, deps: CrewDeps): Promise<StepResult<4>> {
+  const rec = Step4GatesRecord.safeParse(recordRaw);
+  const gates = rec.success ? Step4Gates.safeParse(rec.data.gates) : undefined;
+  if (!rec.success || !gates?.success) throw new CrewStepError('prior_step_missing', 'stored step 4 gates failed validation');
+  const input = await loadInput(deps, runId);
+  const prior = await loadPrior(deps.store, runId, 4);
+  const canary = newCanary(deps);
+  const pin = pinFor(4);
+  const call = await callClaude(4, {
+    maxTokens: pin.planMaxTokens ?? pin.maxTokens, schema: wireSchemaForStep4Part('plan'),
+    system: buildSystemPrompt(4, deps.prompts.plan4, canary),
+    userContent: buildStep4PlanContent(prior, gates.data.gates),
+  }, deps, canary);
+  const repaired = repairStep4Plan(normalizeEnums(call.json));
+  const shape = Step4Plan.safeParse(repaired.value);
+  if (!shape.success) {
+    throw new CrewStepError('schema_violation', 'plan failed schema validation', { ...call.meta, issues: shape.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
+  }
+  const processed = finalize(4, mergeStep4(gates.data, shape.data), call.meta, canary, input, prior, deps.data, [...rec.data.notes, ...repaired.notes]);
+  return stepResult(4, processed, call);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Size repairs (D-51): the prompts cap list lengths and field lengths so every answer fits well inside max_tokens
+// (STEP4_LIMITS, STEP3_LIMITS, STEP5_LIMITS; tests/crew/output-budget.test.ts sizes them). Code enforces a looser
+// ceiling (the *_REPAIR constants) instead of failing the step, so a slightly long sentence is kept whole and only a
+// clear overshoot is cut, at a word boundary with an ellipsis. Each change is noted. Safety rules are never repaired.
+// ---------------------------------------------------------------------------------------------
+
+/** Keep the first `max` words and end with an ellipsis; true when it cut something. */
+export function clipWords(text: string, max: number): { text: string; cut: boolean } {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= max) return { text, cut: false };
+  return { text: `${words.slice(0, max).join(' ').replace(/[,;:.]+$/, '')}…`, cut: true };
+}
+
+/** Code ceilings for step 4 (the prompt asks for STEP4_LIMITS). */
+export const STEP4_REPAIR = { gatesMax: STEP4_LIMITS.modelGatesMax, triggerWords: 30, approverSeesWords: 25, risksPerRole: 3, risksMax: 12, riskWords: 30, mitigationWords: 40 } as const;
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+function clipField(o: Record<string, unknown>, key: string, max: number): boolean {
+  if (typeof o[key] !== 'string') return false;
+  const c = clipWords(o[key] as string, max);
+  if (c.cut) o[key] = c.text;
+  return c.cut;
+}
+
+/** Step 4 gates: at most STEP4_LIMITS.modelGatesMax (hard gates first, then escalations, then the rest), short texts. */
+export function repairStep4Gates(value: unknown): { value: unknown; notes: string[] } {
+  if (!isObj(value) || !Array.isArray(value.gates)) return { value, notes: [] };
+  const out = structuredClone(value) as { gates: unknown[] } & Record<string, unknown>;
+  const notes: string[] = [];
+  const total = out.gates.length;
+  if (total > STEP4_REPAIR.gatesMax) {
+    const rank = (g: unknown) => !isObj(g) ? 3 : g.hardGate ? 0 : g.gateType === 'exception_escalation' ? 1 : 2;
+    const keep = new Set(out.gates.map((g, i) => ({ i, r: rank(g) })).sort((a, b) => a.r - b.r || a.i - b.i)
+      
+      .slice(0, STEP4_REPAIR.gatesMax).map((x) => x.i));
+    out.gates = out.gates.filter((_, i) => keep.has(i));
+    notes.push(`Only ${STEP4_REPAIR.gatesMax} of ${total} suggested approval gates are kept (rule-based gates first); any gate a rule requires is added back automatically.`);
+  }
+  let clipped = 0;
+  for (const g of out.gates) {
+    if (!isObj(g)) continue;
+    if (clipField(g, 'trigger', STEP4_REPAIR.triggerWords)) clipped++;
+    if (clipField(g, 'whatApproverSees', STEP4_REPAIR.approverSeesWords)) clipped++;
+  }
+  if (clipped) notes.push(`${clipped} gate description${clipped === 1 ? ' was' : 's were'} shortened.`);
+  return { value: out, notes };
+}
+
+/** Step 4 plan: at most STEP4_LIMITS.risksPerRole risks per role and risksMax in all, short texts. */
+export function repairStep4Plan(value: unknown): { value: unknown; notes: string[] } {
+  if (!isObj(value) || !Array.isArray(value.roleRisks)) return { value, notes: [] };
+  const out = structuredClone(value) as { roleRisks: unknown[] } & Record<string, unknown>;
+  const notes: string[] = [];
+  const total = out.roleRisks.length;
+  const perRole = new Map<string, number>();
+  out.roleRisks = out.roleRisks.filter((r) => {
+    const id = isObj(r) && typeof r.roleId === 'string' ? r.roleId : '';
+    const n = (perRole.get(id) ?? 0) + 1;
+    perRole.set(id, n);
+    return n <= STEP4_REPAIR.risksPerRole;
+  }).slice(0, STEP4_REPAIR.risksMax);
+  if (out.roleRisks.length < total) notes.push(`Only ${out.roleRisks.length} of ${total} risks are shown (at most ${STEP4_REPAIR.risksPerRole} per role).`);
+  let clipped = 0;
+  for (const r of out.roleRisks) {
+    if (!isObj(r)) continue;
+    if (clipField(r, 'risk', STEP4_REPAIR.riskWords)) clipped++;
+    if (clipField(r, 'mitigation', STEP4_REPAIR.mitigationWords)) clipped++;
+  }
+  if (clipped) notes.push(`${clipped} risk description${clipped === 1 ? ' was' : 's were'} shortened.`);
+  return { value: out, notes };
+}
+
+/** Step 3 caps stated in the prompt (crew/03), and the looser ceilings code enforces. */
+export const STEP3_LIMITS = { connectorsPerRole: 3, scopesPerConnector: 3, purposeWords: 10, dataTouchedMax: 3, dataTouchedWords: 5, unmatchedMax: 4, noteWords: 12 } as const;
+export const STEP3_REPAIR = { connectorsPerRole: 6, scopesPerConnector: 6, purposeWords: 25, dataTouchedMax: 6, dataTouchedWords: 12, unmatchedMax: 8, noteWords: 30 } as const;
+
+export function repairStep3Size(value: unknown): { value: unknown; notes: string[] } {
+  if (!isObj(value) || !Array.isArray(value.roleConnectors)) return { value, notes: [] };
+  const out = structuredClone(value) as Record<string, unknown> & { roleConnectors: unknown[] };
+  let cut = 0, clipped = 0;
+  for (const rc of out.roleConnectors) {
+    if (!isObj(rc)) continue;
+    if (Array.isArray(rc.connectors)) {
+      if (rc.connectors.length > STEP3_REPAIR.connectorsPerRole) { cut += rc.connectors.length - STEP3_REPAIR.connectorsPerRole; rc.connectors = rc.connectors.slice(0, STEP3_REPAIR.connectorsPerRole); }
+      for (const c of rc.connectors as unknown[]) {
+        if (!isObj(c)) continue;
+        if (clipField(c, 'purpose', STEP3_REPAIR.purposeWords)) clipped++;
+        if (Array.isArray(c.scopes) && c.scopes.length > STEP3_REPAIR.scopesPerConnector) { c.scopes = c.scopes.slice(0, STEP3_REPAIR.scopesPerConnector); clipped++; }
+      }
+    }
+    if (Array.isArray(rc.dataTouched)) {
+      if (rc.dataTouched.length > STEP3_REPAIR.dataTouchedMax) { rc.dataTouched = rc.dataTouched.slice(0, STEP3_REPAIR.dataTouchedMax); clipped++; }
+      rc.dataTouched = (rc.dataTouched as unknown[]).map((d) => {
+        if (typeof d !== 'string') return d;
+        const c = clipWords(d, STEP3_REPAIR.dataTouchedWords);
+        if (c.cut) clipped++;
+        return c.text;
+      });
+    }
+  }
+  const notes: string[] = [];
+  if (cut) notes.push(`${cut} extra connector${cut === 1 ? ' was' : 's were'} left out (at most ${STEP3_REPAIR.connectorsPerRole} per role).`);
+  if (Array.isArray(out.unmatchedSystems)) {
+    if (out.unmatchedSystems.length > STEP3_REPAIR.unmatchedMax) { out.unmatchedSystems = out.unmatchedSystems.slice(0, STEP3_REPAIR.unmatchedMax); clipped++; }
+    for (const u of out.unmatchedSystems as unknown[]) if (isObj(u) && clipField(u, 'note', STEP3_REPAIR.noteWords)) clipped++;
+  }
+  if (clipped) notes.push('Some connector details were shortened.');
+  return { value: out, notes };
+}
+
+/** Step 5 caps stated in the prompt (crew/05), and the looser ceilings code enforces. */
+export const STEP5_LIMITS = { assumptionsPerRole: 2, assumptionWords: 20, globalAssumptionsMax: 3 } as const;
+export const STEP5_REPAIR = { assumptionsPerRole: 4, assumptionWords: 40, globalAssumptionsMax: 5 } as const;
+
+export function repairStep5Size(value: unknown): { value: unknown; notes: string[] } {
+  if (!isObj(value)) return { value, notes: [] };
+  const out = structuredClone(value) as Record<string, unknown>;
+  let clipped = 0;
+  const trim = (list: unknown, max: number): unknown => {
+    if (!Array.isArray(list)) return list;
+    if (list.length > max) clipped++;
+    return list.slice(0, max).map((a) => {
+      if (typeof a !== 'string') return a;
+      const c = clipWords(a, STEP5_REPAIR.assumptionWords);
+      if (c.cut) clipped++;
+      return c.text;
+    });
+  };
+  if (Array.isArray(out.roleEstimates)) for (const r of out.roleEstimates) if (isObj(r)) r.assumptions = trim(r.assumptions, STEP5_REPAIR.assumptionsPerRole);
+  out.globalAssumptions = trim(out.globalAssumptions, STEP5_REPAIR.globalAssumptionsMax);
+  return { value: out, notes: clipped ? ['Some workload assumptions were shortened.'] : [] };
+}
+
+// ---------------------------------------------------------------------------------------------
 // One Claude call, and the checks every answer goes through
 // ---------------------------------------------------------------------------------------------
 
@@ -345,7 +559,8 @@ async function callClaude(step: StepNumber, spec: CallSpec, deps: CrewDeps, cana
       throw new CrewStepError('refusal', 'The model declined this request', { ...meta, refusalCategory: res.stop_details?.category ?? null });
     case 'max_tokens':
     case 'model_context_window_exceeded':
-      throw new CrewStepError('max_tokens', `output truncated (${res.stop_reason}) at ${res.usage?.output_tokens ?? '?'} of ${spec.maxTokens} output tokens`, meta);
+      throw new CrewStepError('max_tokens', `output truncated (${res.stop_reason}) at ${res.usage?.output_tokens ?? '?'} of ${spec.maxTokens} output tokens`,
+        { ...meta, maxTokens: spec.maxTokens, stopReason: res.stop_reason });
     default:
       throw new CrewStepError('unexpected_stop', `unexpected stop_reason ${String(res.stop_reason)}`, meta);
   }
@@ -360,7 +575,10 @@ async function callClaude(step: StepNumber, spec: CallSpec, deps: CrewDeps, cana
 /** Repairs (step 1) → zod (bounds, D-23) → output guard → cross-step rules. `extraNotes` go first in the code notes. */
 function finalize<N extends StepNumber>(step: N, value: unknown, meta: CrewErrorDetails, canary: string, input: RunInput,
   prior: PriorOutputs, data: StaticData, extraNotes: string[]): Processed<StepOutputs[N]> {
-  const repaired = step === 1 ? repairStep1Bounds(value) : { value, notes: [] as string[] };
+  const repaired = step === 1 ? repairStep1Bounds(value)
+    : step === 3 ? repairStep3Size(value)
+    : step === 5 ? repairStep5Size(value)
+    : { value, notes: [] as string[] };
   const parsed = STEP_SCHEMAS[step].safeParse(repaired.value);
   if (!parsed.success) {
     throw new CrewStepError('schema_violation', 'output failed schema validation', { ...meta, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });

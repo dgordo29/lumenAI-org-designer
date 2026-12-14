@@ -2,11 +2,11 @@
 // Messages API (stop_reason, stop_details, text/thinking blocks, usage).
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, test } from 'vitest';
-import { createCrewClient, CrewStepError, decideRetry, runStep, type CrewDeps } from '../../netlify/functions/_lib/crew/runner.ts';
+import { createCrewClient, CrewStepError, decideRetry, repairStep4Gates, repairStep4Plan, runStep, STEP4_REPAIR, type CrewDeps } from '../../netlify/functions/_lib/crew/runner.ts';
 import { memoryStore, recordedMessage, scriptedClient } from '../../netlify/functions/_lib/crew/replay.ts';
 import { buildSystemPrompt, guardBlock, extractSystemPrompt } from '../../netlify/functions/_lib/crew/prompts.ts';
 import { CREW_STEPS, THINK_LINE, assertModelAllowed } from '../../netlify/functions/_lib/crew/config.ts';
-import { wireSchemaFor, wireSchemaForStep1Part, type StepNumber } from '../../netlify/functions/_lib/crew/schemas.ts';
+import { wireSchemaFor, wireSchemaForStep1Part, wireSchemaForStep4Part, type StepNumber } from '../../netlify/functions/_lib/crew/schemas.ts';
 import { scanOutput, wrapUntrusted } from '../../netlify/functions/_lib/crew/guard.ts';
 import { bayside, specPrompts, staticData } from './helpers.ts';
 
@@ -31,6 +31,59 @@ function deps(client: CrewDeps['client'], over: Partial<CrewDeps> = {}): CrewDep
 }
 const ok = (step: StepNumber, over: Partial<Anthropic.Message> = {}) => recordedMessage(CREW_STEPS[step].model, fx.steps[String(step)], { usage, ...over });
 
+describe('step 4 in two calls (D-51)', () => {
+  test('gates call, then plan call: own wire schemas, plan prompt, max_tokens 2500 each, usage summed; merged output v2', async () => {
+    const store = await storeUpTo(4);
+    const client = scriptedClient(() => ok(4));
+    const r = await runStep(RUN, 4, deps(client, { store }));
+    expect(client.calls).toHaveLength(2);
+    const [gates, plan] = client.calls;
+    expect(gates!.body.output_config?.format).toEqual({ type: 'json_schema', schema: wireSchemaForStep4Part('gates') });
+    expect(plan!.body.output_config?.format).toEqual({ type: 'json_schema', schema: wireSchemaForStep4Part('plan') });
+    for (const c of [gates!, plan!]) {
+      expect(c.body.max_tokens).toBe(2500);
+      expect(c.options).toMatchObject({ timeout: 24_000, maxRetries: 0 });
+    }
+    expect(JSON.stringify(plan!.body.system)).toContain('Risks: at most 2 per role');
+    expect(JSON.stringify(plan!.body.messages)).toContain('<gates>');
+    // The plan call sees no untrusted description, only ids, titles and flags.
+    expect(JSON.stringify(plan!.body.messages)).not.toContain(fx.input.description.slice(0, 40));
+    expect(r.usage.output_tokens).toBe(4200);
+    expect(r.output.schemaVersion).toBe('2');
+    expect(r.output.gates.length).toBeGreaterThan(0);
+    expect(r.output.roleRisks.length).toBeGreaterThan(0);
+  });
+
+  test('a cut-off gates answer fails as OUTPUT_TRUNCATED before the plan call is made', async () => {
+    const store = await storeUpTo(4);
+    const client = scriptedClient(() => ok(4, { stop_reason: 'max_tokens' }));
+    const e = await runStep(RUN, 4, deps(client, { store })).catch((x: unknown) => x) as CrewStepError;
+    expect(e.reasonCode()).toBe('OUTPUT_TRUNCATED');
+    expect(client.calls).toHaveLength(1);
+  });
+
+  test('repairs: too many gates keep hard gates first; long fields are cut at a word boundary; too many risks per role are dropped; each change noted', () => {
+    const gate = (i: number, hardGate: string | null, words = 5) => ({ id: `G${i}`, roleId: 'R1', taskIds: ['T1'], trigger: 'w '.repeat(words).trim(), gateType: 'pre_send_review', hardGate,
+      approverRoleId: 'owner', whatApproverSees: 'draft', reversibility: 'reversible', batchable: true, reviewMinutesPerOccurrence: 2 });
+    const many = { schemaVersion: '2-gates', gates: [...Array.from({ length: 10 }, (_, i) => gate(i + 1, null)), ...Array.from({ length: 5 }, (_, i) => gate(i + 11, 'external_message', 40))] };
+    const g = repairStep4Gates(many);
+    const kept = (g.value as { gates: Array<{ id: string; hardGate: string | null; trigger: string }> }).gates;
+    expect(kept).toHaveLength(STEP4_REPAIR.gatesMax);
+    expect(kept.filter((x) => x.hardGate)).toHaveLength(5);
+    expect(kept.find((x) => x.hardGate)!.trigger.split(' ')).toHaveLength(STEP4_REPAIR.triggerWords);
+    expect(kept.find((x) => x.hardGate)!.trigger.endsWith('…')).toBe(true);
+    expect(g.notes.join(' ')).toMatch(/Only 12 of 15/);
+    const risk = (roleId: string) => ({ roleId, risk: 'r', mitigation: 'm', severity: 'low' });
+    const p = repairStep4Plan({ schemaVersion: '2-plan', roleRisks: [risk('R1'), risk('R1'), risk('R1'), risk('R1'), risk('R2')], pilotSuggestions: [] });
+    const risks = (p.value as { roleRisks: Array<{ roleId: string }> }).roleRisks;
+    expect(risks.filter((x) => x.roleId === 'R1')).toHaveLength(STEP4_REPAIR.risksPerRole);
+    expect(risks.filter((x) => x.roleId === 'R2')).toHaveLength(1);
+    expect(p.notes).toHaveLength(1);
+    // Inside the ceilings nothing changes and nothing is noted.
+    expect(repairStep4Gates({ schemaVersion: '2-gates', gates: [gate(1, null)] }).notes).toEqual([]);
+  });
+});
+
 describe('success path', () => {
   test('step 1 (Sonnet): two calls, pinned model, effort high, thinking off, structured output, 24 s / no SDK retries (D-49)', async () => {
     const client = scriptedClient(() => ok(1));
@@ -45,8 +98,8 @@ describe('success path', () => {
       expect((body as { tool_choice?: unknown }).tool_choice).toBeUndefined();
       expect(options).toMatchObject({ timeout: 24_000, maxRetries: 0 });
     }
-    expect(list!.body.max_tokens).toBe(2500);
-    expect(assess!.body.max_tokens).toBe(2000);
+    expect(list!.body.max_tokens).toBe(2600);
+    expect(assess!.body.max_tokens).toBe(2200);
     expect(list!.body.output_config?.format).toEqual({ type: 'json_schema', schema: wireSchemaForStep1Part('inventory') });
     expect(assess!.body.output_config?.format).toEqual({ type: 'json_schema', schema: wireSchemaForStep1Part('assessment') });
     expect(assess!.body.system).toContain('taskAssessments');
@@ -56,12 +109,12 @@ describe('success path', () => {
     expect(r.stopRun).toBe(false);
   });
 
-  test('step 3 (Haiku): thinking disabled (Haiku 5.5 thinks by default), max_tokens 2000; reads only text blocks', async () => {
+  test('step 3 (Haiku): thinking disabled (Haiku 5.5 thinks by default), max_tokens 4500 (D-51); reads only text blocks', async () => {
     const store = await storeUpTo(3);
     const client = scriptedClient(() => ok(3, { content: [{ type: 'thinking', thinking: '', signature: 'x' } as never, { type: 'text', text: JSON.stringify(fx.steps['3']), citations: null }] }));
     const r = await runStep(RUN, 3, deps(client, { store }));
     expect(client.calls[0]!.body.thinking).toEqual({ type: 'disabled' });
-    expect(client.calls[0]!.body.max_tokens).toBe(2000);
+    expect(client.calls[0]!.body.max_tokens).toBe(4500);
     expect(client.calls[0]!.body.model).toBe('claude-haiku-5-5');
     // Code, not the model, resolves catalog ids: SmartMove (null in the output) maps to the catalog entry.
     expect(r.output.roleConnectors.find((rc) => rc.roleId === 'R2')!.connectors[1]!.catalogId).toBe('transunion-smartmove');
@@ -107,6 +160,15 @@ describe('failures', () => {
     expect(e).toMatchObject({ code: 'refusal', retryable: false, failureCause: 'refusal' });
     expect(e.details.refusalCategory).toBe('general_harms');
     expect(decideRetry(e, 1)).toEqual({ retry: false, reason: 'refusal_not_retried' });
+  });
+
+  test('max_tokens is its own error: OUTPUT_TRUNCATED, with the max_tokens sent and the stop_reason (D-51)', async () => {
+    const e = await run1(() => ok(1, { stop_reason: 'max_tokens', usage: { ...usage, output_tokens: 2600 } })).catch((x: unknown) => x) as CrewStepError;
+    expect(e).toBeInstanceOf(CrewStepError);
+    expect(e.reasonCode()).toBe('OUTPUT_TRUNCATED');
+    expect(e.details).toMatchObject({ maxTokens: 2600, stopReason: 'max_tokens' });
+    expect(e.toLog()).toMatchObject({ code: 'max_tokens', maxTokens: 2600, stopReason: 'max_tokens' });
+    expect(e.reason()).toContain('at 2600 of 2600 output tokens');
   });
 
   test('max_tokens fails even if the text parses', async () => {

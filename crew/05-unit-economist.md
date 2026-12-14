@@ -5,7 +5,7 @@ display_name: Penny
 model: claude-haiku-5-5
 effort: high
 thinking: none
-max_tokens: 2000
+max_tokens: 3000
 target_p95_seconds: 10
 hard_timeout_seconds: 24
 output_schema_version: "1"
@@ -51,7 +51,8 @@ For each agent or hybrid role, estimate as low / expected / high ranges:
 - runtimeModel: the cheapest model in runtimeModels that could do the role's tasks well.
   This is the model the business's future agent would run on, not your own.
 
-List the assumptions behind each estimate in plain words. Return only JSON matching the schema.
+List the assumptions behind each estimate in plain words: at most 2 per role and 3 global
+assumptions, each at most 20 words. Refer to roles by id only. Return only JSON matching the schema.
 ```
 
 **Effort (D-20):** effort `high`, the starting point Claude's docs recommend for strict instruction following on Haiku 5.5. The level is confirmed by the per-step sweep on the sample businesses before launch.
@@ -129,6 +130,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-14 (D-51): `max_tokens` 3,000 (expected answer about 1,250 tokens for 7 roles, under 75% of the cap); assumptions capped in the prompt (2 per role, 3 global, 20 words each) and repaired in code. Schema unchanged (v1).
 - 2026-12-14 (D-49): thinking off (Haiku 5.5 otherwise thinks by default), `max_tokens` 2,000, 24 s timeout per call, so the call ends well inside Netlify's 30 s function limit. Prompt unchanged.
 - 2026-12-12: round three: economics module path is `netlify/functions/_lib/economics.ts` (D-31); golden tests in `tests/economics-golden.mjs` (D-39). Prompt and schema unchanged (v1).
 - 2026-12-11: first version (schema v1).

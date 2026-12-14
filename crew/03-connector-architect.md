@@ -5,8 +5,8 @@ display_name: Bridget
 model: claude-haiku-5-5
 effort: high
 thinking: none
-max_tokens: 2000
-target_p95_seconds: 10
+max_tokens: 4500
+target_p95_seconds: 12
 hard_timeout_seconds: 24
 output_schema_version: "1"
 ---
@@ -50,8 +50,10 @@ data the agent would touch (for example "tenant contact details", "bank transact
 Never say whether a system has an MCP server, an official API or an integration: code adds
 that from the catalog, and an unverified system is shown as "unknown". An accounting system is
 not a tenant ledger: name the property management system for tenant balances when one is
-mentioned. Never write money amounts. At most 6 connectors per role. Return only JSON
-matching the schema.
+mentioned. Never write money amounts.
+Keep it short: at most 3 connectors per role and 3 scopes per connector; purpose at most 10
+words; at most 3 dataTouched items of up to 5 words; at most 4 unmatchedSystems, each note at
+most 12 words. Refer to roles by id only. Return only JSON matching the schema.
 ```
 
 **Effort (D-20):** effort `high`, the starting point Claude's docs recommend for strict instruction following on Haiku 5.5. The level is confirmed by the per-step sweep on the sample businesses before launch.
@@ -127,6 +129,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-14 (D-51): `max_tokens` 4,500 (live answers reached about 1,600 of 2,000 tokens), target p95 12 s; size caps in the prompt (at most 3 connectors per role and 3 scopes each, purpose at most 10 words, at most 3 data items of 5 words, at most 4 unmatched systems with notes of 12 words), so the brokerage at those caps needs about 3,000 tokens, under 75% of 4,500. Code repairs only clear overshoots (6 connectors, 6 scopes, 25-word purpose). At 237 tokens a second a full 4,500 tokens still ends in about 22 s. Schema unchanged (v1).
 - 2026-12-14 (D-49): thinking off (Haiku 5.5 otherwise thinks by default), `max_tokens` 2,000, 24 s timeout per call, so the call ends well inside Netlify's 30 s function limit. Prompt unchanged.
 - 2026-12-12: security review W3-06: QuickBooks full accounting scope, Gmail compose and Twilio send are catalog high-risk scopes; outward-message systems map to the `external_message` hard gate. Code and catalog only; prompt and schema unchanged (v1).
 - 2026-12-12: round three (D-46): MCP status always from the catalog, "unknown" when unverified; QuickBooks and property-management payment write scopes flagged `highRisk`; accounting system is not a tenant ledger. Schema unchanged (v1).

@@ -70,13 +70,16 @@ export const CrewPromptManifest = z.object({
     1: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string(), assessmentPrompt: z.string(), assessmentSha256: z.string() }),
     2: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
     3: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
-    4: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
+    4: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string(), planPrompt: z.string(), planSha256: z.string() }),
     5: z.object({ specFile: z.string(), systemPrompt: z.string(), sha256: z.string() }),
   }),
 });
 export type CrewPromptManifest = z.infer<typeof CrewPromptManifest>;
-/** Spec prompt text per step, plus the second prompt of step 1 (its "## Assessment prompt" block, D-49). */
-export type SpecPrompts = Record<StepNumber, string> & { assessment1: string };
+/**
+ * Spec prompt text per step, plus the second prompts of the two-call steps: step 1's "## Assessment prompt" block
+ * (D-49) and step 4's "## Plan prompt" block (D-51).
+ */
+export type SpecPrompts = Record<StepNumber, string> & { assessment1: string; plan4: string };
 
 /** Validate the generated manifest and return the spec prompt per step (checked for D-30 names). */
 export function specPromptsFromManifest(json: unknown): SpecPrompts {
@@ -89,6 +92,8 @@ export function specPromptsFromManifest(json: unknown): SpecPrompts {
   }
   assertSpecPromptSafe(m.steps[1].assessmentPrompt);
   out.assessment1 = m.steps[1].assessmentPrompt;
+  assertSpecPromptSafe(m.steps[4].planPrompt);
+  out.plan4 = m.steps[4].planPrompt;
   return out;
 }
 
@@ -177,7 +182,7 @@ export function buildUserContent(step: StepNumber, input: RunInput, prior: Prior
           roleId: rc.roleId,
           connectors: rc.connectors.map((c) => ({ name: c.name, access: c.access, scopes: c.scopes, highRisk: c.highRisk })),
         }))),
-        'Place the approval gates, risks and pilot steps for the agent and hybrid roles, following your instructions.',
+        'Place the approval gates for the agent and hybrid roles, following your instructions.',
       ].join('\n\n');
     }
     case 5: {
@@ -209,3 +214,26 @@ export function buildStep1AssessmentContent(input: RunInput, inventory: Step1Inv
     'Assess every task in the task list and write the assumptions and open questions, following your instructions.',
   ].join('\n\n');
 }
+
+/**
+ * User message of step 4's second call (D-51): the agent and hybrid roles, their task ids and traits, and the gates
+ * the first call placed (ids and kinds only), so risks and pilot steps can name the approver without restating text.
+ */
+export function buildStep4PlanContent(prior: PriorOutputs, gates: ReadonlyArray<{ id: string; roleId: string; taskIds: string[]; gateType: string; hardGate: string | null; approverRoleId: string; batchable: boolean }>): string {
+  const s1 = need(prior, 1); const s2 = need(prior, 2);
+  const tasks = new Map(allTasks(s1).map((t) => [t.id, t]));
+  const roles = aiRoles(s2).map((r) => ({
+    id: r.id, title: r.title, staffing: r.staffing, reportsTo: r.reportsTo,
+    tasks: r.taskIds.map((id) => tasks.get(id)!).map((t) => ({ id: t.id, name: t.name, customerFacing: t.customerFacing,
+      movesMoney: t.movesMoney, sendsExternalMessages: t.sendsExternalMessages, publishesPublicContent: t.publishesPublicContent })),
+  }));
+  return [
+    wrapData('business', { industry: s1.business.industry, headcount: s1.business.headcount }),
+    wrapData('owner_title', s2.ownerTitle),
+    wrapData('people_roles', s2.roles.filter((r) => r.staffing === 'human').map((r) => ({ id: r.id, title: r.title }))),
+    wrapData('roles', roles),
+    wrapData('gates', gates.map((g) => ({ id: g.id, roleId: g.roleId, taskIds: g.taskIds, gateType: g.gateType, hardGate: g.hardGate, approverRoleId: g.approverRoleId, batchable: g.batchable }))),
+    'Write the risks and the first pilot step for each of these roles, following your instructions.',
+  ].join('\n\n');
+}
+

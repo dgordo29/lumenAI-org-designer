@@ -21,7 +21,8 @@ export function frontmatter(md) {
 export function comparePin(pin, fm) {
   const want = { name: pin.name, step: pin.step, model: pin.model, effort: pin.effort,
     thinking: pin.thinking ?? null, max_tokens: pin.maxTokens,
-    ...(pin.assessmentMaxTokens !== undefined ? { max_tokens_assessment: pin.assessmentMaxTokens } : {}) };
+    ...(pin.assessmentMaxTokens !== undefined ? { max_tokens_assessment: pin.assessmentMaxTokens } : {}),
+    ...(pin.planMaxTokens !== undefined ? { max_tokens_plan: pin.planMaxTokens } : {}) };
   const out = [];
   for (const [k, v] of Object.entries(want)) {
     const got = k === 'thinking' ? (fm[k] ?? null) : fm[k];

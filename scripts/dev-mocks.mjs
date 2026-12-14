@@ -163,7 +163,7 @@ export function detectStep(body) {
   if (req.includes('processes') || req.includes('taskAssessments')) return 1;
   if (req.includes('ownerTitle') || (req.includes('roles') && !req.includes('roleEstimates'))) return 2;
   if (req.includes('roleConnectors')) return 3;
-  if (req.includes('gates')) return 4;
+  if (req.includes('gates') || req.includes('roleRisks')) return 4; // step 4 is two calls (D-51)
   if (req.includes('roleEstimates')) return 5;
   return null;
 }
@@ -174,6 +174,21 @@ export function step1Part(body) {
   if (req.includes('taskAssessments')) return 'assessment';
   if (req.includes('processes') && !req.includes('assumptions')) return 'inventory';
   return null;
+}
+
+/** Step 4 is two calls (D-51): the gates, then risks and pilot steps. Which one a request is, from its schema. */
+export function step4Part(body) {
+  const req = body?.output_config?.format?.schema?.required ?? [];
+  if (req.includes('gates') && !req.includes('roleRisks')) return 'gates';
+  if (req.includes('roleRisks') && !req.includes('gates')) return 'plan';
+  return null;
+}
+
+/** The half of a full step 4 fixture (schema v2) that answers one of step 4's two calls. */
+export function splitStep4Fixture(out, part) {
+  return part === 'gates'
+    ? { schemaVersion: '2-gates', gates: out.gates }
+    : { schemaVersion: '2-plan', roleRisks: out.roleRisks, pilotSuggestions: out.pilotSuggestions };
 }
 
 const FLAG_FIELDS = {
@@ -335,13 +350,14 @@ export function createFetchInterceptor(realFetch, { fixturesDir, delayMs = 600, 
     let text;
     try {
       const fixture = JSON.parse(await readFile(path.join(fixturesDir, `step-${step}.json`), 'utf8'));
-      const part = step === 1 ? step1Part(body) : null;
-      text = JSON.stringify(part ? splitStep1Fixture(fixture, part) : fixture);
+      const part = step === 1 ? step1Part(body) : step === 4 ? step4Part(body) : null;
+      text = JSON.stringify(!part ? fixture : step === 1 ? splitStep1Fixture(fixture, part) : splitStep4Fixture(fixture, part));
     } catch {
       log(`[mock] Claude step ${step}: no fixture at ${path.join(fixturesDir, `step-${step}.json`)}`);
       return jsonRes(500, { type: 'error', error: { type: 'api_error', message: `dev mock: missing fixture step-${step}.json` } }, { 'request-id': id });
     }
-    log(`[mock] Claude step ${step}${step === 1 && step1Part(body) ? ` ${step1Part(body)}` : ''} (${body.model})`);
+    const partName = step === 1 ? step1Part(body) : step === 4 ? step4Part(body) : null;
+    log(`[mock] Claude step ${step}${partName ? ` ${partName}` : ''} (${body.model})`);
     return jsonRes(200, { id, type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text }],
       stop_reason: 'end_turn', stop_sequence: null, stop_details: null, usage }, { 'request-id': id });
   };

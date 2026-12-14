@@ -103,11 +103,11 @@ describe('the real safety rules still hold on the same answer', () => {
   test('truncation by max_tokens is reported with the token count of that call', async () => {
     const store = memoryStore();
     store.putInput('run-cut', fx.input);
-    const client = scriptedClient(() => recordedMessage(CREW_STEPS[1].model, '{"schemaVersion":"2-inventory","business":{', { stop_reason: 'max_tokens', usage: { ...usage, output_tokens: 2500 } }));
+    const client = scriptedClient(() => recordedMessage(CREW_STEPS[1].model, '{"schemaVersion":"2-inventory","business":{', { stop_reason: 'max_tokens', usage: { ...usage, output_tokens: 2600 } }));
     const e = await runStep('run-cut', 1, { client, store, prompts: specPrompts(), data: staticData() }).then(
       () => { throw new Error('expected max_tokens'); }, (x: unknown) => x as CrewStepError);
     expect(e.code).toBe('max_tokens');
-    expect(e.reason()).toContain('at 2500 of 2500 output tokens');
+    expect(e.reason()).toContain('at 2600 of 2600 output tokens');
   });
 });
 

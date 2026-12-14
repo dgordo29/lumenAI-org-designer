@@ -28,6 +28,7 @@ export function specPrompts(): SpecPrompts {
   const out = {} as SpecPrompts;
   for (const step of [1, 2, 3, 4, 5] as StepNumber[]) out[step] = extractSystemPrompt(readText(`crew/${CREW_STEPS[step].specFile}`));
   out.assessment1 = extractSystemPrompt(readText(`crew/${CREW_STEPS[1].specFile}`), 'Assessment prompt');
+  out.plan4 = extractSystemPrompt(readText(`crew/${CREW_STEPS[4].specFile}`), 'Plan prompt');
   return out;
 }
 

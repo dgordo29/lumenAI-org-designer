@@ -5,8 +5,8 @@ display_name: Margo
 model: claude-sonnet-5-5
 effort: high
 thinking: none
-max_tokens: 2500
-max_tokens_assessment: 2000
+max_tokens: 2600
+max_tokens_assessment: 2200
 target_p95_seconds: 15
 hard_timeout_seconds: 24
 output_schema_version: "2"
@@ -105,7 +105,7 @@ Never write any money amount, wage, price or cost; write "the owner-set limit" f
 the owner gave. Keep each text under 120 characters. Return only JSON matching the schema.
 ```
 
-**Effort and thinking (D-20, D-49):** effort `high`; thinking off (`thinking: { type: "between_tools" }`, the Sonnet 5.5 setting for no thinking). Netlify ends a synchronous function at 30 s, so each call has a 24 s timeout and must write its answer without a thinking pass first. `max_tokens` is 2,500 for the task list and 2,000 for the assessment (pins in `netlify/functions/_lib/crew/config.ts`).
+**Effort and thinking (D-20, D-49):** effort `high`; thinking off (`thinking: { type: "between_tools" }`, the Sonnet 5.5 setting for no thinking). Netlify ends a synchronous function at 30 s, so each call has a 24 s timeout and must write its answer without a thinking pass first. `max_tokens` is 2,600 for the task list and 2,200 for the assessment (D-51) (pins in `netlify/functions/_lib/crew/config.ts`).
 
 **Wire schemas of the two calls** (generated from zod in `netlify/functions/_lib/crew/schemas.ts`, bounds stripped, D-23):
 - Task list (`Step1Inventory`): `schemaVersion` `"2-inventory"`, `business` (as below), `processes` with `id`, `name`, `description`, `currentOwner` and `tasks` (`id`, `name`, `description`, `frequency`, `occurrencesPerMonth`, `minutesPerOccurrence`, `systemsMentioned`), and `inputFlags`.
@@ -243,6 +243,7 @@ The schema above is the wire schema sent in `output_config.format`: it has no `m
 - Retries are free for the user (the run counted once at start), but every attempt's `usage` counts toward the daily and monthly spend caps. If the step still fails after the retries because of our error, the user's run charge is refunded (D-27).
 
 ## Changelog
+- 2026-12-14 (D-51): `max_tokens` 2,600 for the task list and 2,200 for the assessment, so the recorded brokerage answer (about 1,900 and 1,570 tokens) stays under 75% of each cap (`tests/crew/output-budget.test.ts`). A full 2,600 tokens still ends in about 23.5 s at 127 tokens a second. `stop_reason: "max_tokens"` is now logged as `OUTPUT_TRUNCATED`. Prompts unchanged.
 - 2026-12-14 (D-49): live runs were killed by Netlify at 30 s before the call returned (the 45 s timeout never fired). Step 1 now runs as two calls, each its own invocation: the task list (at most 15 tasks, short texts, `max_tokens` 2,500), then the flags, scores, assumptions and questions (`max_tokens` 2,000). Thinking is off and the per-call timeout is 24 s. Test: `tests/crew/step1-brokerage.test.ts`.
 - 2026-12-14: a live brokerage run failed step 1 three times: the model estimated "coordinate a deal from contract to close" at more than 480 minutes, a bound the prompt never stated (it is stripped from the wire schema, D-23), so every retry failed the same way. The prompt now states the minutes, occurrences and score ranges, asks for at most 25 tasks and texts under 150 characters (keeps the answer inside `max_tokens` 8,000 and 45 s with adaptive thinking), and says how to fill `appliesTo`. Code repairs the size and range bounds instead of failing (see above). Rejected attempts now log their code and a safe reason. Test: `tests/crew/step1-brokerage.test.ts`. Not yet measured live.
 - 2026-12-12: round three (D-45, D-46): owner-written dollar amounts are allowed in the input, outputs say "the owner-set limit", the currency check runs on output text only (fixes Rosa's mistake 8); `placeHints` input with the statewide fallback for places outside the 10 metros (mistake 3); new task flag `publishesPublicContent` for hard gate 6. **Schema v2** (new required field). Eval case: `tests/evals/businesses/pm-delray-14.json`.

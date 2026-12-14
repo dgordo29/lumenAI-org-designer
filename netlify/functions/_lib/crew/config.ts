@@ -25,6 +25,8 @@ export interface CrewStepPin {
   readonly thinking: 'adaptive' | 'none';
   /** Step 1 only: max_tokens of its second call (risk flags, readiness, assumptions, open questions). */
   readonly assessmentMaxTokens?: number;
+  /** Step 4 only: max_tokens of its second call (risks and first pilot steps); `maxTokens` is the gates call (D-51). */
+  readonly planMaxTokens?: number;
   readonly targetP95Seconds: number;
   readonly hardTimeoutMs: number;
   /**
@@ -45,14 +47,23 @@ export const SDK_MAX_RETRIES = 0;                // D-21
 export const MAX_RETRIES_PER_STEP = 2;           // D-27: up to 2 retries, 3 attempts (D-35)
 export const MAX_ATTEMPTS_PER_STEP = MAX_RETRIES_PER_STEP + 1;
 export const ANTHROPIC_BASE_URL = 'https://api.anthropic.com'; // D-42: explicit, never from env
+/**
+ * Output speed assumed when sizing max_tokens against the 24 s call limit (D-49, D-51): published measurements of
+ * about 127 output tokens/s for Sonnet 5.5 and 237 for Haiku 5.5, plus up to 3 s before the first token.
+ * Replace with measured values from the diag_step_done logs (outputTokens and ms).
+ */
+export const ASSUMED_OUTPUT_TOKENS_PER_SECOND: Readonly<Record<CrewStepPin['model'], number>> = { 'claude-sonnet-5-5': 127, 'claude-haiku-5-5': 237 };
+export const ASSUMED_FIRST_TOKEN_SECONDS = 3;
+/** A step's expected output must stay below this share of its max_tokens (D-51: never within 25% of the cap). */
+export const MAX_TOKENS_HEADROOM = 0.75;
 export const THINK_LINE = 'Think the problem through before you answer.';
 
 export const CREW_STEPS: Readonly<Record<StepNumber, CrewStepPin>> = Object.freeze({
-  1: { step: 1, name: 'process-archaeologist', specFile: '01-process-archaeologist.md', model: 'claude-sonnet-5-5', maxTokens: 2500, assessmentMaxTokens: 2000, effort: 'high', thinking: 'none', targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  1: { step: 1, name: 'process-archaeologist', specFile: '01-process-archaeologist.md', model: 'claude-sonnet-5-5', maxTokens: 2600, assessmentMaxTokens: 2200, effort: 'high', thinking: 'none', targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
   2: { step: 2, name: 'org-designer', specFile: '02-org-designer.md', model: 'claude-sonnet-5-5', maxTokens: 2500, effort: 'high', thinking: 'none', targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
-  3: { step: 3, name: 'connector-architect', specFile: '03-connector-architect.md', model: 'claude-haiku-5-5', maxTokens: 2000, effort: 'high', thinking: 'none', targetP95Seconds: 10, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
-  4: { step: 4, name: 'approval-officer', specFile: '04-approval-officer.md', model: 'claude-sonnet-5-5', maxTokens: 3000, effort: 'high', thinking: 'none', targetP95Seconds: 20, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
-  5: { step: 5, name: 'unit-economist', specFile: '05-unit-economist.md', model: 'claude-haiku-5-5', maxTokens: 2000, effort: 'high', thinking: 'none', targetP95Seconds: 10, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  3: { step: 3, name: 'connector-architect', specFile: '03-connector-architect.md', model: 'claude-haiku-5-5', maxTokens: 4500, effort: 'high', thinking: 'none', targetP95Seconds: 12, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  4: { step: 4, name: 'approval-officer', specFile: '04-approval-officer.md', model: 'claude-sonnet-5-5', maxTokens: 2500, planMaxTokens: 2500, effort: 'high', thinking: 'none', targetP95Seconds: 15, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
+  5: { step: 5, name: 'unit-economist', specFile: '05-unit-economist.md', model: 'claude-haiku-5-5', maxTokens: 3000, effort: 'high', thinking: 'none', targetP95Seconds: 10, hardTimeoutMs: SDK_TIMEOUT_MS, serverFallback: false },
 });
 
 /** The thinking field sent for a pin (D-20, D-49). */

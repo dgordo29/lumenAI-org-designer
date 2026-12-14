@@ -6,7 +6,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { pinFor } from './config.ts';
 import type { MessagesClient } from './client.ts';
 import { runStep, type CrewDeps, type RunStore, type StepResult, type StoredStepRecord } from './runner.ts';
-import { STEP_NUMBERS, splitStep1, type Step1Output, type StepNumber } from './schemas.ts';
+import { STEP_NUMBERS, splitStep1, splitStep4, type Step1Output, type Step4Output, type StepNumber } from './schemas.ts';
 
 export interface RecordedCall { body: Anthropic.MessageCreateParamsNonStreaming; options: Anthropic.RequestOptions | undefined }
 
@@ -42,17 +42,35 @@ export function step1Answer(body: Anthropic.MessageCreateParamsNonStreaming, out
   return splitStep1(o as Step1Output)[part]; // unvalidated on purpose: out-of-range values still reach the real checks
 }
 
+/** Which of step 4's two calls a request is (D-51), from its wire schema; null otherwise. */
+export function step4PartOf(body: Anthropic.MessageCreateParamsNonStreaming): 'gates' | 'plan' | null {
+  const req = ((body.output_config?.format as { schema?: { required?: unknown } } | undefined)?.schema?.required ?? []) as unknown[];
+  if (req.includes('gates') && !req.includes('roleRisks')) return 'gates';
+  if (req.includes('roleRisks') && !req.includes('gates')) return 'plan';
+  return null;
+}
+
+/** The answer a recorded step 4 output (schema v2) gives to each of step 4's two calls. Other values pass unchanged. */
+export function step4Answer(body: Anthropic.MessageCreateParamsNonStreaming, output: unknown): unknown {
+  const part = step4PartOf(body);
+  if (!part || typeof output === 'string') return output;
+  const o = output as Partial<Step4Output> | null;
+  if (!o || typeof o !== 'object' || !Array.isArray(o.gates) || !Array.isArray(o.roleRisks)) return output;
+  return splitStep4(o as Step4Output)[part];
+}
+
 /**
- * Recordings and test fixtures hold step 1 as one v2 output. When a request is one of step 1's two calls, answer it
+ * Recordings and test fixtures hold steps 1 and 4 as one v2 output each. When a request is one of their two calls, answer it
  * with the matching half (step1Answer); any other message (a refusal, broken JSON, another step) passes unchanged.
  */
 function splitRecordedStep1(body: Anthropic.MessageCreateParamsNonStreaming, msg: Anthropic.Message): Anthropic.Message {
-  if (!step1PartOf(body) || !msg || !Array.isArray(msg.content)) return msg;
+  const one = step1PartOf(body), four = step4PartOf(body); // step 4 likewise (D-51)
+  if ((!one && !four) || !msg || !Array.isArray(msg.content)) return msg;
   return { ...msg, content: msg.content.map((b) => {
     if (b.type !== 'text') return b;
     let parsed: unknown;
     try { parsed = JSON.parse(b.text); } catch { return b; }
-    return { ...b, text: JSON.stringify(step1Answer(body, parsed)) };
+    return { ...b, text: JSON.stringify(one ? step1Answer(body, parsed) : step4Answer(body, parsed)) };
   }) };
 }
 

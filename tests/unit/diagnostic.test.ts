@@ -80,7 +80,7 @@ function post(path: string, body: unknown, { user = 'a', origin = ORIGIN as stri
 const start = (d: DiagnosticDeps, user = 'a') => handleStart(post('/api/diagnostic/start', startBody, { user }), d);
 /** One /step request: one function invocation. */
 const stepOnce = (d: DiagnosticDeps, runId: string, n: number, user = 'a') => handleStep(post('/api/diagnostic/step', { runId, step: n }, { user }), d);
-/** Like the browser's run driver: step 1 answers "continue" after its first call (D-49), so call it again. */
+/** Like the browser's run driver: steps 1 and 4 answer "continue" after their first call (D-49, D-51), so call again. */
 async function step(d: DiagnosticDeps, runId: string, n: number, user = 'a'): Promise<Response> {
   for (let i = 0; i < 4; i++) {
     const r = await stepOnce(d, runId, n, user);
@@ -106,12 +106,12 @@ describe('happy path', () => {
       const body = DiagnosticStepResponse.parse(await r.json());
       expect(body).toMatchObject({ step: n, status: 'done', cached: false, reportReady: n === 5 });
     }
-    expect(client.calls).toHaveLength(6); // step 1 is two calls (D-49)
+    expect(client.calls).toHaveLength(7); // steps 1 and 4 are two calls each (D-49, D-51)
     expect(ledger.runs.get(runId)?.status).toBe('succeeded');
 
     const again = DiagnosticStepResponse.parse(await (await step(deps, runId, 3)).json());
     expect(again.cached).toBe(true);
-    expect(client.calls).toHaveLength(6);
+    expect(client.calls).toHaveLength(7);
 
     const rep = await handleReport(new Request(`${ORIGIN}/api/diagnostic/report?id=${runId}`, { headers: { authorization: 'Bearer a' } }), deps);
     expect(rep.status).toBe(200);
@@ -121,7 +121,7 @@ describe('happy path', () => {
     expect(report.kind).toBe('live');
     // Every call counted toward spend (D-27).
     const day = (await deps.spend.get<{ calls: number; spentUsd: number; reservedUsd: number }>(diagSpendKeys(NOW).day))?.value;
-    expect(day?.calls).toBe(6);
+    expect(day?.calls).toBe(7);
     expect(day?.spentUsd).toBeGreaterThan(0);
     expect(day?.reservedUsd).toBeCloseTo(0, 9);
   });
@@ -369,6 +369,60 @@ describe('Netlify 30 s limit (D-49): step 1 in two invocations, our own timeout,
     const timeout = (client.calls[0]!.options as { timeout: number }).timeout;
     expect(timeout).toBeLessThan(24_000);
     expect(timeout).toBeGreaterThanOrEqual(5_000);
+  });
+});
+
+describe('step 4 in two invocations, and cut-off answers (D-51)', () => {
+  test('step 4 answers "continue" after the gates, then "done" after the risks and pilot steps; one call each, both well under 24 s', async () => {
+    const { deps, client } = makeDeps();
+    const runId = await startedRun(deps);
+    for (const n of [1, 2, 3]) expect((await step(deps, runId, n)).status).toBe(200);
+    const before = client.calls.length;
+    const first = DiagnosticStepResponse.parse(await (await stepOnce(deps, runId, 4)).json());
+    expect(first).toMatchObject({ step: 4, status: 'continue', reportReady: false });
+    expect((await deps.runs.get(runKeys(runId as never).step4Gates))?.value).toMatchObject({ schemaVersion: 'step4-gates/1' });
+    const second = DiagnosticStepResponse.parse(await (await stepOnce(deps, runId, 4)).json());
+    expect(second).toMatchObject({ step: 4, status: 'done' });
+    const calls = client.calls.slice(before);
+    expect(calls).toHaveLength(2);
+    const required = calls.map((c) => (c.body.output_config?.format as unknown as { schema: { required: string[] } }).schema.required);
+    expect(required[0]).toContain('gates');
+    expect(required[0]).not.toContain('roleRisks');
+    expect(required[1]).toContain('roleRisks');
+    expect(required[1]).not.toContain('gates');
+    for (const c of calls) {
+      expect(c.body.max_tokens).toBe(2500);
+      expect((c.options as { timeout?: number }).timeout).toBeLessThanOrEqual(24_000);
+    }
+  });
+
+  test('an answer cut off at max_tokens: 503 output_truncated (never upstream_unavailable), logged OUTPUT_TRUNCATED; after 3 tries 502 step_failed, refunded', async () => {
+    // What the Anthropic Console showed for step 4: HTTP 200, stop_reason max_tokens, output tokens = max_tokens exactly.
+    const truncated: Respond = (s) => (s === 4
+      ? recordedMessage(CREW_STEPS[4].model, '{"schemaVersion":"2-gates","gates":[{"id":"G1","roleId":"R1","trig', { stop_reason: 'max_tokens', usage: { ...usage, output_tokens: 2500 } })
+      : okReply(s, 0));
+    const { deps, ledger } = makeDeps({ respond: truncated });
+    const runId = await startedRun(deps);
+    for (const n of [1, 2, 3]) expect((await step(deps, runId, n)).status).toBe(200);
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => { lines.push(String(line)); });
+    const got: Array<[number, string, string | undefined]> = [];
+    try {
+      for (let i = 0; i < 3; i++) {
+        const e = await stepOnce(deps, runId, 4);
+        const err = await errOf(e);
+        got.push([e.status, err.code, (err as { reason?: string }).reason]);
+      }
+    } finally { spy.mockRestore(); }
+    expect(got).toEqual([[503, 'output_truncated', 'output_truncated'], [503, 'output_truncated', 'output_truncated'], [502, 'step_failed', 'output_truncated']]);
+    expect(got.some(([, code]) => code === 'upstream_unavailable')).toBe(false);
+    const errors = lines.map((l) => JSON.parse(l) as Record<string, unknown>).filter((l) => l.event === 'diag_step_error');
+    expect(errors).toHaveLength(3);
+    for (const e of errors) {
+      expect(e).toMatchObject({ step: 4, part: 'gates', reasonCode: 'OUTPUT_TRUNCATED', code: 'max_tokens', maxTokens: 2500, stopReason: 'max_tokens', outputTokens: 2500 });
+    }
+    expect(String(errors[0]!.reason)).toContain('at 2500 of 2500 output tokens');
+    expect(ledger.runs.get(runId)?.status).toBe('refunded');
   });
 });
 

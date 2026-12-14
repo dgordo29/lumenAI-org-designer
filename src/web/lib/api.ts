@@ -13,7 +13,7 @@ export interface ApiFailure {
   code: string;              // API error code, or 'network' | 'offline' | 'timeout' | 'server_timeout'
   message: string;           // server message: never matched on and never shown raw (match on code + reason)
   retryable: boolean;
-  reason?: 'user_daily' | 'global_daily' | 'spend_daily' | 'spend_monthly' | 'step_timeout';
+  reason?: 'user_daily' | 'global_daily' | 'spend_daily' | 'spend_monthly' | 'step_timeout' | 'output_truncated';
   retryAfterSeconds?: number;
   resetsAt?: string;
 }
@@ -105,7 +105,7 @@ export function failureMessage(f: ApiFailure): string {
     case 'payload_too_large': case 'invalid_body': case 'bad_request': return copy('apiErrors.too_long');
     case 'not_found': return copy('apiErrors.not_found');
     case 'ledger_unavailable': case 'upstream_unavailable': case 'bad_config': return copy('apiErrors.unavailable');
-    case 'step_failed': case 'run_ended': return copy('apiErrors.server');
+    case 'step_failed': case 'run_ended': case 'output_truncated': return copy('apiErrors.server');
     case 'server_timeout': return copy('apiErrors.step_timeout');
     case 'network': case 'timeout': return copy('apiErrors.network');
     case 'quota_exceeded': return f.reason === 'global_daily' ? copy('apiErrors.global_daily_limit') : copy('apiErrors.user_daily_limit');

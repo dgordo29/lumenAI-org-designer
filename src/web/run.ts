@@ -2,7 +2,7 @@
 // POST /api/diagnostic/step for steps 1..5; a failed step is retried as a NEW call, up to 2 retries (3 tries), which
 // is free (D-27). Leaving the page pauses the run: reopening it reads GET /api/diagnostic/report and continues at the
 // first unfinished step. Progress text comes from progress[] (public crew names and a short hand-off line, never money).
-// Step 1 is two short calls (D-49): its first answer is status 'continue', and the same step is called once more.
+// Steps 1 and 4 are two short calls each (D-49, D-51): the first answer is status 'continue', and the same step is called once more.
 // "You went offline" is shown only when the browser says it is offline; a step that ran out of time on the server
 // (our own step_timeout, or Netlify ending the function at 30 s) says "This step took too long" instead.
 import { clear, focusEl, h } from './lib/dom';
@@ -204,7 +204,7 @@ async function attemptStep(step: number): Promise<StepOutcome> {
     if (leaving) return { kind: 'leaving' };
     if (res.ok) {
       if (res.data.status === 'stopped') return { kind: 'stopped' };
-      // Step 1's first half is done (D-49): call the same step again for the second half. Not a retry.
+      // The first half of step 1 or 4 is done (D-49, D-51): call the same step again for the second half. Not a retry.
       if (res.data.status === 'continue') { tries = 0; netFails = 0; continue; }
       return { kind: 'ok', progress: res.data.progress, reportReady: res.data.reportReady };
     }
@@ -237,7 +237,8 @@ async function attemptStep(step: number): Promise<StepOutcome> {
       case 'prior_step_missing': return { kind: 'resync' };
       case 'attempts_exhausted': case 'step_failed': return { kind: 'exhausted', last };
       case 'run_ended': return { kind: 'ended' };
-      case 'upstream_unavailable': case 'ledger_unavailable':
+      // output_truncated (D-51): the answer was cut off at max_tokens; the server counts it as a try and allows a fresh one.
+      case 'upstream_unavailable': case 'ledger_unavailable': case 'output_truncated':
         if (res.retryable) { tries += 1; await sleep(Math.min(Math.max(res.retryAfterSeconds ?? 2, 1), 10) * 1000); continue; }
         return { kind: 'exhausted', last };
       default:

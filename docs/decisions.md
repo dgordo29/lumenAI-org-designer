@@ -1,6 +1,6 @@
 # Decision log
 
-Owner decisions made on 2026-12-11 (D-01 to D-30), 2026-12-12 (D-31 to D-48) and 2026-12-14 (D-49, D-50). **These override any research doc in `docs/` that says otherwise.** Research docs 01–07 record the options that were considered; this file records what was chosen. Every agent reads this file before starting work. A change to any decision needs the owner's approval, and is recorded here as a new entry. Old entries are not deleted.
+Owner decisions made on 2026-12-11 (D-01 to D-30), 2026-12-12 (D-31 to D-48) and 2026-12-14 (D-49 to D-51). **These override any research doc in `docs/` that says otherwise.** Research docs 01–07 record the options that were considered; this file records what was chosen. Every agent reads this file before starting work. A change to any decision needs the owner's approval, and is recorded here as a new entry. Old entries are not deleted.
 
 | ID | Area | Decision |
 |---|---|---|
@@ -54,6 +54,7 @@ Owner decisions made on 2026-12-11 (D-01 to D-30), 2026-12-12 (D-31 to D-48) and
 | D-48 | Doc conflicts resolved | The team's resolutions of the round-three doc conflicts, recorded so docs can cite them; see the detail section. |
 | D-49 | Fit inside Netlify's 30 s limit | Live runs showed step 1 killed by Netlify at **30 s** (synchronous function limit on this site), before our 45 s timeout could fire. Every Claude call now has a **24 s** timeout (`STEP_TIMEOUT`, logged and retried), each invocation ends by about 27 s, thinking is off on every step (effort stays `high`), `max_tokens` is tightened, and step 1 is split into **two calls in two invocations** (task list, then assessment). No background functions. Amends D-09, D-20, D-21 and D-33; see the detail section. |
 | D-50 | Rate-limit run starts only | The only diagnostic rate-limit rule is on `/api/diagnostic/start` (5 per 3 minutes per IP). Step and report calls never get one: a run makes 6+ step calls since D-49, and they are bounded by sign-in, the per-run attempt counters (D-35) and the spend caps (D-42). The browser treats any HTTP 429 on a step as a wait, not a failed try. See the detail section. |
+| D-51 | Cut-off answers are their own error; every call sized under 75% of max_tokens | `stop_reason: "max_tokens"` is logged as `OUTPUT_TRUNCATED` and answered as 503 `output_truncated` (502 `step_failed`, reason `output_truncated`, after 3 tries), never `upstream_unavailable`. Step 4 runs as two calls (gates, then risks and pilot steps), each `max_tokens` 2,500. Prompts cap list and field lengths; code repairs clear overshoots. A brokerage test fails if any call's expected answer is within 25% of its `max_tokens`. See the detail section. |
 
 ---
 
@@ -324,3 +325,17 @@ Step handler order: verify token → load `runs/{runId}/meta` and check `ownerId
 
 **Open.** If step 4 fails again, the browser console line gives the status. A 429 there would mean a rule the code doesn't define (check the deploy log's post-processing list of rate-limit rules). Anything else points to the browser or the network rather than Netlify's edge.
 
+
+### D-51: cut-off answers are their own error, and every call has 25% headroom (2026-12-14)
+
+**Why.** The Anthropic Console showed every step 4 (Grace) call returning HTTP 200 with exactly 3,000 output tokens in 17–19 s: `stop_reason` was `max_tokens`, the JSON was cut off, and the step handler reported it as 503 `upstream_unavailable`, which pointed at the wrong cause. Step 3 (about 1,600 of 2,000 tokens) and step 5 were also close to their caps.
+
+**What changed.**
+- **Error.** `max_tokens` (and `model_context_window_exceeded`) is code `max_tokens`, log reason code `OUTPUT_TRUNCATED`, with the `max_tokens` sent, the stop reason and the output tokens in the `diag_step_error` line. It is still retried (the next answer may be shorter), but the API answers 503 `output_truncated` with `reason: "output_truncated"`, and 502 `step_failed` with the same reason after the third try (refunded, D-27). It is never `upstream_unavailable`. The browser treats it as a used try.
+- **Step 4 in two calls**, one `/step` invocation each, like step 1 (D-49): the gates first (`2-gates`, answered with status `continue`), then risks and first pilot steps (`2-plan`), which reads the gates by id and sees no untrusted description. Code merges them into the unchanged Step4Output v2, so the report, the coverage check and the sample are unchanged. Each call: `max_tokens` 2,500, target p95 15 s.
+- **Caps in the prompts.** Gates: required gates plus at most one other per role, at most 12, ids only, trigger ≤ 12 words, what the approver sees ≤ 8 words. Plan: ≤ 2 risks per role and 10 in all, risk ≤ 12 words, mitigation ≤ 20 words. Step 3: ≤ 3 connectors per role, ≤ 3 scopes, purpose ≤ 10 words, ≤ 3 data items. Step 5: ≤ 2 assumptions per role and 3 global, ≤ 20 words each.
+- **Repairs in code.** Code enforces looser ceilings instead of failing (for example 12 gates with hard-gate gates kept first, 3 risks per role, a 30-word trigger), cutting at a word boundary with an ellipsis and adding a code note. A required gate that is cut is added back by the coverage check. Safety rules are never repaired.
+- **Pins.** Step 1: 2,600 (task list) and 2,200 (assessment). Step 3: 4,500. Step 4: 2,500 + 2,500. Step 5: 3,000. Steps 2 unchanged (2,500).
+- **Test.** `tests/crew/output-budget.test.ts` builds the 14-person brokerage's expected answer for every call at the prompt caps (12 roles, 7 of them agent or hybrid), estimates tokens as characters ÷ 3, and fails if any is above 75% of its `max_tokens`, or if a call that used all of `max_tokens` could not end inside 24 s (Sonnet 127, Haiku 237 tokens a second, plus 3 s). Expected: step 1 about 1,900 / 2,600 and 1,570 / 2,200; step 2 about 1,030 / 2,500; step 3 about 3,040 / 4,500; step 4 about 1,600 / 2,500 and 1,500 / 2,500; step 5 about 1,760 / 3,000.
+
+**Open.** Not yet measured live or on the eval set (no API key in this session). The longest full-length call is step 1's task list: 2,600 tokens at 127 a second is about 23.5 s, inside the 24 s call timeout.

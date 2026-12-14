@@ -302,16 +302,19 @@ export const Gate = z.object({
 });
 export type Gate = z.infer<typeof Gate>;
 
+export const RoleRisk = z.object({
+  roleId: z.string(),
+  risk: z.string(),
+  mitigation: z.string(),
+  severity: z.enum(['low', 'medium', 'high']),
+});
+export const PilotSuggestion = z.object({ roleId: z.string(), firstStep: z.string() });
+
 export const Step4Output = z.object({
   schemaVersion: z.enum(['2']),
   gates: z.array(Gate).max(20),
-  roleRisks: z.array(z.object({
-    roleId: z.string(),
-    risk: z.string(),
-    mitigation: z.string(),
-    severity: z.enum(['low', 'medium', 'high']),
-  })),
-  pilotSuggestions: z.array(z.object({ roleId: z.string(), firstStep: z.string() })),
+  roleRisks: z.array(RoleRisk),
+  pilotSuggestions: z.array(PilotSuggestion),
 }).superRefine((o, ctx) => {
   const perRole = new Map<string, number>();
   for (const r of o.roleRisks) perRole.set(r.roleId, (perRole.get(r.roleId) ?? 0) + 1);
@@ -320,6 +323,33 @@ export const Step4Output = z.object({
   }
 });
 export type Step4Output = z.infer<typeof Step4Output>;
+
+// Step 4 runs as two calls (2026-12-14, D-51), each its own /step invocation, because one answer with every gate,
+// risk and pilot step ran into max_tokens (3,000 output tokens in 17-19 s on the brokerage):
+//   part 1 "gates": the approval gates
+//   part 2 "plan":  risks and the first pilot step per agent or hybrid role
+// Code merges them into Step4Output v2, so the report and later steps are unchanged. The caps below are in the
+// prompts; code enforces them (repairStep4Gates / repairStep4Plan) and notes every change.
+export const STEP4_LIMITS = {
+  modelGatesMax: 12, triggerWords: 12, approverSeesWords: 8,
+  risksPerRole: 2, risksMax: 10, riskWords: 12, mitigationWords: 20,
+} as const;
+
+export const Step4Gates = z.object({ schemaVersion: z.enum(['2-gates']), gates: z.array(Gate) });
+export type Step4Gates = z.infer<typeof Step4Gates>;
+export const Step4Plan = z.object({ schemaVersion: z.enum(['2-plan']), roleRisks: z.array(RoleRisk), pilotSuggestions: z.array(PilotSuggestion) });
+export type Step4Plan = z.infer<typeof Step4Plan>;
+
+/** The two step 4 halves as one Step4Output v2 value (not yet validated). */
+export function mergeStep4(gates: Step4Gates, plan: Pick<Step4Plan, 'roleRisks' | 'pilotSuggestions'>): unknown {
+  return { schemaVersion: '2', gates: gates.gates, roleRisks: plan.roleRisks, pilotSuggestions: plan.pilotSuggestions };
+}
+export function splitStep4(out: Step4Output): { gates: Step4Gates; plan: Step4Plan } {
+  return {
+    gates: { schemaVersion: '2-gates', gates: out.gates },
+    plan: { schemaVersion: '2-plan', roleRisks: out.roleRisks, pilotSuggestions: out.pilotSuggestions },
+  };
+}
 
 // ---------------------------------------------------------------------------------------------
 // Step 5: Unit Economist (schema v1). Workload only, never money.
@@ -402,6 +432,18 @@ export function wireSchemaForStep1Part(part: Step1Part): Json {
   if (!w) {
     w = toWireSchema(z.toJSONSchema(part === 'inventory' ? Step1Inventory : Step1Assessment, { io: 'output' }));
     partWire.set(part, w);
+  }
+  return w;
+}
+
+/** Wire schemas for the two step 4 calls (D-51). */
+export type Step4Part = 'gates' | 'plan';
+const part4Wire = new Map<Step4Part, Json>();
+export function wireSchemaForStep4Part(part: Step4Part): Json {
+  let w = part4Wire.get(part);
+  if (!w) {
+    w = toWireSchema(z.toJSONSchema(part === 'gates' ? Step4Gates : Step4Plan, { io: 'output' }));
+    part4Wire.set(part, w);
   }
   return w;
 }

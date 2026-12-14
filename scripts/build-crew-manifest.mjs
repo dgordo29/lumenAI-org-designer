@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build netlify/functions/_generated/crew-prompts.json from crew/*.md (D-31, D-33).
 // Crew specs are console-editable Markdown, so functions get them only as TEXT through this
-// manifest: the "## System prompt" block of each spec, with a sha256 (and step 1's "## Assessment prompt", D-49). Model, effort, max_tokens
+// manifest: the "## System prompt" block of each spec, with a sha256 (and step 1's "## Assessment prompt", D-49, and step 4's "## Plan prompt", D-51). Model, effort, max_tokens
 // and thinking are NOT copied: the pins in netlify/functions/_lib/crew/config.ts win.
 // Fails (exit 1) if a spec has no system prompt block or names a crew persona (D-30).
 // Usage: node scripts/build-crew-manifest.mjs [--check]   (--check: exit 1 if the file is stale)
@@ -33,6 +33,11 @@ export async function buildManifest(rootDir = root) {
       const assessmentPrompt = extractSystemPrompt(md, 'Assessment prompt');
       for (const p of PERSONAS) if (new RegExp(`\\b${p}\\b`).test(assessmentPrompt)) throw new Error(`${file}: persona name "${p}" in the assessment prompt (D-30)`);
       Object.assign(steps[1], { assessmentPrompt, assessmentSha256: createHash('sha256').update(assessmentPrompt).digest('hex') });
+    }
+    if (i === 3) { // step 4 runs as two calls (D-51): its second prompt is the "## Plan prompt" block
+      const planPrompt = extractSystemPrompt(md, 'Plan prompt');
+      for (const p of PERSONAS) if (new RegExp(`\\b${p}\\b`).test(planPrompt)) throw new Error(`${file}: persona name "${p}" in the plan prompt (D-30)`);
+      Object.assign(steps[4], { planPrompt, planSha256: createHash('sha256').update(planPrompt).digest('hex') });
     }
   }
   return { schemaVersion: '1', generatedFrom: 'crew/*.md "## System prompt" blocks (scripts/build-crew-manifest.mjs)', steps };

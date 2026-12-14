@@ -11,7 +11,7 @@
 //         run failed + refund_diagnostic_run (D-27); refusal / input → run stopped, no refund.
 // /report: sign-in → meta + ownership → {runId, status, progress, report|null}.
 import {
-  CrewStepError, decideRetry, runStep, runStep1Assessment, runStep1Inventory, safeLogText, type CrewDeps, type RunStore, type StepResult,
+  CrewStepError, decideRetry, runStep, runStep1Assessment, runStep1Inventory, runStep4Gates, runStep4Plan, safeLogText, type CrewDeps, type RunStore, type StepResult,
 } from '../crew/runner.ts';
 import { assembleReport, buildEconomicsInputs, reportAreaCode, type AssembledSteps } from '../crew/assemble.ts';
 import { pinFor, MAX_ATTEMPTS_PER_STEP, STEP_FUNCTION_BUDGET_MS } from '../crew/config.ts';
@@ -272,9 +272,14 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
     }
 
     // Step 1 runs as two calls, one invocation each (D-49): the task list first, then flags, scores and questions.
-    const phase: 'inventory' | 'assessment' | null = step !== 1 ? null
-      : (await d.runs.get(keys.step1Inventory)) ? 'assessment' : 'inventory';
-    const attemptsKey = phase === 'assessment' ? keys.attemptsStep1Assessment : keys.attempts(step);
+    // Step 4 too (D-51): the approval gates first, then risks and first pilot steps.
+    const phase: 'inventory' | 'assessment' | 'gates' | 'plan' | null =
+      step === 1 ? ((await d.runs.get(keys.step1Inventory)) ? 'assessment' : 'inventory')
+      : step === 4 ? ((await d.runs.get(keys.step4Gates)) ? 'plan' : 'gates')
+      : null;
+    const attemptsKey = phase === 'assessment' ? keys.attemptsStep1Assessment
+      : phase === 'plan' ? keys.attemptsStep4Plan
+      : keys.attempts(step);
 
     const caps = readDiagCaps(d.env);
     if (!caps) return error(503, 'bad_config', 'Live diagnostics are not available right now.');
@@ -296,7 +301,9 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
 
     const pin = pinFor(step);
     const price = priceFor(d, pin.model);
-    const maxTokens = phase === 'assessment' ? pin.assessmentMaxTokens ?? pin.maxTokens : pin.maxTokens;
+    const maxTokens = phase === 'assessment' ? pin.assessmentMaxTokens ?? pin.maxTokens
+      : phase === 'plan' ? pin.planMaxTokens ?? pin.maxTokens
+      : pin.maxTokens;
     const reservation = await reserveDiagSpend(d.spend, caps, worstCaseUsd(price, maxTokens), now);
     if (!reservation.ok) {
       if (reservation.reason === 'ledger_busy') {
@@ -341,6 +348,18 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
         result = a.result;
       } else if (phase === 'assessment') {
         result = await runStep1Assessment(runId, (await d.runs.get(keys.step1Inventory))?.value ?? null, deps);
+      } else if (phase === 'gates') {
+        const a = await runStep4Gates(runId, deps);
+        await settleDiagSpend(d.spend, reservation, usageCostUsd(price, a.usage), d.now(), true);
+        await recordAttemptOutcome(d, attemptsKey, n, 'ok');
+        await d.runs.set(keys.step4Gates, a.record, { onlyIfNew: true }); // a lost race keeps the first gates
+        meta = await updateMeta(d, runId, (m) => ({ ...setStep(m, step, { errorCode: null }),
+          models: [...m.models, { step, model: a.model }].slice(-15) }));
+        logEvent({ event: 'diag_step_part_done', runId, step, part: 'gates', attempt: n, model: a.model, ms: a.elapsedMs,
+          outputTokens: a.usage.output_tokens ?? null });
+        return stepResponse(meta, step, false, 'continue');
+      } else if (phase === 'plan') {
+        result = await runStep4Plan(runId, (await d.runs.get(keys.step4Gates))?.value ?? null, deps);
       } else {
         result = await runStep(runId, step as CrewStepNumber, deps);
       }
@@ -364,13 +383,18 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
         reason: err ? err.reason() : safeLogText(e instanceof Error ? e.name : 'unknown error', 80),
         outputTokens: err?.details.usage?.output_tokens ?? null, inputTokens: err?.details.usage?.input_tokens ?? null,
         ms: err?.details.elapsedMs ?? null, model: err?.details.model ?? null,
+        ...(err?.code === 'max_tokens' ? { maxTokens: err.details.maxTokens ?? maxTokens, stopReason: err.details.stopReason ?? 'max_tokens' } : {}),
       });
       const decision = decideRetry(e, n);
-      const timedOut = err?.code === 'timeout' ? { reason: 'step_timeout' } : {};
+      // Why, for the browser: our own deadline (step_timeout) or an answer cut off at max_tokens (output_truncated, D-51).
+      // A cut-off answer is never reported as upstream_unavailable: the API answered, our size budget was wrong.
+      const truncated = err?.code === 'max_tokens';
+      const why = err?.code === 'timeout' ? { reason: 'step_timeout' } : truncated ? { reason: 'output_truncated' } : {};
       if (decision.retry) {
         await recordAttemptOutcome(d, attemptsKey, n, 'retryable_error');
         await updateMeta(d, runId, (m) => setStep(m, step, { errorCode: err?.code ?? 'error' }));
-        return error(503, 'upstream_unavailable', 'That step did not finish. Trying again.', { retryable: true, retryAfterSeconds: n === 1 ? 2 : 5, ...timedOut });
+        if (truncated) return error(503, 'output_truncated', 'That step\'s answer was cut off. Trying again.', { retryable: true, retryAfterSeconds: n === 1 ? 2 : 5, ...why });
+        return error(503, 'upstream_unavailable', 'That step did not finish. Trying again.', { retryable: true, retryAfterSeconds: n === 1 ? 2 : 5, ...why });
       }
       if (err?.code === 'refusal') {
         await recordAttemptOutcome(d, attemptsKey, n, 'refused');
@@ -384,7 +408,7 @@ export async function handleStep(req: Request, d: DiagnosticDeps): Promise<Respo
       }
       await recordAttemptOutcome(d, attemptsKey, n, 'fatal');
       await failRun(d, runId, step, 'step_failed', true); // our side: refund the user's run (D-27)
-      return error(502, 'step_failed', 'This step could not finish after several tries. Your run was not counted against your daily limit.', timedOut);
+      return error(502, 'step_failed', 'This step could not finish after several tries. Your run was not counted against your daily limit.', why);
     }
 
     await settleDiagSpend(d.spend, reservation, usageCostUsd(price, result.usage), d.now(), true);
