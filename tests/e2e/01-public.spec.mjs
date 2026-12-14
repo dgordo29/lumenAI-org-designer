@@ -200,6 +200,42 @@ test.describe('sample report', () => {
     await expect(page.locator('#sequence')).toContainText(/90-day/i);
   });
 
+  // Bug fix: each #tools li is itself a .card, and .grid>li{display:flex} laid its heading, purpose, chips, scopes and
+  // price side by side, so the tool name shrank to a few letters a line ("Loo pN et"). Names must wrap between words.
+  for (const width of [360, 1280]) {
+    test(`tool names in Recommended tools wrap only between words, and each card stacks vertically, at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/sample/');
+      const cards = page.locator('#tools li.card');
+      await expect(cards.first()).toBeVisible();
+      const problems = await page.evaluate(() => {
+        const out = [];
+        const lines = (range) => new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+        for (const card of document.querySelectorAll('#tools li.card')) {
+          const h = card.querySelector('h4');
+          if (!h) { out.push('card without a tool name'); continue; }
+          // Every word of the name sits on one line.
+          const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? '';
+            for (const m of text.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, m.index);
+              range.setEnd(node, m.index + m[0].length);
+              if (lines(range) > 1) out.push(`"${m[0]}" in "${h.textContent}" is split across lines`);
+            }
+          }
+          // The parts of the card stack: the purpose starts below the name, not beside it.
+          const purpose = h.nextElementSibling;
+          if (purpose && purpose.getBoundingClientRect().top < h.getBoundingClientRect().bottom - 1) out.push(`"${h.textContent}": purpose sits beside the name`);
+        }
+        return out;
+      });
+      expect(problems).toEqual([]);
+      expect(await cards.count()).toBeGreaterThan(1);
+    });
+  }
+
   test('costs: every agent cost is an Estimate with assumptions; wage has series ID and year, or "Wage pending" with no number', async ({ page, isMobile }) => {
     const report = JSON.parse(readFileSync(new URL('../../site/sample/report.json', import.meta.url), 'utf8'));
     await page.goto('/sample/');

@@ -525,6 +525,10 @@ dialog.pwa-sheet[open]{display:grid;gap:var(--space-4);padding:0 var(--space-4) 
 .card,.banner__body,.toast__body,.gate>*,.org-node,.timeline__phase,.role-card>*,.agent-card>*,.bubble{min-width:0}
 .card,.gate,.banner,.timeline__phase,.wage-line,.gate__text{overflow-wrap:anywhere}
 @media (max-width:599px){.table--stack td,.table--stack th{min-width:0;overflow-wrap:anywhere}}
+/* Recommended tools: each li is itself the card, so the .grid>li flex row must not lay its parts side by side;
+   the tool name wraps only between words (the .card overflow guard above would split it mid-word). */
+#tools .grid>li.card{display:block}
+#tools .grid>li.card h4{overflow-wrap:normal;word-break:normal;hyphens:manual}
 
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 var(--color-accent-soft)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
