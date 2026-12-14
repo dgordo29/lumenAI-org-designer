@@ -401,6 +401,27 @@ test.describe('run driver failure branches (mocked API)', () => {
     expect(calls.steps).toEqual([1, 1, 1]);
   });
 
+  test('a 429 from Netlify at step 4 (no JSON) waits it out: a clear notice, not a failed try, then the run completes (D-50)', async ({ page }, testInfo) => {
+    const calls = await startMockedRun(page, testInfo, {
+      onStep: (s, n) => (s === 4 && n <= 2 ? { status: 429, headers: { 'retry-after': '1' }, contentType: 'text/plain', body: 'Too Many Requests' } : undefined),
+    });
+    await expect(page.locator('#run-notice')).toContainText(/Too many requests from this connection/i, { timeout: 20_000 });
+    await expect(page.locator('#run-complete')).toBeVisible({ timeout: 30_000 });
+    expect(calls.steps).toEqual([1, 2, 3, 4, 4, 4, 5]);
+    await expect(page.locator('#run-failure')).toHaveCount(0);
+  });
+
+  test('a 429 that never clears ends with a rate-limit screen and Resume, never "offline" or "failed after 3 tries"', async ({ page }, testInfo) => {
+    const calls = await startMockedRun(page, testInfo, {
+      onStep: (s) => (s === 2 ? { status: 429, headers: { 'retry-after': '1' }, contentType: 'text/plain', body: 'Too Many Requests' } : undefined),
+    });
+    await expect(page.locator('#run-failure')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#run-result')).toContainText(/Too many requests came from this connection/i);
+    await expect(page.getByRole('button', { name: /resume/i })).toBeVisible();
+    await expect(page.locator('#run-result')).not.toContainText(/offline|after 3 tries/i);
+    expect(calls.steps.filter((s) => s === 2)).toHaveLength(7); // 1 call + 6 waits, none counted as a try
+  });
+
   test('a 503 that is not retryable ends the run', async ({ page }, testInfo) => {
     await startMockedRun(page, testInfo, { onStep: (s) => (s === 1 ? err(503, 'bad_config') : undefined) });
     await expect(page.locator('#run-failure')).toBeVisible({ timeout: 30_000 });

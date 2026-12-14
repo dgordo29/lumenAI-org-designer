@@ -48,6 +48,13 @@ async function request<T>(path: string, init: RequestInit & { timeoutMs?: number
   try { body = await res.json(); } catch { /* empty or non-JSON body */ }
   if (res.ok) return { ok: true, status: res.status, data: body as T };
   const e = (body as { error?: { code?: string; message?: string; retryable?: boolean; retryAfterSeconds?: number; resetsAt?: string; reason?: ApiFailure['reason'] } } | null)?.error ?? {};
+  // A 429 is a rate limit (Netlify's edge rule, or ours): wait and try again; never a failed try. Netlify's own
+  // 429 has no JSON body; Retry-After (seconds) is used when present.
+  if (res.status === 429 && (!e.code || e.code === 'rate_limited')) {
+    const after = Number(res.headers.get('retry-after'));
+    const wait = e.retryAfterSeconds ?? (Number.isFinite(after) && after > 0 ? after : 30);
+    return { ok: false, status: 429, code: 'rate_limited', message: e.message ?? '', retryable: true, retryAfterSeconds: Math.min(Math.max(Math.round(wait), 1), 180) };
+  }
   // Netlify ended the function at its time limit: a 502/504 from the platform, not one of our JSON errors.
   if (!e.code && (res.status === 502 || res.status === 504)) return { ok: false, status: res.status, code: 'server_timeout', message: '', retryable: true };
   const code = e.code ?? (res.status === 401 ? 'unauthenticated' : res.status === 404 ? 'not_found' : 'internal');

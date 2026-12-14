@@ -15,6 +15,7 @@ type UiState = 'waiting' | 'working' | 'retrying' | 'done' | 'failed';
 
 const CREW_IDS = ['margo', 'felix', 'bridget', 'grace', 'penny'];
 const MAX_TRIES = 3;
+const MAX_RATE_WAITS = 6; // 429 waits per step call; Netlify's longest rate-limit window is 180 s
 const SLOW_MS = 18_000; // a step call ends on the server by about 27 s (D-49)
 
 let runId = '';
@@ -119,7 +120,7 @@ function showComplete(): void {
   focusEl(heading);
 }
 
-type FailKind = 'failed' | 'exhausted' | 'network' | 'slow' | 'refused' | 'stopped' | 'spendDay' | 'spendMonth' | 'signedout' | 'notfound';
+type FailKind = 'failed' | 'exhausted' | 'network' | 'slow' | 'rateLimited' | 'refused' | 'stopped' | 'spendDay' | 'spendMonth' | 'signedout' | 'notfound';
 
 function showFailure(step: number, kind: FailKind, last?: ApiFailure): void {
   clear(resultHost); setNotice(null);
@@ -140,6 +141,10 @@ function showFailure(step: number, kind: FailKind, last?: ApiFailure): void {
     // 502 step_failed / 409 attempts_exhausted / run_ended: the server ended the run from our side and refunded it (D-27).
     lines.push(last && isServerTimeout(last) ? copy('run.failure.tooSlowEnded') : copy('run.failure.refunded'));
     buttons.push(startNew());
+  } else if (kind === 'rateLimited') {
+    // Too many requests from this connection (HTTP 429). Nothing failed on the server; the run is kept.
+    lines.push(copy('run.failure.rateLimited'), copy('run.failure.resumeNote'));
+    buttons.push(resume(), startNew());
   } else if (kind === 'slow') {
     // The server took too long (our step_timeout, or Netlify's 30 s limit). The browser is online: never say offline here.
     lines.push(copy('run.failure.tooSlow'), copy('run.failure.resumeNote'));
@@ -186,7 +191,8 @@ async function attemptStep(step: number): Promise<StepOutcome> {
   let last: ApiFailure | undefined;
   let tries = 0;        // calls that reached the server and were told to retry
   let netFails = 0;     // calls that never got an answer (network, timeout)
-  for (let guard = 0; guard < 12; guard += 1) {
+  let rateWaits = 0;    // 429s: waited out, never counted as a try
+  for (let guard = 0; guard < 24; guard += 1) {
     if (leaving) return { kind: 'leaving' };
     if (tries > 0) {
       setState(step, 'retrying', Math.min(tries + 1, MAX_TRIES));
@@ -203,6 +209,18 @@ async function attemptStep(step: number): Promise<StepOutcome> {
       return { kind: 'ok', progress: res.data.progress, reportReady: res.data.reportReady };
     }
     last = res;
+    // For diagnosing live failures from the browser console: status and code only, never a body or a token.
+    console.warn(JSON.stringify({ event: 'diag_step_call_failed', step, status: res.status, code: res.code, reason: res.reason ?? null }));
+    if (res.code === 'rate_limited') {
+      rateWaits += 1;
+      if (rateWaits > MAX_RATE_WAITS) return { kind: 'rateLimited', last };
+      const seconds = res.retryAfterSeconds ?? 30;
+      setNotice(copy('run.rateLimitedWait', { seconds }));
+      announce(copy('run.rateLimitedWait', { seconds }));
+      await sleep(seconds * 1000);
+      setNotice(null);
+      continue; // a rate limit is not a failed attempt
+    }
     if (res.code === 'offline' || (res.status === 0 && navigator.onLine === false)) {
       setNotice(copy('run.offlineMidRun'));
       await waitOnline();

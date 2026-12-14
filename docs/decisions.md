@@ -1,6 +1,6 @@
 # Decision log
 
-Owner decisions made on 2026-12-11 (D-01 to D-30), 2026-12-12 (D-31 to D-48) and 2026-12-14 (D-49). **These override any research doc in `docs/` that says otherwise.** Research docs 01–07 record the options that were considered; this file records what was chosen. Every agent reads this file before starting work. A change to any decision needs the owner's approval, and is recorded here as a new entry. Old entries are not deleted.
+Owner decisions made on 2026-12-11 (D-01 to D-30), 2026-12-12 (D-31 to D-48) and 2026-12-14 (D-49, D-50). **These override any research doc in `docs/` that says otherwise.** Research docs 01–07 record the options that were considered; this file records what was chosen. Every agent reads this file before starting work. A change to any decision needs the owner's approval, and is recorded here as a new entry. Old entries are not deleted.
 
 | ID | Area | Decision |
 |---|---|---|
@@ -53,6 +53,7 @@ Owner decisions made on 2026-12-11 (D-01 to D-30), 2026-12-12 (D-31 to D-48) and
 | D-47 | Supabase auth engineer | A 15th build agent, `supabase-auth-engineer` (Hollis, **sonnet**), owns the Supabase Auth design, the `profiles` and `diagnostic_runs` schemas with row level security, and the token and role checks. Security-engineer reviews all of its work. Amends D-30. |
 | D-48 | Doc conflicts resolved | The team's resolutions of the round-three doc conflicts, recorded so docs can cite them; see the detail section. |
 | D-49 | Fit inside Netlify's 30 s limit | Live runs showed step 1 killed by Netlify at **30 s** (synchronous function limit on this site), before our 45 s timeout could fire. Every Claude call now has a **24 s** timeout (`STEP_TIMEOUT`, logged and retried), each invocation ends by about 27 s, thinking is off on every step (effort stays `high`), `max_tokens` is tightened, and step 1 is split into **two calls in two invocations** (task list, then assessment). No background functions. Amends D-09, D-20, D-21 and D-33; see the detail section. |
+| D-50 | Rate-limit run starts only | The only diagnostic rate-limit rule is on `/api/diagnostic/start` (5 per 3 minutes per IP). Step and report calls never get one: a run makes 6+ step calls since D-49, and they are bounded by sign-in, the per-run attempt counters (D-35) and the spend caps (D-42). The browser treats any HTTP 429 on a step as a wait, not a failed try. See the detail section. |
 
 ---
 
@@ -309,4 +310,17 @@ Step handler order: verify token → load `runs/{runId}/meta` and check `ownerId
 - **Background functions** were not used: Netlify's docs list them for credit-based plans including Free, but this account's plan type was not confirmed, so the synchronous design stays.
 
 **Expected durations** (estimates at about 127 output tokens/s for Sonnet 5.5 and 1–2 s to the first token; to be replaced by measured p95): step 1 task list about 12–15 s, step 1 assessment about 10–13 s, step 2 about 8–10 s, step 3 and step 5 about 4–6 s, step 4 about 14–16 s (the largest). No call can run past 24 s, and no invocation past about 27 s.
+
+### D-50: rate-limit run starts only (2026-12-14)
+
+**Why.** On `5aa88b8` live, steps 1–3 finished on the first try and step 4 failed three times in the browser with no step 4 invocation in the function log, so something answered before the function. The suspected cause was a per-IP rate limit, since a run now makes 6+ step requests.
+
+**What the code shows.** The repo's only rate-limit rules are `config.rateLimit` on `diagnostic-start` (5 per 180 s per IP) and `console-chat` (20 per 60 s). Netlify's docs (Rate limiting, retrieved 2026-12-14) say code-based rules target **by path only**, the Free plan allows 2, and UI-based rules exist only on Enterprise with High-Performance Edge. So, as written, no rule covers `/api/diagnostic/step`. The other things that sit before a function were checked too: `netlify.toml` has no redirect touching `/api` and no `rate_limit`; there is no `site/_redirects`; the service worker returns early for every non-GET request; CSP `connect-src` includes `'self'`.
+
+**What changed.**
+- Comments in `diagnostic-step.mts` and `diagnostic-start.mts`, and `tests/unit/rate-limits.test.ts`, fix the rule: only starts (and console chat) are limited. The test models Netlify's per-IP, path-scoped counting and replays six worst-case runs from one IP inside one 3-minute window (18 step calls each): no step or report call is limited; only the 6th start is.
+- The browser: an HTTP 429 on a step (Netlify's plain-text one or our JSON `rate_limited`) shows "Too many requests from this connection. The run waits N seconds, then carries on." It waits `Retry-After` (default 30 s, at most 180 s) and calls again, without using a try. After 6 waits it stops with "Too many requests came from this connection…" and Resume.
+- Every failed step call writes one `diag_step_call_failed` line (step, HTTP status, code; no body, no token) to the browser console, so the next live failure names what answered.
+
+**Open.** If step 4 fails again, the browser console line gives the status. A 429 there would mean a rule the code doesn't define (check the deploy log's post-processing list of rate-limit rules). Anything else points to the browser or the network rather than Netlify's edge.
 

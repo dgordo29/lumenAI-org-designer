@@ -381,6 +381,7 @@
       "resumeNote": "Trying again doesn't use another run.",
       "timeout": "This step took longer than expected and stopped.",
       "tooSlow": "This step took too long. Try again.",
+      "rateLimited": "Too many requests came from this connection in a short time. Wait a few minutes, then resume. Your finished steps are kept.",
       "tooSlowEnded": "This step took too long, 3 times. The run won't count toward your 3 a day.",
       "notReached": "LumenAI didn't answer. Try again.",
       "startOver": "What you typed is kept. Start a new run when you're ready.",
@@ -389,6 +390,7 @@
       "notBusinessTitle": "That didn't read like a business description.",
       "notBusinessBody": "Describe what your business does and who does what, then run it again. This run still counts toward today's 3."
     },
+    "rateLimitedWait": "Too many requests from this connection. The run waits {seconds} seconds, then carries on. This doesn't use a try.",
     "offlineMidRun": "You went offline during the run. It pauses here and picks up where it stopped when you're back online.",
     "pausedLeft": "This run paused when the page was closed. Your finished steps are kept for 24 hours.",
     "notFound": {

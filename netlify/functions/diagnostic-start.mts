@@ -5,7 +5,8 @@ import { productionDiagnosticDeps } from './_lib/diagnostic/deps.ts';
 
 export default (req: Request): Promise<Response> => handleStart(req, productionDiagnosticDeps());
 
-// Free-plan rate-limit rule (D-13): 5 starts per 3 minutes per IP.
+// Free-plan rate-limit rule (D-13): 5 starts per 3 minutes per IP. Netlify applies it to this path only; it is the
+// only rule on the diagnostic (D-50). Step and report calls must never get one (tests/unit/rate-limits.test.ts).
 export const config: Config = {
   path: '/api/diagnostic/start',
   method: 'POST',
