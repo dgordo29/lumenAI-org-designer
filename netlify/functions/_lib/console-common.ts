@@ -104,7 +104,7 @@ export async function requireConsoleAdmin(req: Request, ctx: ConsoleContext): Pr
 
 export type AuditEvent =
   | 'role_denied' | 'reauth_required' | 'proposal_created' | 'proposal_rejected_by_policy'
-  | 'proposal_rejected' | 'approve_started' | 'committed' | 'approve_failed' | 'stale' | 'spend_cap_refused' | 'chat_error';
+  | 'proposal_rejected' | 'approve_started' | 'committed' | 'approve_failed' | 'stale' | 'spend_cap_refused' | 'chat_error' | 'chat_timeout';
 
 /** Append-only audit record: a new key per event (onlyIfNew), never updated. No tokens, no message text. */
 export async function audit(kv: KV, now: Date, event: AuditEvent, fields: Record<string, unknown>): Promise<void> {

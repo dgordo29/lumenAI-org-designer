@@ -11,8 +11,13 @@
 // - Caps (D-48): <= 8,000 chars per message, <= 20 user turns, <= 60,000 chars in total;
 //   max_tokens pinned at 8,000.
 // - Spend (D-42): worst case reserved on the console ledger before the call, settled from usage after.
-// - Client: ANTHROPIC_API_KEY_CONSOLE, explicit baseURL, maxRetries 0, 45 s timeout (D-21); refuses
+// - Client: ANTHROPIC_API_KEY_CONSOLE, explicit baseURL, maxRetries 0, 24 s timeout (D-21, D-49); refuses
 //   to start if ANTHROPIC_BASE_URL is set. Upstream error bodies never reach the client.
+// - Time (D-49): Netlify ends functions at 30 s on this site. The Claude call gets at most 24 s (less if the
+//   sign-in and spend checks took long), the proposal check against main must finish by 26 s, and the
+//   stream closes by about 27 s. A call that runs out sends an `error` event with code `chat_timeout`
+//   (logged as reasonCode CHAT_TIMEOUT) so the page can say "took too long, try again" instead of
+//   ending silently.
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import type { KV } from './console-store.ts';
@@ -25,7 +30,18 @@ import { HttpError, audit } from './console-common.ts';
 
 export const CHAT_LIMITS = { maxMessageChars: 8_000, maxUserTurns: 20, maxTotalChars: 60_000, maxBodyBytes: 256 * 1024 } as const;
 export const MAX_TOKENS = 8_000;
-export const DEADLINE_MS = 50_000; // Netlify's synchronous/streaming limit is 60 s
+/** Netlify ended functions on this site at 30 s (D-49), whatever the docs say about 60 s. */
+export const NETLIFY_FUNCTION_LIMIT_MS = 30_000;
+/** One Claude call never runs longer than this (D-49). */
+export const CHAT_CALL_TIMEOUT_MS = 24_000;
+/** The whole invocation, from the request arriving to the stream closing, ends by this. */
+export const CHAT_FUNCTION_BUDGET_MS = 27_000;
+/** Kept for the proposal check against main and the spend settle after the call. */
+const POST_CALL_RESERVE_MS = 3_000;
+/** The proposal check must be done by this point (the rest of the budget closes the stream). */
+const PROPOSAL_DONE_BY_MS = CHAT_FUNCTION_BUDGET_MS - 1_000;
+/** Deprecated name for the call timeout. */
+export const DEADLINE_MS = CHAT_CALL_TIMEOUT_MS;
 export const ANTHROPIC_BASE_URL = 'https://api.anthropic.com';
 const DEFAULT_EFFORT = 'medium' as const;
 
@@ -151,7 +167,7 @@ export function anthropicFromEnv(env: Record<string, string | undefined> = proce
   if (env.ANTHROPIC_BASE_URL) throw new HttpError(503, 'misconfigured', 'The console is not configured correctly.'); // D-42, T17
   const apiKey = env.ANTHROPIC_API_KEY_CONSOLE?.trim();
   if (!apiKey) throw new HttpError(503, 'misconfigured', 'The console is not configured correctly.');
-  const client = new Anthropic({ apiKey, baseURL: ANTHROPIC_BASE_URL, maxRetries: 0, timeout: 45_000 });
+  const client = new Anthropic({ apiKey, baseURL: ANTHROPIC_BASE_URL, maxRetries: 0, timeout: CHAT_CALL_TIMEOUT_MS });
   return async (params, { signal, onText }) => {
     const stream = client.messages.stream(params, { signal });
     stream.on('text', (t) => onText(t));
@@ -169,7 +185,17 @@ export interface ChatDeps {
   proposals: Omit<ProposalDeps, 'kv'> | null; // GitHub config for reading main; null = proposals unavailable
   now?: () => Date;
   env?: Record<string, string | undefined>;
+  /** Upper bound for the Claude call (default CHAT_CALL_TIMEOUT_MS); the remaining budget may shorten it. */
   deadlineMs?: number;
+  /** Real clock in ms (timing only; `now` is the calendar clock). Tests inject one. */
+  clock?: () => number;
+  /** When the request arrived, by `clock`. Defaults to the moment startChat is called. */
+  startedAt?: number;
+}
+
+/** How long the Claude call may run: 24 s, shortened so the call ends with POST_CALL_RESERVE_MS left in the budget. */
+export function chatCallTimeoutMs(elapsedMs: number, cap = CHAT_CALL_TIMEOUT_MS): number {
+  return Math.min(cap, Math.max(2_000, CHAT_FUNCTION_BUDGET_MS - POST_CALL_RESERVE_MS - elapsedMs));
 }
 
 export type ChatEvent =
@@ -178,7 +204,7 @@ export type ChatEvent =
   | { type: 'proposal'; proposal: ReturnType<typeof publicView> }
   | { type: 'proposal_rejected'; problems: string[] }
   | { type: 'notice'; code: 'refusal' | 'truncated' | 'max_tokens' | 'proposals_unavailable' | 'one_proposal_per_reply'; message: string }
-  | { type: 'error'; code: string; message: string }
+  | { type: 'error'; code: string; message: string } // codes: chat_timeout (D-49), busy, upstream, proposal_failed
   | { type: 'done'; stopReason: string | null; estimatedCostUsd: number };
 
 /**
@@ -188,6 +214,8 @@ export type ChatEvent =
 export async function startChat(body: ChatRequest, caller: { userId: string }, deps: ChatDeps): Promise<Response> {
   const env = deps.env ?? process.env;
   const now = deps.now ?? (() => new Date());
+  const clock = deps.clock ?? Date.now;
+  const startedAt = deps.startedAt ?? clock();
   const agent = deps.manifest.agents.find((a) => a.name === body.agent);
   if (!agent) throw new HttpError(404, 'unknown_agent', 'No agent with that name.');
   const model = modelFor(agent, env);
@@ -219,17 +247,29 @@ export async function startChat(body: ChatRequest, caller: { userId: string }, d
     async start(c) {
       const send = (e: ChatEvent) => { try { c.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`)); } catch { /* client gone */ } };
       const ping = setInterval(() => { try { c.enqueue(enc.encode(': ping\n\n')); } catch { /* closed */ } }, 10_000);
-      const deadline = setTimeout(() => ctrl.abort(), deps.deadlineMs ?? DEADLINE_MS);
+      const timeoutMs = chatCallTimeoutMs(clock() - startedAt, deps.deadlineMs ?? CHAT_CALL_TIMEOUT_MS);
+      let timedOut = false;
+      let clientGone = false;
+      const deadline = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
       let actual = reserved; // if anything goes wrong before usage arrives, the reservation stands
       let final: Anthropic.Message | null = null;
       send({ type: 'start', agent: agent.name, model });
+      const callStart = clock();
       try {
         final = await deps.stream(params, { signal: ctrl.signal, onText: (t) => send({ type: 'text', text: t }) });
         actual = costUsd(final.model ?? model, final.usage);
       } catch (e) {
-        const aborted = ctrl.signal.aborted;
-        if (aborted) send({ type: 'notice', code: 'truncated', message: 'The reply was cut off at the time limit. Ask the agent to continue.' });
-        else {
+        clientGone = ctrl.signal.aborted && !timedOut;
+        const sdkTimeout = e instanceof Anthropic.APIConnectionTimeoutError;
+        if (timedOut || sdkTimeout) {
+          // Our own limit, well before Netlify's 30 s cut-off: say so, so the page can offer a retry (D-49).
+          const elapsedMs = clock() - callStart;
+          console.error(JSON.stringify({ event: 'console_chat_timeout', reasonCode: 'CHAT_TIMEOUT', agent: agent.name, model, timeoutMs, elapsedMs }));
+          await audit(deps.kv, now(), 'chat_timeout', { agent: agent.name, timeoutMs });
+          send({ type: 'error', code: 'chat_timeout', message: 'The agent took too long to answer. Try again; a shorter question can help.' });
+        } else if (clientGone) {
+          // The page closed the stream; nothing to tell it.
+        } else {
           const status = e instanceof Anthropic.APIError ? e.status : undefined;
           console.error(JSON.stringify({ event: 'console_chat_upstream_error', status: status ?? null, name: (e as Error)?.name, requestId: (e as { requestID?: string })?.requestID ?? null }));
           await audit(deps.kv, now(), 'chat_error', { agent: agent.name, status: status ?? null });
@@ -239,9 +279,16 @@ export async function startChat(body: ChatRequest, caller: { userId: string }, d
         clearTimeout(deadline);
       }
       try {
-        if (final) await handleFinal(final, agent, caller, deps, send);
+        if (final) {
+          // The proposal check reads main from GitHub; it must be done by PROPOSAL_DONE_BY_MS so the stream still
+          // closes inside Netlify's limit. Aborting a read makes createProposal throw before anything is stored.
+          const left = Math.max(0, PROPOSAL_DONE_BY_MS - (clock() - startedAt));
+          await handleFinal(final, agent, caller, withDeadline(deps, left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('proposal check out of time', 'TimeoutError'))), send);
+        }
       } catch (e) {
-        console.error(JSON.stringify({ event: 'console_proposal_error', name: (e as Error)?.name }));
+        const name = (e as Error)?.name;
+        const late = name === 'TimeoutError' || name === 'AbortError';
+        console.error(JSON.stringify({ event: 'console_proposal_error', name, ...(late ? { reasonCode: 'PROPOSAL_TIMEOUT' } : {}) }));
         send({ type: 'error', code: 'proposal_failed', message: 'The proposal could not be checked against main. Nothing was stored; try again.' });
       }
       await settleConsoleSpend(deps.spendKv, res.keys, reserved, actual);
@@ -255,6 +302,18 @@ export async function startChat(body: ChatRequest, caller: { userId: string }, d
     status: 200,
     headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-accel-buffering': 'no' },
   });
+}
+
+/** The same deps, with every GitHub request also ended by `signal`. */
+function withDeadline(deps: ChatDeps, signal: AbortSignal): ChatDeps {
+  if (!deps.proposals) return deps;
+  const github = deps.proposals.github;
+  const base = github.fetchImpl ?? fetch;
+  const fetchImpl: typeof fetch = async (input, init) => {
+    signal.throwIfAborted();
+    return base(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal });
+  };
+  return { ...deps, proposals: { ...deps.proposals, github: { ...github, fetchImpl } } };
 }
 
 async function handleFinal(final: Anthropic.Message, agent: ServerAgent, caller: { userId: string }, deps: ChatDeps, send: (e: ChatEvent) => void) {

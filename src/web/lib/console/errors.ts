@@ -20,6 +20,8 @@ export function mapError(e: unknown, where: 'load' | 'chat' | 'approve' | 'rejec
   if (!(e instanceof ApiError)) return { kind: 'message', message: t('apiErrors.network') };
   const { status, code } = e;
   if (status === 0 || code === 'network') return { kind: 'message', message: t('apiErrors.network') };
+  // Netlify ended the function at its time limit: a 502/504 with no JSON error body (D-49).
+  if (where === 'chat' && (status === 502 || status === 504) && code === 'server') return { kind: 'message', message: t('console.chat.tooSlow') };
   if (code === 'offline') return { kind: 'message', message: t('apiErrors.offline') };
   if (code === 'reauth_required') return { kind: 'reauth', message: t('console.review.reauth.title') };
   if (code === 'session_expired') return { kind: 'session-timeout', message: t('console.review.idle.title') };

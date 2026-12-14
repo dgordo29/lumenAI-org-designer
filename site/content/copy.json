@@ -819,6 +819,7 @@
       "refusal": "The agent declined that request. Try asking in a different way.",
       "truncated": "The reply was cut short. Say continue to get the rest.",
       "failed": "The reply didn't finish. Send the message again.",
+    "tooSlow": "The agent took too long to answer. Send the message again; a shorter question can help.",
       "capDayTitle": "Agent chat is paused for today.",
       "capDayBody": "Today's chat budget is used up. It resets at midnight Eastern.",
       "capMonthTitle": "Agent chat is paused for this month.",

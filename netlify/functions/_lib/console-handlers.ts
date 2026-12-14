@@ -45,6 +45,7 @@ export function handleAgents(req: Request, d: ConsoleDeps): Promise<Response> {
 
 /** POST /api/console/chat: SSE stream of the agent's reply. */
 export function handleChat(req: Request, d: ConsoleDeps): Promise<Response> {
+  const startedAt = (d.chat?.clock ?? Date.now)(); // the 27 s budget (D-49) counts the sign-in and spend checks too
   return guarded(req, d, async () => {
     if (req.method !== 'POST') return methodNotAllowed('POST');
     checkOriginAndJson(req, d.env ?? process.env);
@@ -52,7 +53,7 @@ export function handleChat(req: Request, d: ConsoleDeps): Promise<Response> {
     const body = parseChatBody(await readJsonBody(req, CHAT_LIMITS.maxBodyBytes));
     if (!d.chat) throw new HttpError(503, 'misconfigured', 'The console is not configured correctly.');
     return startChat(body, { userId: caller.admin.userId }, {
-      ...d.chat, kv: d.kv, spendKv: d.spendKv,
+      ...d.chat, kv: d.kv, spendKv: d.spendKv, startedAt,
       ...(d.now ? { now: d.now } : {}), ...(d.env ? { env: d.env } : {}),
     });
   });

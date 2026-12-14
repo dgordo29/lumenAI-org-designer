@@ -23,7 +23,9 @@ import { readSse } from './lib/console/sse';
 import { renderDiff } from './lib/console/diff';
 
 const DEFAULT_LIMITS: Limits = { maxMessageChars: 8_000, maxUserTurns: 20, maxTotalChars: 60_000 };
-const STREAM_TIMEOUT_MS = 75_000; // server stops at 50 s; this only guards a hung connection
+// The server ends its Claude call by 24 s and closes the stream by about 27 s, inside Netlify's 30 s limit (D-49).
+// This only guards a hung connection.
+const STREAM_TIMEOUT_MS = 35_000;
 const STORE_KEY = 'lumenai.console.chat.v1';
 
 type Turn = { role: 'user' | 'assistant'; content: string };
@@ -415,19 +417,21 @@ async function sendMessage(c: ChatCtx): Promise<void> {
         else if (ev.code === 'one_proposal_per_reply') chatAlert(c, t('console.notices.oneProposalPerReply'), 'warn');
       } else if (ev.type === 'error') {
         failedMessage = ev.code === 'busy' ? t('apiErrors.unavailable')
+          : ev.code === 'chat_timeout' ? t('console.chat.tooSlow')
           : ev.code === 'proposal_failed' ? t('console.errors.proposalFailed') : t('console.chat.failed');
       } else if (ev.type === 'done') {
         finished = true;
       }
     }
-    if (!finished && !failedMessage && !truncated) failedMessage = t('console.chat.failed');
+    // The stream ended with no done event: the platform ended the function at its time limit, or the connection dropped.
+    if (!finished && !failedMessage && !truncated) failedMessage = navigator.onLine === false ? t('apiErrors.offline') : t('console.chat.tooSlow');
   } catch (e) {
     if (e instanceof ApiError) {
       const m = mapError(e, 'chat');
       if (handleFatal(m)) { /* page changed state */ } else failedMessage = m.message;
     } else if ((e as Error)?.name === 'AbortError') {
       if (chatCtx !== c) { window.clearTimeout(timer); return; } // left the chat or started a new one
-      failedMessage = t('console.chat.failed');
+      failedMessage = navigator.onLine === false ? t('apiErrors.offline') : t('console.chat.tooSlow'); // our STREAM_TIMEOUT_MS
     } else {
       failedMessage = t('apiErrors.network');
     }
