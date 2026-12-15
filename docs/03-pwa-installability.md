@@ -68,7 +68,7 @@
 {
   "id": "/",
   "name": "LumenAI Blueprint",
-  "short_name": "LumenAI",
+  "short_name": "LumenAI Blueprint",
   "description": "Design and diagnose your org structure. Sample report works offline.",
   "lang": "en",
   "dir": "ltr",
