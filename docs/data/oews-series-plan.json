@@ -1,6 +1,6 @@
 {
   "$schemaVersion": 1,
-  "description": "Starter config for scripts/fetch-oews.mjs (LumenAI Org Designer). Series IDs are built as 'OE' + 'U' + areaType + areaCode(7) + industry(6) + occupation(6) + datatype(2). See docs/02-bls-oews-data-plan.md.",
+  "description": "Starter config for scripts/fetch-oews.mjs (LumenAI Blueprint). Series IDs are built as 'OE' + 'U' + areaType + areaCode(7) + industry(6) + occupation(6) + datatype(2). See docs/02-bls-oews-data-plan.md.",
   "generatedOn": "2026-12-11",
   "updatedOn": "2026-12-12",
   "release": {

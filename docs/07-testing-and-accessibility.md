@@ -3,7 +3,7 @@
 > **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
 
 > Status: research / build guidance. Last verified 2026-12-11.
-> Audience: the agents and people building LumenAI Org Designer. Every rule here should become a test, a CI step, or a checklist item.
+> Audience: the agents and people building LumenAI Blueprint. Every rule here should become a test, a CI step, or a checklist item.
 
 **What we are testing:** a static PWA on Netlify. Netlify Functions (Node/TypeScript) call the Claude API for five agents that run one after another (Process Archaeologist, Org Designer, Connector Architect, Approval Officer, Unit Economist). Each agent returns JSON that a zod schema checks. Cost math runs in our own code, using a static BLS OEWS wage snapshot for Florida metros plus a `pricing.json` file. The model never does arithmetic. Other features: an Agent Console behind a password that can open GitHub commits (fine-grained PAT, path allow-list on the server), a sample report for public visitors that works offline, and a daily quota of live runs per signed-in user, stored in Netlify Blobs.
 

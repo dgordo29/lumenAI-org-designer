@@ -2,7 +2,7 @@
 
 > **Owner decisions in [decisions.md](decisions.md) override this doc** wherever they differ (2026-12-11). This doc keeps the research and the options considered.
 
-**Project:** LumenAI Org Designer (static site + Netlify Functions, Claude API called server-side)
+**Project:** LumenAI Blueprint (static site + Netlify Functions, Claude API called server-side)
 **Audience:** implementing agents
 **Research date / sources accessed:** 2026-12-11 · **Updated:** 2026-12-12 for D-36, D-44 and D-48 (round three)
 
@@ -67,7 +67,7 @@
 ```json
 {
   "id": "/",
-  "name": "LumenAI Org Designer",
+  "name": "LumenAI Blueprint",
   "short_name": "LumenAI",
   "description": "Design and diagnose your org structure. Sample report works offline.",
   "lang": "en",
@@ -381,7 +381,7 @@ Notes:
 | Review / policy risk | None | Low. Needs Digital Asset Links (`/.well-known/assetlinks.json`) and the Play policies ([Chrome TWA quick start][twa-qs]). | **Apple 4.2:** an app must be more than "a repackaged website" ([Apple guidelines][apple-42]) |
 | Build/maintenance cost | Lowest | Low (one wrapper, web updates instantly) | Medium–high (two native projects, store releases) |
 
-**Recommendation for LumenAI Org Designer:** **stay a PWA.** The app's value (org design, sample report, Claude-backed diagnostics) uses no native-only API. iOS 26 makes Add-to-Home-Screen-as-app the default ([WebKit 26][wk26]), and Chrome installs it as a WebAPK. **Optional later:** package a **TWA** with Bubblewrap or PWABuilder for Google Play discoverability ([MDN installable][mdn-inst], [Chrome TWA quick start][twa-qs]). Revisit Capacitor only if the product needs App Store presence, native biometrics, IAP or MDM. If it does, add real native features first, because a thin WebView wrapper risks rejection under guideline 4.2 ([Apple guidelines][apple-42]).
+**Recommendation for LumenAI Blueprint:** **stay a PWA.** The app's value (org design, sample report, Claude-backed diagnostics) uses no native-only API. iOS 26 makes Add-to-Home-Screen-as-app the default ([WebKit 26][wk26]), and Chrome installs it as a WebAPK. **Optional later:** package a **TWA** with Bubblewrap or PWABuilder for Google Play discoverability ([MDN installable][mdn-inst], [Chrome TWA quick start][twa-qs]). Revisit Capacitor only if the product needs App Store presence, native biometrics, IAP or MDM. If it does, add real native features first, because a thin WebView wrapper risks rejection under guideline 4.2 ([Apple guidelines][apple-42]).
 
 ---
 

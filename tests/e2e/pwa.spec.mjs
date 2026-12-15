@@ -61,7 +61,7 @@ test.describe('manifest and icons', () => {
     const res = await request.get('/manifest.webmanifest');
     expect(res.headers()['content-type'] ?? '').toMatch(/json/); // Netlify serves application/manifest+json via _headers
     const m = await res.json();
-    expect(m).toMatchObject({ id: '/', name: 'LumenAI Org Designer', start_url: '/?source=pwa', scope: '/', display: 'standalone' });
+    expect(m).toMatchObject({ id: '/', name: 'LumenAI Blueprint', short_name: 'Blueprint', start_url: '/?source=pwa', scope: '/', display: 'standalone' });
     expect(m.short_name).toBeTruthy();
     expect(m.prefer_related_applications).not.toBe(true);
     expect(JSON.stringify(m.shortcuts ?? [])).not.toMatch(/console/i);

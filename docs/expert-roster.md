@@ -1,6 +1,6 @@
 # Expert roster
 
-Who designs, builds, tests, deploys and runs LumenAI Org Designer, and which skills each expert needs.
+Who designs, builds, tests, deploys and runs LumenAI Blueprint, and which skills each expert needs.
 
 **Architecture decision (fixed):** a PWA on Netlify, made of:
 - a static front end

@@ -25,7 +25,7 @@ import { createInstallController, isStandalone, type InstallState } from './lib/
 // Copy comes from Wren's site/content/copy.json (nested object). Defaults are the same English strings,
 // used until setCopy(copyJson) is called (Juno's page script passes the loaded copy.json).
 const DEFAULT_COPY: Record<string, unknown> = {
-  'global.banners.updateReady': 'A new version of LumenAI is ready.',
+  'global.banners.updateReady': 'A new version of LumenAI Blueprint is ready.',
   'global.btn.reload': 'Reload to update',
   'global.btn.dismiss': 'Dismiss',
   'global.btn.done': 'Done',

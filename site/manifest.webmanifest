@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "LumenAI Org Designer",
-  "short_name": "LumenAI",
+  "name": "LumenAI Blueprint",
+  "short_name": "Blueprint",
   "description": "Describe your small business and see which roles AI agents could help with, with estimated monthly costs. The sample report works offline.",
   "start_url": "/?source=pwa",
   "scope": "/",

@@ -254,7 +254,7 @@ export async function mountShell(opts: MountOptions): Promise<Me | null> {
 
   applyCopy(document);
   const pageTitle = opts.title ?? (def ? copy(def.titlePath) : '');
-  if (pageTitle) document.title = opts.page === 'home' ? `${copy('global.appName')} · ${copy('global.tagline')}` : copy('global.titleFormat', { title: pageTitle });
+  if (pageTitle) document.title = opts.page === 'home' ? `${copy('global.appNameFull')} · ${copy('global.tagline')}` : copy('global.titleFormat', { title: pageTitle });
 
   // Skip link, first in the tab order.
   ensure('a.skip-link', () => h('a', { class: 'skip-link', href: '#main' }), (el) => document.body.prepend(el))

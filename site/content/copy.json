@@ -21,9 +21,9 @@
 
   "global": {
     "appName": "LumenAI",
-    "appNameFull": "LumenAI Org Designer",
+    "appNameFull": "LumenAI Blueprint",
     "tagline": "See where AI agents could help your business.",
-    "titleFormat": "{title} · LumenAI",
+    "titleFormat": "{title} · LumenAI Blueprint",
     "scopeLine": "LumenAI recommends tools. It never connects to your systems or asks for their passwords.",
     "planningAid": "A planning aid. Not legal, tax, employment or financial advice.",
     "costNote": "Costs are estimates under stated assumptions. They are not promises.",
@@ -81,7 +81,7 @@
     "banners": {
       "offline": "You're offline. The sample report still works. Live runs and reports need a connection.",
       "backOnline": "You're back online.",
-      "updateReady": "A new version of LumenAI is ready.",
+      "updateReady": "A new version of LumenAI Blueprint is ready.",
       "sessionEnded": "You were signed out. Sign in to continue."
     },
     "sheet": {
@@ -103,7 +103,7 @@
   },
 
   "landing": {
-    "pageTitle": "LumenAI",
+    "pageTitle": "LumenAI Blueprint",
     "heroTitle": "See where AI agents could help your business.",
     "heroBody": "Describe your company in a few paragraphs. A crew of five AI agents sketches an org chart, names the tools each role would need, places the human approvals, and estimates the monthly cost next to the local median wage.",
     "scopeBody": "LumenAI recommends tools. It never connects to your systems or asks for their passwords.",
@@ -140,7 +140,7 @@
   },
 
   "install": {
-    "cardTitle": "Add LumenAI to your Home Screen",
+    "cardTitle": "Add LumenAI Blueprint to your Home Screen",
     "cardBody": "Open it like an app. The sample report works even without a connection.",
     "iosTitle": "Add to Home Screen",
     "iosIntro": "On iPhone, this takes three taps in Safari.",
@@ -150,11 +150,11 @@
       "Keep Open as Web App on, then tap Add."
     ],
     "iosOtherBrowser": "Using Chrome or another browser on iPhone? Tap Share, then Add to Home Screen. It works the same way.",
-    "androidTitle": "Install LumenAI",
-    "androidBody": "Install it to open LumenAI from your Home screen. The sample report works offline.",
+    "androidTitle": "Install LumenAI Blueprint",
+    "androidBody": "Install it to open LumenAI Blueprint from your Home screen. The sample report works offline.",
     "androidFallback": "If you don't see an Install button, open your browser menu and choose Install app or Add to Home screen.",
-    "installed": "LumenAI is installed.",
-    "alreadyInstalled": "LumenAI is already on your Home Screen.",
+    "installed": "LumenAI Blueprint is installed.",
+    "alreadyInstalled": "LumenAI Blueprint is already on your Home Screen.",
     "btn": {
       "showMe": "Show me how",
       "install": "Install",
@@ -674,7 +674,7 @@
         "sequence": "90-day sequence",
         "assumptions": "Assumptions"
       },
-      "footerLine": "Made with LumenAI on {date}. {planningAid}",
+      "footerLine": "Made with LumenAI Blueprint on {date}. {planningAid}",
       "notConnected": "LumenAI never connected to any of your systems.",
       "estimateReminder": "All costs are estimates under the assumptions shown. They are not promises."
     },

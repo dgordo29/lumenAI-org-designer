@@ -1,4 +1,4 @@
-# Build report: LumenAI Org Designer (Step 12)
+# Build report: LumenAI Blueprint (Step 12)
 
 Date: 2026-12-13. The build was run by the main Claude Code session acting as orchestrator (Marlow's role), because a subagent can't launch other agents.
 Commits on `main`:

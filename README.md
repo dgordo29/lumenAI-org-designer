@@ -1,4 +1,4 @@
-# LumenAI Org Designer
+# LumenAI Blueprint
 
 A mobile PWA on Netlify. A small business owner describes their company, and a crew of five AI agents returns a synthetic org chart: which roles AI agents could staff, the tools each would need, where a person must approve, and an **estimate** of the monthly agent cost next to the local BLS median wage. It **scopes and recommends; it never connects to a customer's real systems** (D-02).
 

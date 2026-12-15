@@ -6,7 +6,7 @@
 
 > Status: design, verified 2026-12-11, revised 2026-12-12. Every Netlify fact below links to the page it came from (see [Sources](#7-sources)). The Claude API facts were checked against Anthropic's docs in Nov–Dec 2026. Numbers marked **(derived)** are my own arithmetic from cited inputs.
 
-LumenAI Org Designer is a static PWA on Netlify with a few Netlify Functions (Node/TypeScript). A small-business owner describes their company. Five agents then run in order: **Process Archaeologist → Org Designer → Connector Architect → Approval Officer → Unit Economist**. Each agent is one short Claude call that returns schema-validated JSON. **The model never does cost arithmetic.** It only picks roles, task hours, SOC codes and token/volume assumptions; code does all the multiplying. The tool scopes and qualifies an AI deployment. It never performs one.
+LumenAI Blueprint is a static PWA on Netlify with a few Netlify Functions (Node/TypeScript). A small-business owner describes their company. Five agents then run in order: **Process Archaeologist → Org Designer → Connector Architect → Approval Officer → Unit Economist**. Each agent is one short Claude call that returns schema-validated JSON. **The model never does cost arithmetic.** It only picks roles, task hours, SOC codes and token/volume assumptions; code does all the multiplying. The tool scopes and qualifies an AI deployment. It never performs one.
 
 ---
 

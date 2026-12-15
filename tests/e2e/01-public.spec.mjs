@@ -6,7 +6,7 @@ import { BANNED, expectNoSeriousAxe, noHorizontalScroll, visibleCopyText } from 
 test.use({ serviceWorkers: 'block' });
 
 const PAGES = [
-  ['/', /LumenAI/], ['/sample/', /Sample report/], ['/crew/', /crew/i], ['/how-it-works/', /how it works/i], ['/resources/', /Resources/], ['/guide/', /guide/i],
+  ['/', /^LumenAI Blueprint · /], ['/sample/', /^Sample report · LumenAI Blueprint$/], ['/crew/', /crew/i], ['/how-it-works/', /how it works/i], ['/resources/', /Resources/], ['/guide/', /guide/i],
 ];
 const pageErrors = (page) => { const errs = []; page.on('pageerror', (e) => errs.push(e.message)); return errs; };
 
@@ -38,6 +38,18 @@ test.describe('public pages', () => {
       }
     });
   }
+
+  test('the product is called LumenAI Blueprint: titles, header brand, logo; the old name appears nowhere on screen', async ({ page }) => {
+    for (const [path] of PAGES) {
+      await page.goto(path);
+      await expect(page).toHaveTitle(/LumenAI Blueprint/);
+      const text = await page.evaluate(() => `${document.title} ${document.body.innerText} ${[...document.querySelectorAll('[aria-label],[alt]')].map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('alt') ?? ''}`).join(' ')}`);
+      expect(text, path).not.toContain('LumenAI Org Designer');
+    }
+    await page.setViewportSize({ width: 600, height: 800 }); // the sub-title shows at 520-767 px
+    await page.goto('/');
+    await expect(page.locator('.brand__sub').first()).toHaveText('Blueprint');
+  });
 
   test('an unknown path gets the 404 page, not a blank screen', async ({ page }) => {
     const res = await page.goto('/definitely-not-here/');

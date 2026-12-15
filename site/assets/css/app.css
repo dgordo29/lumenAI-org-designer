@@ -127,7 +127,7 @@ hr{border:0;border-top:1px solid var(--color-border);margin:var(--space-6) 0}
 .brand{display:inline-flex;flex:none;align-items:center;gap:var(--space-2);min-height:var(--target-min);color:inherit;text-decoration:none;white-space:nowrap;font-weight:700;font-size:var(--text-callout);letter-spacing:-0.01em}
 .brand:hover{color:inherit}
 .brand__mark{width:2rem;height:2rem}
-/* Sub-title "Org Designer" only where there is room: 520-767 px (seven header links need the desktop room). */
+/* Sub-title "Blueprint" only where there is room: 520-767 px (seven header links need the desktop room). */
 .brand__sub{display:none}
 @media (min-width:520px) and (max-width:767px){.brand__sub{display:inline}}
 /* Seven header links do not fit below 1000 px: Resources and Guide drop out (they stay in the footer and the Menu sheet). */

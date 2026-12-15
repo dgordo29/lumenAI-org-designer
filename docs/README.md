@@ -1,6 +1,6 @@
-# LumenAI Org Designer: research pack
+# LumenAI Blueprint: research pack
 
-Background research for the team of expert agents that will build **LumenAI Org Designer**. It is an installable, mobile-friendly web app (PWA) on Netlify. A small-business owner describes their company in plain language. A crew of five AI agents then returns a synthetic org chart showing:
+Background research for the team of expert agents that will build **LumenAI Blueprint**. It is an installable, mobile-friendly web app (PWA) on Netlify. A small-business owner describes their company in plain language. A crew of five AI agents then returns a synthetic org chart showing:
 
 - which roles AI agents could staff
 - which tools and connectors each agent would need

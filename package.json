@@ -2,7 +2,7 @@
   "name": "lumenai-org-designer",
   "version": "0.1.0",
   "private": true,
-  "description": "LumenAI Org Designer: a static PWA plus Netlify Functions that scopes an AI-staffed org chart for a small business (it never connects to customer systems, D-02).",
+  "description": "LumenAI Blueprint: a static PWA plus Netlify Functions that scopes an AI-staffed org chart for a small business (it never connects to customer systems, D-02).",
   "type": "module",
   "engines": {
     "node": ">=22.18 <23"

@@ -1,4 +1,4 @@
-# LumenAI Org Designer
+# LumenAI Blueprint
 
 A mobile PWA on Netlify. A small business owner describes their company. A crew of five runtime AI agents returns a synthetic org chart showing:
 - which roles AI agents could staff

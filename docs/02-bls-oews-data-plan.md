@@ -4,7 +4,7 @@
 
 **Status:** research and design, ready to implement · **Researched:** 2026-12-11 · **Updated:** 2026-12-11 for D-19 (44 occupations), D-04 and D-29; 2026-12-12 for D-36 to D-39 (round three) · **Companion config:** [`docs/data/oews-series-plan.json`](data/oews-series-plan.json)
 
-LumenAI Org Designer compares what each proposed AI-agent role costs per month with the local **median wage** for the human occupation it would cover. The figures come from the U.S. Bureau of Labor Statistics (BLS) Occupational Employment and Wage Statistics (OEWS) program. This document is the plan the implementing agents follow: what to fetch, how to fit inside the free API limits, how to build and refresh a static snapshot, and what to fall back to.
+LumenAI Blueprint compares what each proposed AI-agent role costs per month with the local **median wage** for the human occupation it would cover. The figures come from the U.S. Bureau of Labor Statistics (BLS) Occupational Employment and Wage Statistics (OEWS) program. This document is the plan the implementing agents follow: what to fetch, how to fit inside the free API limits, how to build and refresh a static snapshot, and what to fall back to.
 
 > **Round three (2026-12-12), D-36 to D-39.** What changed, and where the source of truth now lives:
 > - **D-36:** the snapshot is **server-only**. Netlify Functions import it; the browser never downloads it and the service worker does not precache it (§9).

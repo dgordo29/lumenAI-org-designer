@@ -133,7 +133,7 @@ Rules: do not put `opacity`, `filter` or `will-change: opacity` on any ancestor 
   |---|---|---|---|
   | 320-359 px | mark + "LumenAI" | hidden (tab bar) | Menu + Sign in, tighter padding |
   | 360-519 px | mark + "LumenAI" | hidden (tab bar) | Menu + Sign in |
-  | 520-767 px | mark + "LumenAI Org Designer" | hidden (tab bar) | Menu + Sign in |
+  | 520-767 px | mark + "LumenAI Blueprint" | hidden (tab bar) | Menu + Sign in |
   | 768-899 px | mark only (name kept for screen readers) | 15 px, 10 px side padding | Sign in |
   | 900-999 px | mark + "LumenAI" | 15 px, 12 px padding | Sign in |
   | 1000 px and up | mark + "LumenAI" | all seven links, 15 px, 12 px padding | Sign in or Account |

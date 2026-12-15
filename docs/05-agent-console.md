@@ -38,7 +38,7 @@ Tests (Vitest, no network): `tests/console-policy.test.ts`, `tests/console-chat.
 
 The dev server and the GitHub mock listen on `127.0.0.1` only (W3-07). Not built yet: the background job path (§6 pattern 2) and the optional read-only `read_file` tool; agents ask the owner to paste a file's current content instead.
 
-Scope: the "Agent Console" (Agents page) inside the deployed LumenAI Org Designer PWA (Netlify static site + Netlify Functions, Node/TypeScript, one GitHub repo).
+Scope: the "Agent Console" (Agents page) inside the deployed LumenAI Blueprint PWA (Netlify static site + Netlify Functions, Node/TypeScript, one GitHub repo).
 
 The console has three jobs:
 
